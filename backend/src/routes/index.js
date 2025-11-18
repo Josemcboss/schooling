@@ -14,6 +14,7 @@ const assignmentRoutes = require('./assignmentRoutes');
 const notificationRoutes = require('./notificationRoutes');
 const ratingRoutes = require('./ratingRoutes');
 const reportRoutes = require('./reportRoutes');
+const adminRoutes = require('./adminRoutes');
 
 // Ruta de health check
 router.get('/health', (req, res) => {
@@ -39,6 +40,7 @@ router.use('/assignments', assignmentRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/ratings', ratingRoutes);
 router.use('/reports', reportRoutes);
+router.use('/admin', adminRoutes);
 
 // Ruta para documentación de la API
 router.get('/', (req, res) => {

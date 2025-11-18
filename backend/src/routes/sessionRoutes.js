@@ -14,6 +14,7 @@ router.get('/availability/:tutorId', ...uuidValidation('tutorId'), sessionContro
 
 // Protected routes (authenticated users)
 router.post('/', authenticate, createSessionValidation, sessionController.createSession);
+router.get('/stats', authenticate, sessionController.getSessionStats);
 router.get('/student', authenticate, sessionController.getStudentSessions);
 router.get('/tutor', authenticate, authorize('tutor'), sessionController.getTutorSessions);
 router.get('/', authenticate, paginationValidation, sessionController.listSessions);

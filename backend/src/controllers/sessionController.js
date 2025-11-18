@@ -813,6 +813,67 @@ class SessionController {
       return res.status(500).json({ success: false, message: 'Error obteniendo sesiones', error: err.message });
     }
   }
+
+  /**
+   * GET /api/sessions/stats - Get session statistics
+   */
+  async getSessionStats(req, res) {
+    try {
+      const { startDate, endDate } = req.query;
+      const sequelize = require('../config/database');
+      
+      const where = {};
+      if (startDate && endDate) {
+        where.scheduledStartTime = {
+          [Op.between]: [new Date(startDate), new Date(endDate)]
+        };
+      }
+
+      // Total sessions
+      const total = await Session.count({ where });
+      
+      // Sessions by status
+      const byStatus = await Session.findAll({
+        attributes: [
+          'status',
+          [sequelize.fn('COUNT', sequelize.col('id')), 'count']
+        ],
+        where,
+        group: ['status'],
+        raw: true
+      });
+
+      // Completion rate
+      const completed = await Session.count({ where: { ...where, status: 'completed' } });
+      const completionRate = total > 0 ? ((completed / total) * 100).toFixed(2) : 0;
+
+      // Average duration
+      const avgDuration = await Session.findOne({
+        attributes: [[sequelize.fn('AVG', sequelize.col('duration')), 'average']],
+        where: { ...where, status: 'completed' },
+        raw: true
+      });
+
+      logger.info('Session stats retrieved');
+      
+      res.json({
+        success: true,
+        data: {
+          total,
+          completed,
+          completionRate: parseFloat(completionRate),
+          averageDuration: avgDuration?.average || 0,
+          byStatus: byStatus.reduce((acc, item) => {
+            acc[item.status] = item.count;
+            return acc;
+          }, {})
+        }
+      });
+    } catch (error) {
+      logger.error('Error getting session stats:', error);
+      res.status(500).json({ success: false, message: 'Error al obtener estadísticas de sesiones' });
+    }
+  }
 }
 
 module.exports = new SessionController();
