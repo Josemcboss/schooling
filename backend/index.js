@@ -3,6 +3,8 @@ const express = require('express');
 const http = require('http');
 const morgan = require('morgan');
 const compression = require('compression');
+const swaggerUi = require('swagger-ui-express');
+const swaggerSpec = require('./src/config/swagger');
 
 // Configuración
 const config = require('./src/config/environment');
@@ -93,6 +95,22 @@ app.use((req, res, next) => {
   next();
 });
 
+// Documentación Swagger/OpenAPI
+app.use('/api-docs', swaggerUi.serve);
+app.get('/api-docs', swaggerUi.setup(swaggerSpec, {
+  customSiteTitle: 'Schooling API Docs',
+  customCss: '.swagger-ui .topbar { display: none }',
+  swaggerOptions: {
+    persistAuthorization: true,
+    displayRequestDuration: true,
+    filter: true,
+    syntaxHighlight: {
+      activate: true,
+      theme: 'monokai'
+    }
+  }
+}));
+
 // Rutas principales con versionado
 app.use('/api/v1', routes);
 
@@ -111,7 +129,7 @@ app.get('/', (req, res) => {
     version: '1.0.0',
     status: 'running',
     environment: config.env,
-    documentation: '/api'
+    documentation: '/api-docs'
   });
 });
 
