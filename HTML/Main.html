@@ -20,6 +20,7 @@
     <script src="/JS/paymentMessageServices.js"></script>
     <script src="/JS/socketClient.js"></script>
     <script src="/JS/utils.js"></script>
+    <script src="/JS/notificationService.js"></script>
 </head>
 <body class="bg-light">
 
@@ -66,7 +67,37 @@
                 <h5 id="userName" class="mb-0">Cargando...</h5>
                 <small id="userRole" class="text-muted">Estudiante</small>
             </div>
-            <img id="userProfilePic" src="https://via.placeholder.com/40" alt="Perfil" class="rounded-circle" style="width: 40px; height: 40px;">
+            <div class="d-flex align-items-center gap-3">
+                <!-- Notification Bell -->
+                <div class="notification-wrapper">
+                    <div class="notification-bell" onclick="toggleNotificationDropdown()">
+                        <span class="material-icons">notifications</span>
+                        <span class="notification-badge" style="display: none;">0</span>
+                    </div>
+                    <div class="notification-dropdown" id="notification-dropdown" style="display: none;">
+                        <div class="notification-header">
+                            <h6>Notificaciones</h6>
+                            <div class="notification-header-actions">
+                                <button onclick="notificationService.markAllAsRead()" title="Marcar todas como leídas">
+                                    <span class="material-icons">done_all</span>
+                                </button>
+                                <button onclick="notificationService.clearAll()" title="Eliminar todas">
+                                    <span class="material-icons">delete_sweep</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="notification-list" id="notification-list">
+                            <div class="notification-loading">
+                                <div class="spinner-border spinner-border-sm text-primary" role="status">
+                                    <span class="visually-hidden">Cargando...</span>
+                                </div>
+                                <p class="mt-2 text-muted small">Cargando notificaciones...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <img id="userProfilePic" src="https://via.placeholder.com/40" alt="Perfil" class="rounded-circle" style="width: 40px; height: 40px;">
+            </div>
         </div>
     </div>
     
@@ -268,6 +299,323 @@
             console.log('Notificación:', data);
             showMessage(data.message, 'info');
         });
+    </script>
+
+    <!-- Notification Styles -->
+    <style>
+        .notification-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+        .notification-bell {
+            position: relative;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            transition: background-color 0.2s;
+        }
+        .notification-bell:hover {
+            background-color: rgba(102, 126, 234, 0.1);
+        }
+        .notification-bell .material-icons {
+            font-size: 24px;
+            color: #667eea;
+        }
+        .notification-badge {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            background: #dc3545;
+            color: white;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 5px;
+            border-radius: 10px;
+            min-width: 18px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .notification-dropdown {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 8px;
+            width: 380px;
+            max-height: 500px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            z-index: 1000;
+            overflow: hidden;
+            animation: slideDown 0.2s ease-out;
+        }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .notification-header {
+            padding: 16px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .notification-header h6 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        .notification-header-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .notification-header-actions button {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            border-radius: 6px;
+            padding: 4px 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .notification-header-actions button:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        .notification-header-actions .material-icons {
+            font-size: 18px;
+            color: white;
+        }
+        .notification-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .notification-loading,
+        .empty-notifications {
+            padding: 40px 20px;
+            text-align: center;
+            color: #999;
+        }
+        .notification-item {
+            display: flex;
+            gap: 12px;
+            padding: 12px 16px;
+            border-bottom: 1px solid #f0f0f0;
+            transition: background 0.2s;
+            position: relative;
+        }
+        .notification-item:hover {
+            background: #f8f9fa;
+        }
+        .notification-item.unread {
+            background: #f0f4ff;
+        }
+        .notification-item.unread::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: #667eea;
+        }
+        .notification-icon {
+            flex-shrink: 0;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .notification-icon .material-icons {
+            font-size: 20px;
+            color: white;
+        }
+        .notification-content {
+            flex: 1;
+            min-width: 0;
+        }
+        .notification-content h6 {
+            margin: 0 0 4px 0;
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+        }
+        .notification-content p {
+            margin: 0 0 4px 0;
+            font-size: 13px;
+            color: #666;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .notification-time {
+            font-size: 11px;
+            color: #999;
+        }
+        .notification-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .notification-actions button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+        .notification-actions button:hover {
+            background: #e0e0e0;
+        }
+        .notification-actions .material-icons {
+            font-size: 18px;
+            color: #666;
+        }
+        #toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .notification-toast {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: white;
+            padding: 16px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            min-width: 320px;
+            max-width: 400px;
+            animation: slideInRight 0.3s ease-out;
+        }
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .notification-toast.fade-out {
+            animation: slideOutRight 0.3s ease-out;
+        }
+        @keyframes slideOutRight {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100%); opacity: 0; }
+        }
+        .toast-icon {
+            flex-shrink: 0;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .toast-icon .material-icons {
+            font-size: 24px;
+            color: white;
+        }
+        .toast-content {
+            flex: 1;
+        }
+        .toast-content h5 {
+            margin: 0 0 4px 0;
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+        }
+        .toast-content p {
+            margin: 0;
+            font-size: 13px;
+            color: #666;
+        }
+        .toast-close {
+            flex-shrink: 0;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+        .toast-close:hover {
+            background: #f0f0f0;
+        }
+        .toast-close .material-icons {
+            font-size: 20px;
+            color: #999;
+        }
+        @media (max-width: 768px) {
+            .notification-dropdown {
+                width: 90vw;
+                right: -10px;
+            }
+            #toast-container {
+                right: 10px;
+                left: 10px;
+            }
+            .notification-toast {
+                min-width: auto;
+                max-width: 100%;
+            }
+        }
+    </style>
+
+    <!-- Notification Script -->
+    <script>
+        function toggleNotificationDropdown() {
+            const dropdown = document.getElementById('notification-dropdown');
+            const isVisible = dropdown.style.display === 'block';
+            
+            if (isVisible) {
+                dropdown.style.display = 'none';
+            } else {
+                dropdown.style.display = 'block';
+                loadNotificationsIntoDropdown();
+            }
+        }
+
+        async function loadNotificationsIntoDropdown() {
+            const list = document.getElementById('notification-list');
+            
+            if (notificationService.notifications.length === 0) {
+                list.innerHTML = '<p class="empty-notifications">No tienes notificaciones</p>';
+            } else {
+                notificationService.renderNotificationList('notification-list');
+            }
+        }
+
+        document.addEventListener('click', (e) => {
+            const wrapper = e.target.closest('.notification-wrapper');
+            if (!wrapper) {
+                const dropdown = document.getElementById('notification-dropdown');
+                if (dropdown) {
+                    dropdown.style.display = 'none';
+                }
+            }
+        });
+
+        function formatRelativeTime(dateString) {
+            const date = new Date(dateString);
+            const now = new Date();
+            const diffMs = now - date;
+            const diffMins = Math.floor(diffMs / 60000);
+            const diffHours = Math.floor(diffMs / 3600000);
+            const diffDays = Math.floor(diffMs / 86400000);
+
+            if (diffMins < 1) return 'Ahora';
+            if (diffMins < 60) return `Hace ${diffMins} min`;
+            if (diffHours < 24) return `Hace ${diffHours}h`;
+            if (diffDays < 7) return `Hace ${diffDays}d`;
+            return date.toLocaleDateString('es-ES');
+        }
     </script>
 </body>
 </html>
