@@ -4,8 +4,8 @@
  */
 
 const CONFIG = {
-  // URL base del backend API
-  API_BASE_URL: 'http://localhost:5000/api',
+  // URL base del backend API (versión 1)
+  API_BASE_URL: 'http://localhost:5000/api/v1',
   
   // URL del Socket.io server
   SOCKET_URL: 'http://localhost:5000',
