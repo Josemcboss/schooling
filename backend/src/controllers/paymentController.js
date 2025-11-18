@@ -609,7 +609,7 @@ class PaymentController {
       const user = req.user;
 
       // Get student record for current user
-      const student = await Student.findOne({ where: { userId: user.userId } });
+      const student = await Student.findOne({ where: { userId: user.id } });
       if (!student) {
         return res.json({ success: true, data: [] });
       }
@@ -627,8 +627,9 @@ class PaymentController {
             include: [{ model: User, as: 'user' }]
           },
           {
-            model: User,
-            as: 'student'
+            model: Student,
+            as: 'student',
+            include: [{ model: User, as: 'user' }]
           }
         ]
       });
