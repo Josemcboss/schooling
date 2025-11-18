@@ -52,3 +52,7 @@ frontend/build/
 
 # Session files
 SESSION_SUMMARY.js
+
+# Documentation with sensitive info (opcional - solo si quieres excluirlos en el futuro)
+# STRIPE_*.md
+# TASK4_STRIPE_*.md
