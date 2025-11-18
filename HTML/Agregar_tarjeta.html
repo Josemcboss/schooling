@@ -3,79 +3,324 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Agregar Tarjeta</title>
+    <title>Agregar Método de Pago - Schooling</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    
+    <!-- Stripe.js -->
+    <script src="https://js.stripe.com/v3/"></script>
+    
     <style>
-        .form-control {
-            border-radius: 10px;
+        body {
+            background-color: #f8f9fa;
         }
-        .btn-custom {
-            border-radius: 10px;
-            font-size: 18px;
-            width: 100%;
+        .card-form-container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            margin-top: 30px;
         }
         .back-button {
-            display: flex;
+            display: inline-flex;
             align-items: center;
             gap: 5px;
             font-size: 16px;
             text-decoration: none;
             color: #007bff;
+            margin-bottom: 20px;
         }
         .back-button:hover {
             text-decoration: underline;
+        }
+        
+        /* Stripe Elements Styling */
+        .StripeElement {
+            background-color: white;
+            padding: 12px;
+            border: 1px solid #ced4da;
+            border-radius: 8px;
+            transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+        }
+        .StripeElement--focus {
+            border-color: #80bdff;
+            box-shadow: 0 0 0 0.2rem rgba(0,123,255,.25);
+        }
+        .StripeElement--invalid {
+            border-color: #dc3545;
+        }
+        .StripeElement--complete {
+            border-color: #28a745;
+        }
+        
+        #card-errors {
+            color: #dc3545;
+            font-size: 14px;
+            margin-top: 8px;
+        }
+        
+        .btn-add-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            font-weight: 600;
+            padding: 12px;
+            border-radius: 8px;
+            width: 100%;
+            font-size: 16px;
+            transition: transform 0.2s;
+        }
+        .btn-add-card:hover:not(:disabled) {
+            transform: scale(1.02);
+            color: white;
+        }
+        .btn-add-card:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .loading-spinner {
+            display: none;
+        }
+        
+        .secure-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #e7f3ff;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .secure-badge .material-icons {
+            color: #0066cc;
+        }
+        
+        .card-brands {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+            opacity: 0.6;
+        }
+        
+        .card-brands img {
+            height: 30px;
         }
     </style>
 </head>
 <body>
     <div class="container py-4">
-        <!-- Botón de retroceder -->
-        <a href="Pago.html" class="back-button mb-3">
-            <span class="material-icons">arrow_back</span> Volver a Estado de Cuenta
+        <a href="Pago.html" class="back-button">
+            <span class="material-icons">arrow_back</span> Volver
         </a>
         
-        <h5 class="mb-3">Agregar Tarjeta</h5>
-        <form>
-            <div class="mb-3">
-                <label for="cardNumber" class="form-label">Número de la Tarjeta</label>
-                <input type="text" class="form-control" id="cardNumber" placeholder="XXXX XXXX XXXX XXXX">
+        <div class="card-form-container">
+            <h5 class="mb-3 text-center">
+                <span class="material-icons" style="vertical-align: middle;">credit_card</span>
+                Agregar Método de Pago
+            </h5>
+            
+            <div class="secure-badge">
+                <span class="material-icons">lock</span>
+                <small>Tus datos están protegidos con encriptación SSL y procesados de forma segura por Stripe</small>
             </div>
-            <div class="mb-3">
-                <label for="cardHolder" class="form-label">Nombre en la Tarjeta</label>
-                <input type="text" class="form-control" id="cardHolder" placeholder="Nombre">
-            </div>
-            <div class="row g-2">
-                <div class="col-6">
-                    <label for="expiryDate" class="form-label">Fecha</label>
-                    <input type="text" class="form-control" id="expiryDate" placeholder="MM/AA">
+            
+            <form id="payment-form">
+                <!-- Nombre del titular -->
+                <div class="mb-3">
+                    <label for="cardholderName" class="form-label">Nombre del Titular <span class="text-danger">*</span></label>
+                    <input 
+                        type="text" 
+                        class="form-control" 
+                        id="cardholderName" 
+                        placeholder="Como aparece en la tarjeta"
+                        required
+                    >
                 </div>
-                <div class="col-6">
-                    <label for="cvv" class="form-label">CVV</label>
-                    <input type="text" class="form-control" id="cvv" placeholder="XXX">
+                
+                <!-- Stripe Card Element -->
+                <div class="mb-3">
+                    <label class="form-label">Información de la Tarjeta <span class="text-danger">*</span></label>
+                    <div id="card-element"></div>
+                    <div id="card-errors" role="alert"></div>
                 </div>
-            </div>
-            <hr>
-            <div class="mb-3">
-                <label for="documentType" class="form-label">Tipo de Documento</label>
-                <select id="documentType" class="form-select">
-                    <option value="dni">DNI</option>
-                    <option value="cedula">Cédula</option>
-                </select>
-            </div>
-            <div class="mb-3">
-                <label for="documentNumber" class="form-label">Número de Documento</label>
-                <input type="text" class="form-control" id="documentNumber">
-            </div>
-            <div class="mb-3">
-                <label for="contactNumber" class="form-label">Teléfono de Contacto</label>
-                <input type="text" class="form-control" id="contactNumber">
-            </div>
-            <!-- Redirección a la página de pago -->
-            <a href="Pago.html" class="btn btn-primary btn-custom">AGREGAR TARJETA</a>
-        </form>
+                
+                <!-- País de facturación -->
+                <div class="mb-3">
+                    <label for="billingCountry" class="form-label">País de Facturación</label>
+                    <select class="form-select" id="billingCountry">
+                        <option value="DO" selected>República Dominicana</option>
+                        <option value="US">Estados Unidos</option>
+                        <option value="MX">México</option>
+                        <option value="CO">Colombia</option>
+                        <option value="AR">Argentina</option>
+                        <option value="CL">Chile</option>
+                        <option value="PE">Perú</option>
+                        <option value="ES">España</option>
+                    </select>
+                </div>
+                
+                <!-- Código postal (opcional) -->
+                <div class="mb-4">
+                    <label for="postalCode" class="form-label">Código Postal (Opcional)</label>
+                    <input 
+                        type="text" 
+                        class="form-control" 
+                        id="postalCode" 
+                        placeholder="00000"
+                    >
+                </div>
+                
+                <!-- Loading Spinner -->
+                <div class="loading-spinner text-center mb-3" id="loadingSpinner">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Procesando...</span>
+                    </div>
+                    <p class="mt-2 text-muted">Guardando método de pago...</p>
+                </div>
+                
+                <!-- Submit Button -->
+                <button type="submit" class="btn btn-add-card" id="submitBtn">
+                    <span class="material-icons" style="vertical-align: middle; font-size: 18px;">add_card</span>
+                    Agregar Tarjeta
+                </button>
+                
+                <!-- Card Brands -->
+                <div class="card-brands">
+                    <span>💳 Visa</span>
+                    <span>💳 Mastercard</span>
+                    <span>💳 American Express</span>
+                </div>
+                
+                <p class="text-muted text-center mt-3 mb-0" style="font-size: 12px;">
+                    No se realizará ningún cargo al agregar la tarjeta
+                </p>
+            </form>
+        </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../JS/config.js"></script>
+    <script src="../JS/apiService.js"></script>
+    <script src="../JS/authService.js"></script>
+    <script src="../JS/utils.js"></script>
+    
+    <script>
+        // Verificar autenticación
+        if (!authService.isAuthenticated()) {
+            window.location.href = '/HTML/Log in.html';
+        }
+        
+        // Inicializar Stripe con tu publishable key
+        const stripe = Stripe('pk_test_51QR3S0Lyk6ZRAb5o7kCPCWZgQXHC7ZJ3rxqPYfRW6y1VL4CHuqMnSgv3r1OO2vj4FQED4oWfyRyewQDMftvTjPOo00Sfy4jXLg');
+        
+        // Crear elementos de Stripe
+        const elements = stripe.elements();
+        const cardElement = elements.create('card', {
+            style: {
+                base: {
+                    fontSize: '16px',
+                    color: '#32325d',
+                    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                    '::placeholder': {
+                        color: '#aab7c4'
+                    }
+                },
+                invalid: {
+                    color: '#dc3545',
+                    iconColor: '#dc3545'
+                }
+            },
+            hidePostalCode: true
+        });
+        
+        // Montar el elemento en el DOM
+        cardElement.mount('#card-element');
+        
+        // Manejar errores en tiempo real
+        cardElement.on('change', function(event) {
+            const displayError = document.getElementById('card-errors');
+            if (event.error) {
+                displayError.textContent = event.error.message;
+            } else {
+                displayError.textContent = '';
+            }
+        });
+        
+        // Manejar el envío del formulario
+        const form = document.getElementById('payment-form');
+        const submitBtn = document.getElementById('submitBtn');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        
+        form.addEventListener('submit', async function(event) {
+            event.preventDefault();
+            
+            const cardholderName = document.getElementById('cardholderName').value.trim();
+            const billingCountry = document.getElementById('billingCountry').value;
+            const postalCode = document.getElementById('postalCode').value.trim();
+            
+            if (!cardholderName) {
+                alert('Por favor ingresa el nombre del titular');
+                return;
+            }
+            
+            // Deshabilitar botón y mostrar loading
+            submitBtn.disabled = true;
+            loadingSpinner.style.display = 'block';
+            
+            try {
+                // Crear Setup Intent en el backend
+                const setupResponse = await apiService.post('/payments/setup-intent', {});
+                
+                if (!setupResponse.success || !setupResponse.clientSecret) {
+                    throw new Error('Error al inicializar el proceso de pago');
+                }
+                
+                // Confirmar Setup Intent con Stripe
+                const { setupIntent, error } = await stripe.confirmCardSetup(
+                    setupResponse.clientSecret,
+                    {
+                        payment_method: {
+                            card: cardElement,
+                            billing_details: {
+                                name: cardholderName,
+                                address: {
+                                    country: billingCountry,
+                                    postal_code: postalCode || undefined
+                                }
+                            }
+                        }
+                    }
+                );
+                
+                if (error) {
+                    throw new Error(error.message);
+                }
+                
+                // Guardar método de pago en el backend
+                const saveResponse = await apiService.post('/payments/save-payment-method', {
+                    paymentMethodId: setupIntent.payment_method,
+                    cardholderName: cardholderName
+                });
+                
+                if (saveResponse.success) {
+                    alert('✅ Tarjeta agregada exitosamente');
+                    window.location.href = 'Pago.html';
+                } else {
+                    throw new Error(saveResponse.message || 'Error al guardar el método de pago');
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                alert('❌ Error: ' + error.message);
+                submitBtn.disabled = false;
+                loadingSpinner.style.display = 'none';
+            }
+        });
+    </script>
 </body>
 </html>

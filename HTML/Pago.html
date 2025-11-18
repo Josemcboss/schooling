@@ -6,6 +6,10 @@
     <title>Pagos - Sesiones de Tutoría</title>
     <link href="https://fonts.googleapis.com/css2?family=Material+Icons&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Stripe.js -->
+    <script src="https://js.stripe.com/v3/"></script>
+    
     <!-- Service Scripts -->
     <script src="/JS/config.js"></script>
     <script src="/JS/apiService.js"></script>
@@ -105,6 +109,27 @@
             font-size: 0.85rem;
             opacity: 0.9;
         }
+        
+        /* Stripe Elements Styling for Modal */
+        .StripeElement {
+            background-color: white;
+            padding: 12px;
+            border: 1px solid #ced4da;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        .StripeElement--focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102,126,234,.25);
+        }
+        .StripeElement--invalid {
+            border-color: #dc3545;
+        }
+        #card-errors {
+            color: #dc3545;
+            font-size: 14px;
+            margin-top: 5px;
+        }
     </style>
 </head>
 <body class="bg-light">
@@ -200,6 +225,101 @@
                 <div class="text-center text-muted py-5">
                     <p>No hay pagos fallidos</p>
                 </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Payment Modal with Stripe Elements -->
+<div class="modal fade" id="paymentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <span class="material-icons" style="vertical-align: middle;">payment</span>
+                    Procesar Pago
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Payment Details -->
+                <div class="alert alert-info">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Monto de sesión:</span>
+                        <strong id="modalAmount">$0.00</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Comisión Stripe:</span>
+                        <span id="modalFee">$0.00</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between">
+                        <strong>Total a pagar:</strong>
+                        <strong id="modalTotal" class="text-danger">$0.00</strong>
+                    </div>
+                </div>
+                
+                <!-- Payment Method Selection -->
+                <div class="mb-3">
+                    <label class="form-label">Método de Pago</label>
+                    <div class="btn-group w-100" role="group">
+                        <input type="radio" class="btn-check" name="paymentMethod" id="newCard" checked autocomplete="off">
+                        <label class="btn btn-outline-primary" for="newCard">
+                            <span class="material-icons" style="vertical-align: middle; font-size: 18px;">add_card</span>
+                            Nueva Tarjeta
+                        </label>
+                        
+                        <input type="radio" class="btn-check" name="paymentMethod" id="savedCard" autocomplete="off">
+                        <label class="btn btn-outline-primary" for="savedCard">
+                            <span class="material-icons" style="vertical-align: middle; font-size: 18px;">credit_card</span>
+                            Tarjeta Guardada
+                        </label>
+                    </div>
+                </div>
+                
+                <!-- New Card Form -->
+                <div id="newCardForm">
+                    <div class="mb-3">
+                        <label for="cardholderName" class="form-label">Nombre del Titular</label>
+                        <input type="text" class="form-control" id="cardholderName" placeholder="Como aparece en la tarjeta">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Información de la Tarjeta</label>
+                        <div id="card-element"></div>
+                        <div id="card-errors" role="alert"></div>
+                    </div>
+                </div>
+                
+                <!-- Saved Cards List -->
+                <div id="savedCardsForm" style="display: none;">
+                    <div class="mb-3">
+                        <label class="form-label">Selecciona una tarjeta</label>
+                        <select class="form-select" id="savedCardSelect">
+                            <option value="">Cargando tarjetas...</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- Loading -->
+                <div id="paymentLoading" style="display: none;" class="text-center py-3">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Procesando pago...</span>
+                    </div>
+                    <p class="mt-2 text-muted">Procesando tu pago de forma segura...</p>
+                </div>
+                
+                <!-- Security Notice -->
+                <div class="alert alert-success d-flex align-items-center mt-3">
+                    <span class="material-icons me-2">lock</span>
+                    <small>Pago seguro procesado por Stripe. Tus datos están encriptados.</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-pay" id="confirmPaymentBtn" onclick="processPayment()">
+                    Confirmar Pago
+                </button>
             </div>
         </div>
     </div>
@@ -463,7 +583,292 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         loadPaymentInfo();
+        initializeStripeModal();
     });
+
+    // ==================== STRIPE ELEMENTS MODAL ====================
+    let stripe = null;
+    let cardElement = null;
+    let currentPaymentSession = null;
+    let currentPaymentAmount = 0;
+    let paymentModal = null;
+
+    /**
+     * Initialize Stripe and Card Element
+     */
+    function initializeStripeModal() {
+        // Initialize Stripe
+        stripe = Stripe('pk_test_51QoZlIA3eXRk0o4tYL4r0K1ZMlqL9j8hPCWGN4LPCLwWxAr3EtOe8xfaGHdN9vWCJQV4fJCZCvv19l3CxVxVoHzx00l9lJPrjD');
+        
+        // Create Stripe Elements instance
+        const elements = stripe.elements();
+        
+        // Create and mount Card Element
+        cardElement = elements.create('card', {
+            style: {
+                base: {
+                    fontSize: '16px',
+                    color: '#32325d',
+                    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                    '::placeholder': {
+                        color: '#aab7c4'
+                    }
+                },
+                invalid: {
+                    color: '#fa755a',
+                    iconColor: '#fa755a'
+                }
+            }
+        });
+        
+        cardElement.mount('#card-element');
+        
+        // Handle real-time validation errors
+        cardElement.on('change', (event) => {
+            const displayError = document.getElementById('card-errors');
+            if (event.error) {
+                displayError.textContent = event.error.message;
+                displayError.className = 'alert alert-danger mt-2';
+            } else {
+                displayError.textContent = '';
+                displayError.className = '';
+            }
+        });
+        
+        // Handle payment method toggle
+        document.getElementById('newCard').addEventListener('change', () => {
+            document.getElementById('newCardForm').style.display = 'block';
+            document.getElementById('savedCardsForm').style.display = 'none';
+        });
+        
+        document.getElementById('savedCard').addEventListener('change', async () => {
+            document.getElementById('newCardForm').style.display = 'none';
+            document.getElementById('savedCardsForm').style.display = 'block';
+            await loadSavedCards();
+        });
+        
+        // Initialize Bootstrap modal
+        paymentModal = new bootstrap.Modal(document.getElementById('paymentModal'));
+    }
+
+    /**
+     * Open payment modal for a session
+     */
+    async function openPaymentModal(sessionId, amount) {
+        try {
+            currentPaymentSession = sessionId;
+            currentPaymentAmount = amount;
+            
+            // Calculate fees
+            const stripeFee = paymentService.calculateStripeFee(amount);
+            const total = amount + stripeFee;
+            
+            // Update modal amounts
+            document.getElementById('modalAmount').textContent = `$${amount.toFixed(2)}`;
+            document.getElementById('modalFee').textContent = `$${stripeFee.toFixed(2)}`;
+            document.getElementById('modalTotal').textContent = `$${total.toFixed(2)}`;
+            
+            // Reset form
+            document.getElementById('cardholderName').value = '';
+            if (cardElement) {
+                cardElement.clear();
+            }
+            document.getElementById('card-errors').textContent = '';
+            document.getElementById('card-errors').className = '';
+            
+            // Show new card form by default
+            document.getElementById('newCard').checked = true;
+            document.getElementById('newCardForm').style.display = 'block';
+            document.getElementById('savedCardsForm').style.display = 'none';
+            
+            // Show modal
+            paymentModal.show();
+        } catch (error) {
+            console.error('Error opening payment modal:', error);
+            showMessage('Error al abrir el modal de pago', 'error');
+        }
+    }
+
+    /**
+     * Load saved payment methods
+     */
+    async function loadSavedCards() {
+        try {
+            const select = document.getElementById('savedCardSelect');
+            select.innerHTML = '<option value="">Cargando tarjetas...</option>';
+            
+            const savedCards = await paymentService.getSavedPaymentMethods();
+            
+            if (savedCards.length === 0) {
+                select.innerHTML = '<option value="">No hay tarjetas guardadas</option>';
+                return;
+            }
+            
+            select.innerHTML = savedCards.map(card => 
+                `<option value="${card.id}">
+                    ${card.brand?.toUpperCase() || 'CARD'} •••• ${card.last4} - Exp: ${card.exp_month}/${card.exp_year}
+                </option>`
+            ).join('');
+        } catch (error) {
+            console.error('Error loading saved cards:', error);
+            document.getElementById('savedCardSelect').innerHTML = 
+                '<option value="">Error al cargar tarjetas</option>';
+        }
+    }
+
+    /**
+     * Process payment with Stripe Elements
+     */
+    async function processPayment() {
+        try {
+            const paymentLoading = document.getElementById('paymentLoading');
+            const confirmBtn = document.getElementById('confirmPaymentBtn');
+            
+            // Show loading
+            paymentLoading.style.display = 'block';
+            confirmBtn.disabled = true;
+            
+            const useNewCard = document.getElementById('newCard').checked;
+            const amount = currentPaymentAmount;
+            const stripeFee = paymentService.calculateStripeFee(amount);
+            const total = amount + stripeFee;
+            
+            if (useNewCard) {
+                // Validate cardholder name
+                const cardholderName = document.getElementById('cardholderName').value.trim();
+                if (!cardholderName) {
+                    throw new Error('Por favor ingresa el nombre del titular de la tarjeta');
+                }
+                
+                // Create Payment Intent
+                const intentResponse = await paymentService.createPaymentIntent(
+                    currentPaymentSession,
+                    Math.round(total * 100) // Amount in cents
+                );
+                
+                if (!intentResponse.success) {
+                    throw new Error(intentResponse.message || 'Error al crear Payment Intent');
+                }
+                
+                // Confirm payment with card
+                const { error, paymentIntent } = await stripe.confirmCardPayment(
+                    intentResponse.clientSecret,
+                    {
+                        payment_method: {
+                            card: cardElement,
+                            billing_details: {
+                                name: cardholderName
+                            }
+                        }
+                    }
+                );
+                
+                if (error) {
+                    throw new Error(error.message);
+                }
+                
+                if (paymentIntent.status === 'succeeded') {
+                    // Update session payment status
+                    await paymentService.updateSessionPayment(currentPaymentSession, {
+                        paymentIntentId: paymentIntent.id,
+                        status: 'completed'
+                    });
+                    
+                    showMessage('✅ Pago procesado exitosamente', 'success');
+                    paymentModal.hide();
+                    
+                    // Reload payment info
+                    await loadPaymentInfo();
+                }
+            } else {
+                // Use saved card
+                const savedCardId = document.getElementById('savedCardSelect').value;
+                if (!savedCardId) {
+                    throw new Error('Por favor selecciona una tarjeta guardada');
+                }
+                
+                // Create and confirm payment with saved card
+                const intentResponse = await paymentService.createPaymentIntent(
+                    currentPaymentSession,
+                    Math.round(total * 100)
+                );
+                
+                if (!intentResponse.success) {
+                    throw new Error(intentResponse.message || 'Error al crear Payment Intent');
+                }
+                
+                const { error, paymentIntent } = await stripe.confirmCardPayment(
+                    intentResponse.clientSecret,
+                    {
+                        payment_method: savedCardId
+                    }
+                );
+                
+                if (error) {
+                    throw new Error(error.message);
+                }
+                
+                if (paymentIntent.status === 'succeeded') {
+                    await paymentService.updateSessionPayment(currentPaymentSession, {
+                        paymentIntentId: paymentIntent.id,
+                        status: 'completed'
+                    });
+                    
+                    showMessage('✅ Pago procesado exitosamente', 'success');
+                    paymentModal.hide();
+                    await loadPaymentInfo();
+                }
+            }
+        } catch (error) {
+            console.error('Error processing payment:', error);
+            showMessage(error.message || 'Error al procesar el pago', 'error');
+        } finally {
+            document.getElementById('paymentLoading').style.display = 'none';
+            document.getElementById('confirmPaymentBtn').disabled = false;
+        }
+    }
+
+    /**
+     * Modified initiatePayment to offer both options
+     */
+    async function initiatePayment(sessionId, amount) {
+        // Show modal with both options: Stripe Elements or Payment Link
+        const choice = await showPaymentChoice();
+        
+        if (choice === 'modal') {
+            openPaymentModal(sessionId, amount);
+        } else if (choice === 'link') {
+            // Original Payment Link flow
+            try {
+                showLoading('Creando enlace de pago...');
+                const stripeFee = paymentService.calculateStripeFee(amount);
+                const total = amount + stripeFee;
+                
+                const response = await paymentService.createPaymentLink(sessionId, total);
+                
+                if (response.success && response.paymentLinkUrl) {
+                    window.location.href = response.paymentLinkUrl;
+                } else {
+                    throw new Error(response.message || 'Error al crear el enlace de pago');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showMessage('Error al preparar el pago: ' + error.message, 'error');
+                hideLoading();
+            }
+        }
+    }
+
+    /**
+     * Show choice dialog for payment method
+     */
+    function showPaymentChoice() {
+        return new Promise((resolve) => {
+            // For now, default to modal
+            // Can be enhanced with a selection dialog
+            resolve('modal');
+        });
+    }
 </script>
 </body>
 </html>
