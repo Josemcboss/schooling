@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Asignaciones</title>
+    <title>Mis Asignaciones - Schooling</title>
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Google Material Icons -->
@@ -46,71 +46,90 @@
         .search-bar {
             margin-bottom: 20px;
         }
+        
+        .assignment-card {
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .assignment-card:hover {
+            transform: translateY(-2px);
+        }
+        
+        .badge-overdue {
+            background-color: #dc3545;
+        }
+        
+        .badge-pending {
+            background-color: #ffc107;
+        }
+        
+        .badge-submitted {
+            background-color: #17a2b8;
+        }
+        
+        .badge-graded {
+            background-color: #28a745;
+        }
+        
+        #loading {
+            display: none;
+        }
     </style>
 </head>
 <body>
+    <!-- Loading Spinner -->
+    <div id="loading" class="text-center my-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Cargando...</span>
+        </div>
+    </div>
+
     <div class="container my-4">
-        <!-- Estado de Asignaciones -->
-        <h5>Estado de Asignaciones</h5>
-        <div class="row">
-            <!-- Tarjeta 1 -->
-            <div class="col-12 col-md-6 mb-3">
-                <div class="card shadow-sm">
-                    <div class="card-body d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="mb-1">Suma de enteros</h6>
-                            <span class="badge bg-success">Completado</span>
-                            <p class="text-muted small mb-0">Vence: 15 de junio 2024</p>
-                        </div>
-                    </div>
-                </div>
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4>Mis Asignaciones</h4>
+            <button class="btn btn-primary btn-sm" onclick="location.href='Crea_asig.html'" id="createBtn" style="display:none;">
+                <span class="material-icons" style="vertical-align: middle; font-size: 18px;">add</span>
+                Nueva
+            </button>
+        </div>
+
+        <!-- Filtros -->
+        <div class="row mb-3">
+            <div class="col-md-4 mb-2">
+                <select class="form-select" id="filterStatus" onchange="loadAssignments()">
+                    <option value="">Todos los estados</option>
+                    <option value="assigned">Asignadas</option>
+                    <option value="submitted">Entregadas</option>
+                    <option value="graded">Calificadas</option>
+                </select>
             </div>
-            <!-- Tarjeta 2 -->
-            <div class="col-12 col-md-6 mb-3">
-                <div class="card shadow-sm">
-                    <div class="card-body d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="mb-1">Verbo to be</h6>
-                            <span class="badge bg-danger">Incompleto</span>
-                            <p class="text-muted small mb-0">Vence: 15 de junio 2024</p>
-                        </div>
-                    </div>
-                </div>
+            <div class="col-md-4 mb-2">
+                <input type="text" class="form-control" id="searchInput" placeholder="Buscar por título..." onkeyup="loadAssignments()">
+            </div>
+            <div class="col-md-4 mb-2">
+                <button class="btn btn-outline-secondary w-100" onclick="loadAssignments()">
+                    <span class="material-icons" style="vertical-align: middle;">refresh</span>
+                    Actualizar
+                </button>
             </div>
         </div>
 
-        <!-- Tutorías -->
-        <h5>Tutorías</h5>
-        <div class="list-group">
-            <!-- Tarjeta de tutoría -->
-            <div class="list-group-item d-flex justify-content-between align-items-center shadow-sm mb-2">
-                <div>
-                    <h6 class="mb-1">Cálculo Diferencial II</h6>
-                    <p class="small mb-0 text-muted">Prof. Aurelio</p>
-                </div>
-                <a href="Entrega_Asignaciones.html" class="btn btn-primary btn-sm">Ver</a>
-            </div>
-            <div class="list-group-item d-flex justify-content-between align-items-center shadow-sm mb-2">
-                <div>
-                    <h6 class="mb-1">Filosofía</h6>
-                    <p class="small mb-0 text-muted">Prof. María</p>
-                </div>
-                <a href="Entrega_Asignaciones.html" class="btn btn-primary btn-sm">Ver</a>
-            </div>
-            <div class="list-group-item d-flex justify-content-between align-items-center shadow-sm mb-2">
-                <div>
-                    <h6 class="mb-1">Inglés</h6>
-                    <p class="small mb-0 text-muted">Prof. María</p>
-                </div>
-                <a href="Entrega_Asignaciones.html" class="btn btn-primary btn-sm">Ver</a>
-            </div>
-            <div class="list-group-item d-flex justify-content-between align-items-center shadow-sm mb-2">
-                <div>
-                    <h6 class="mb-1">Biología</h6>
-                    <p class="small mb-0 text-muted">Prof. Altagracia</p>
-                </div>
-                <a href="Entrega_Asignaciones.html" class="btn btn-primary btn-sm">Ver</a>
-            </div>
+        <!-- Estadísticas -->
+        <div class="row mb-4" id="statsContainer">
+            <!-- Se llenarán dinámicamente -->
+        </div>
+
+        <!-- Lista de Asignaciones -->
+        <div id="assignmentsContainer">
+            <!-- Se llenarán dinámicamente -->
+        </div>
+
+        <!-- Mensaje vacío -->
+        <div id="emptyMessage" class="text-center text-muted my-5" style="display:none;">
+            <span class="material-icons" style="font-size: 48px;">assignment</span>
+            <p>No tienes asignaciones</p>
         </div>
     </div>
 
@@ -142,8 +161,184 @@
 
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Services -->
+    <script src="../JS/config.js"></script>
+    <script src="../JS/utils.js"></script>
+    <script src="../JS/apiService.js"></script>
+    <script src="../JS/authService.js"></script>
+    <script src="../JS/assignmentService.js"></script>
+    
+    <script>
+        let currentUser = null;
+        
+        // Inicializar página
+        async function init() {
+            try {
+                // Verificar autenticación
+                currentUser = await authService.checkAuth();
+                if (!currentUser) {
+                    window.location.href = 'Log in.html';
+                    return;
+                }
+                
+                // Mostrar botón de crear solo para tutores
+                if (currentUser.role === 'tutor') {
+                    document.getElementById('createBtn').style.display = 'inline-block';
+                }
+                
+                // Cargar asignaciones
+                await loadAssignments();
+                
+            } catch (error) {
+                console.error('Error initializing:', error);
+                showError('Error al cargar la página');
+            }
+        }
+        
+        // Cargar asignaciones
+        async function loadAssignments() {
+            const loading = document.getElementById('loading');
+            const container = document.getElementById('assignmentsContainer');
+            const emptyMessage = document.getElementById('emptyMessage');
+            const statsContainer = document.getElementById('statsContainer');
+            
+            try {
+                loading.style.display = 'block';
+                container.innerHTML = '';
+                emptyMessage.style.display = 'none';
+                
+                // Obtener filtros
+                const status = document.getElementById('filterStatus').value;
+                const search = document.getElementById('searchInput').value;
+                
+                // Cargar asignaciones según rol
+                let assignments;
+                if (currentUser.role === 'student' || currentUser.role === 'estudiante') {
+                    assignments = await assignmentService.getStudentAssignments();
+                } else if (currentUser.role === 'tutor') {
+                    assignments = await assignmentService.getTutorAssignments();
+                }
+                
+                // Aplicar filtros locales
+                if (status) {
+                    assignments = assignments.filter(a => a.status === status);
+                }
+                if (search) {
+                    assignments = assignments.filter(a => 
+                        a.title.toLowerCase().includes(search.toLowerCase())
+                    );
+                }
+                
+                loading.style.display = 'none';
+                
+                if (assignments.length === 0) {
+                    emptyMessage.style.display = 'block';
+                    return;
+                }
+                
+                // Agrupar por estado
+                const grouped = assignmentService.groupAssignmentsByStatus(assignments);
+                
+                // Mostrar estadísticas
+                renderStats(grouped);
+                
+                // Renderizar asignaciones
+                renderAssignments(assignments);
+                
+            } catch (error) {
+                console.error('Error loading assignments:', error);
+                loading.style.display = 'none';
+                showError('Error al cargar asignaciones');
+            }
+        }
+        
+        // Renderizar estadísticas
+        function renderStats(grouped) {
+            const statsContainer = document.getElementById('statsContainer');
+            const total = Object.values(grouped).reduce((sum, arr) => sum + arr.length, 0);
+            
+            statsContainer.innerHTML = `
+                <div class="col-md-3 col-6 mb-3">
+                    <div class="card shadow-sm text-center">
+                        <div class="card-body">
+                            <h3 class="text-primary">${total}</h3>
+                            <p class="small text-muted mb-0">Total</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6 mb-3">
+                    <div class="card shadow-sm text-center">
+                        <div class="card-body">
+                            <h3 class="text-warning">${grouped.pending?.length || 0}</h3>
+                            <p class="small text-muted mb-0">Pendientes</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6 mb-3">
+                    <div class="card shadow-sm text-center">
+                        <div class="card-body">
+                            <h3 class="text-info">${grouped.submitted?.length || 0}</h3>
+                            <p class="small text-muted mb-0">Entregadas</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6 mb-3">
+                    <div class="card shadow-sm text-center">
+                        <div class="card-body">
+                            <h3 class="text-success">${grouped.graded?.length || 0}</h3>
+                            <p class="small text-muted mb-0">Calificadas</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Renderizar asignaciones
+        function renderAssignments(assignments) {
+            const container = document.getElementById('assignmentsContainer');
+            
+            container.innerHTML = assignments.map(assignment => {
+                const badge = assignmentService.getStatusBadge(assignment);
+                const daysRemaining = assignmentService.getDaysRemaining(assignment);
+                const isOverdue = assignmentService.isOverdue(assignment);
+                
+                return `
+                    <div class="card shadow-sm mb-3 assignment-card" onclick="viewAssignment('${assignment.id}')">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h6 class="mb-0">${assignment.title}</h6>
+                                <span class="badge ${badge.class}">${badge.text}</span>
+                            </div>
+                            ${assignment.description ? `<p class="small text-muted mb-2">${assignment.description.substring(0, 100)}...</p>` : ''}
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="small ${isOverdue ? 'text-danger' : 'text-muted'}">
+                                    <span class="material-icons" style="vertical-align: middle; font-size: 16px;">schedule</span>
+                                    ${isOverdue ? 'Vencida' : `Vence en ${daysRemaining} días`}
+                                </span>
+                                ${assignment.grade ? `<span class="badge bg-success">Nota: ${assignment.grade}</span>` : ''}
+                            </div>
+                            ${assignment.tutor ? `<p class="small text-muted mb-0 mt-2">Tutor: ${assignment.tutor.firstName} ${assignment.tutor.lastName}</p>` : ''}
+                            ${assignment.student ? `<p class="small text-muted mb-0 mt-2">Estudiante: ${assignment.student.firstName} ${assignment.student.lastName}</p>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        // Ver detalle de asignación
+        function viewAssignment(id) {
+            window.location.href = `Entrega_Asignaciones.html?id=${id}`;
+        }
+        
+        // Mostrar error
+        function showError(message) {
+            alert(message);
+        }
+        
+        // Inicializar al cargar la página
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
 </body>
 </html>
-
-
 
