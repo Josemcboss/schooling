@@ -7,6 +7,13 @@ const express = require('express');
 const router = express.Router();
 const assignmentController = require('../controllers/assignmentController');
 const { authenticate, authorize } = require('../middleware/auth');
+const {
+  createAssignmentValidation,
+  submitAssignmentValidation,
+  gradeAssignmentValidation,
+  uuidValidation,
+  paginationValidation
+} = require('../middleware/validator');
 const multer = require('multer');
 const path = require('path');
 
@@ -64,7 +71,7 @@ router.use(authenticate);
  * @body    {string} fechaVencimiento - Fecha de vencimiento (ISO)
  * @body    {string} prioridad - baja, media, alta, urgente
  */
-router.post('/', authorize(['tutor']), assignmentController.create);
+router.post('/', authorize(['tutor']), createAssignmentValidation, assignmentController.create);
 
 /**
  * @route   GET /api/assignments
@@ -77,7 +84,7 @@ router.post('/', authorize(['tutor']), assignmentController.create);
  * @query   {boolean} proximas - Solo próximas a vencer (7 días)
  * @query   {string} filtro - Búsqueda por texto
  */
-router.get('/', assignmentController.list);
+router.get('/', paginationValidation, assignmentController.list);
 
 /**
  * @route   GET /api/assignments/stats/overview
@@ -91,14 +98,14 @@ router.get('/stats/overview', assignmentController.getStats);
  * @desc    Obtener una asignación por ID
  * @access  Private
  */
-router.get('/:id', assignmentController.getById);
+router.get('/:id', ...uuidValidation('id'), assignmentController.getById);
 
 /**
  * @route   PUT /api/assignments/:id
  * @desc    Actualizar asignación
  * @access  Private (Tutor o Admin)
  */
-router.put('/:id', authorize(['tutor', 'admin']), assignmentController.update);
+router.put('/:id', authorize(['tutor', 'admin']), ...uuidValidation('id'), assignmentController.update);
 
 /**
  * @route   POST /api/assignments/:id/submit
@@ -106,7 +113,7 @@ router.put('/:id', authorize(['tutor', 'admin']), assignmentController.update);
  * @access  Private (Estudiante)
  * @body    {string} comentarios - Comentarios del estudiante
  */
-router.post('/:id/submit', upload.array('archivos', 5), assignmentController.submit);
+router.post('/:id/submit', upload.array('archivos', 5), submitAssignmentValidation, assignmentController.submit);
 
 /**
  * @route   POST /api/assignments/:id/grade
@@ -116,7 +123,7 @@ router.post('/:id/submit', upload.array('archivos', 5), assignmentController.sub
  * @body    {string} comentario - Comentario de calificación
  * @body    {object} puntuacionRubrica - Puntuación por criterio
  */
-router.post('/:id/grade', authorize(['tutor', 'admin']), assignmentController.grade);
+router.post('/:id/grade', authorize(['tutor', 'admin']), gradeAssignmentValidation, assignmentController.grade);
 
 /**
  * @route   POST /api/assignments/:id/comment
@@ -124,7 +131,7 @@ router.post('/:id/grade', authorize(['tutor', 'admin']), assignmentController.gr
  * @access  Private (Tutor o Estudiante)
  * @body    {string} contenido - Contenido del comentario
  */
-router.post('/:id/comment', assignmentController.addComment);
+router.post('/:id/comment', ...uuidValidation('id'), assignmentController.addComment);
 
 /**
  * @route   POST /api/assignments/:id/upload
@@ -132,14 +139,14 @@ router.post('/:id/comment', assignmentController.addComment);
  * @access  Private
  * @body    {file[]} archivos - Archivos a subir (máx 5, 10MB cada uno)
  */
-router.post('/:id/upload', upload.array('archivos', 5), assignmentController.uploadFiles);
+router.post('/:id/upload', upload.array('archivos', 5), ...uuidValidation('id'), assignmentController.uploadFiles);
 
 /**
  * @route   PUT /api/assignments/:id/complete
  * @desc    Marcar asignación como completada
  * @access  Private (Tutor)
  */
-router.put('/:id/complete', authorize(['tutor', 'admin']), assignmentController.complete);
+router.put('/:id/complete', authorize(['tutor', 'admin']), ...uuidValidation('id'), assignmentController.complete);
 
 /**
  * @route   PUT /api/assignments/:id/cancel
@@ -147,14 +154,14 @@ router.put('/:id/complete', authorize(['tutor', 'admin']), assignmentController.
  * @access  Private (Tutor)
  * @body    {string} motivo - Motivo de cancelación (opcional)
  */
-router.put('/:id/cancel', authorize(['tutor', 'admin']), assignmentController.cancel);
+router.put('/:id/cancel', authorize(['tutor', 'admin']), ...uuidValidation('id'), assignmentController.cancel);
 
 /**
  * @route   DELETE /api/assignments/:id
  * @desc    Eliminar asignación
  * @access  Private (Tutor o Admin)
  */
-router.delete('/:id', authorize(['tutor', 'admin']), assignmentController.delete);
+router.delete('/:id', authorize(['tutor', 'admin']), ...uuidValidation('id'), assignmentController.delete);
 
 // Manejo de errores de multer
 router.use((error, req, res, next) => {

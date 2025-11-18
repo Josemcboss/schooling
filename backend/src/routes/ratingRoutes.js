@@ -7,6 +7,7 @@ const express = require('express');
 const router = express.Router();
 const ratingController = require('../controllers/ratingController');
 const { authenticate } = require('../middleware/auth');
+const { createRatingValidation, uuidValidation, paginationValidation } = require('../middleware/validator');
 
 /**
  * POST /api/ratings
@@ -14,7 +15,7 @@ const { authenticate } = require('../middleware/auth');
  * Requiere: autenticación
  * Body: { sessionId, toUserId, score (1-5), comment? }
  */
-router.post('/', authenticate, (req, res) => {
+router.post('/', authenticate, createRatingValidation, (req, res) => {
   ratingController.createRating(req, res);
 });
 
@@ -24,7 +25,7 @@ router.post('/', authenticate, (req, res) => {
  * Requiere: autenticación
  * Query: limit?, offset?, sortBy?, order?
  */
-router.get('/user/:userId', authenticate, (req, res) => {
+router.get('/user/:userId', authenticate, paginationValidation, ...uuidValidation('userId'), (req, res) => {
   ratingController.getUserRatings(req, res);
 });
 
@@ -33,7 +34,7 @@ router.get('/user/:userId', authenticate, (req, res) => {
  * Obtener calificación de una sesión específica
  * Requiere: autenticación
  */
-router.get('/session/:sessionId', authenticate, (req, res) => {
+router.get('/session/:sessionId', authenticate, ...uuidValidation('sessionId'), (req, res) => {
   ratingController.getSessionRating(req, res);
 });
 
@@ -42,7 +43,7 @@ router.get('/session/:sessionId', authenticate, (req, res) => {
  * Obtener promedio de calificaciones de un usuario
  * Público (no requiere autenticación)
  */
-router.get('/average/:userId', (req, res) => {
+router.get('/average/:userId', ...uuidValidation('userId'), (req, res) => {
   ratingController.getUserAverageRating(req, res);
 });
 
@@ -52,7 +53,7 @@ router.get('/average/:userId', (req, res) => {
  * Requiere: autenticación y ser el autor
  * Body: { score?, comment? }
  */
-router.put('/:ratingId', authenticate, (req, res) => {
+router.put('/:ratingId', authenticate, ...uuidValidation('ratingId'), (req, res) => {
   ratingController.updateRating(req, res);
 });
 
@@ -61,7 +62,7 @@ router.put('/:ratingId', authenticate, (req, res) => {
  * Eliminar una calificación
  * Requiere: autenticación y ser el autor
  */
-router.delete('/:ratingId', authenticate, (req, res) => {
+router.delete('/:ratingId', authenticate, ...uuidValidation('ratingId'), (req, res) => {
   ratingController.deleteRating(req, res);
 });
 

@@ -8,6 +8,11 @@ const express = require('express');
 const router = express.Router();
 const notificationController = require('../controllers/notificationController');
 const { authenticate } = require('../middleware/auth');
+const { 
+  createNotificationValidation, 
+  uuidValidation, 
+  paginationValidation 
+} = require('../middleware/validator');
 
 // Middleware de autenticación requerido para todas las rutas
 router.use(authenticate);
@@ -21,7 +26,7 @@ router.use(authenticate);
  *   - limit: 50 (por defecto)
  *   - offset: 0 (por defecto)
  */
-router.get('/', notificationController.getNotifications);
+router.get('/', paginationValidation, notificationController.getNotifications);
 
 /**
  * GET /api/notifications/unread/count
@@ -39,13 +44,13 @@ router.get('/stats', notificationController.getStats);
  * GET /api/notifications/:id
  * Obtener notificación específica por ID
  */
-router.get('/:id', notificationController.getNotificationById);
+router.get('/:id', ...uuidValidation('id'), notificationController.getNotificationById);
 
 /**
  * PATCH /api/notifications/:id/read
  * Marcar notificación como leída
  */
-router.patch('/:id/read', notificationController.markAsRead);
+router.patch('/:id/read', ...uuidValidation('id'), notificationController.markAsRead);
 
 /**
  * PATCH /api/notifications/batch/read
@@ -64,7 +69,7 @@ router.patch('/mark-all-read', notificationController.markAllAsRead);
  * DELETE /api/notifications/:id
  * Eliminar notificación específica
  */
-router.delete('/:id', notificationController.deleteNotification);
+router.delete('/:id', ...uuidValidation('id'), notificationController.deleteNotification);
 
 /**
  * DELETE /api/notifications/batch/delete
@@ -84,7 +89,7 @@ router.delete('/clear-all', notificationController.clearAll);
  * Crear notificación manualmente (uso interno)
  * Body: { userId, type, title, message, data?, deliveryMethods? }
  */
-router.post('/', async (req, res, next) => {
+router.post('/', createNotificationValidation, async (req, res, next) => {
   // Verificar si es admin (si existe rol de admin)
   if (req.user.role !== 'admin' && req.user.role !== 'system') {
     return res.status(403).json({

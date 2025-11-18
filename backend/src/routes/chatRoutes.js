@@ -7,6 +7,11 @@ const express = require('express');
 const router = express.Router();
 const chatController = require('../controllers/chatController');
 const { authenticate } = require('../middleware/auth');
+const { 
+  sendMessageValidation, 
+  uuidValidation, 
+  paginationValidation 
+} = require('../middleware/validator');
 const multer = require('multer');
 const path = require('path');
 
@@ -56,7 +61,7 @@ router.use(authenticate);
  * @desc    Obtener conversaciones del usuario autenticado
  * @access  Private
  */
-router.get('/conversations', chatController.getConversations);
+router.get('/conversations', paginationValidation, chatController.getConversations);
 
 /**
  * @route   GET /api/chat/messages/:userId
@@ -66,7 +71,7 @@ router.get('/conversations', chatController.getConversations);
  * @query   {number} limit - Número de mensajes (default: 50)
  * @query   {number} offset - Offset para paginación (default: 0)
  */
-router.get('/messages/:userId', chatController.getMessages);
+router.get('/messages/:userId', paginationValidation, ...uuidValidation('userId'), chatController.getMessages);
 
 /**
  * @route   POST /api/chat/messages
@@ -79,21 +84,21 @@ router.get('/messages/:userId', chatController.getMessages);
  * @body    {number} fileSize - (opcional) Tamaño del archivo
  * @body    {string} fileMimeType - (opcional) Tipo MIME del archivo
  */
-router.post('/messages', chatController.sendMessage);
+router.post('/messages', sendMessageValidation, chatController.sendMessage);
 
 /**
  * @route   PUT /api/chat/messages/:id/read
  * @desc    Marcar un mensaje como leído
  * @access  Private
  */
-router.put('/messages/:id/read', chatController.markMessageAsRead);
+router.put('/messages/:id/read', ...uuidValidation('id'), chatController.markMessageAsRead);
 
 /**
  * @route   DELETE /api/chat/messages/:id
  * @desc    Eliminar un mensaje
  * @access  Private
  */
-router.delete('/messages/:id', chatController.deleteMessage);
+router.delete('/messages/:id', ...uuidValidation('id'), chatController.deleteMessage);
 
 /**
  * @route   POST /api/chat/upload

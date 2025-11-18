@@ -304,14 +304,14 @@ const createAssignmentValidation = [
     .trim()
     .notEmpty()
     .withMessage('El título es requerido')
-    .isLength({ max: 200 })
-    .withMessage('El título no puede exceder 200 caracteres'),
+    .isLength({ min: 3, max: 200 })
+    .withMessage('El título debe tener entre 3 y 200 caracteres'),
   body('description')
     .trim()
     .notEmpty()
     .withMessage('La descripción es requerida')
-    .isLength({ max: 2000 })
-    .withMessage('La descripción no puede exceder 2000 caracteres'),
+    .isLength({ min: 10, max: 2000 })
+    .withMessage('La descripción debe tener entre 10 y 2000 caracteres'),
   body('dueDate')
     .isISO8601()
     .withMessage('Fecha de entrega inválida')
@@ -333,14 +333,42 @@ const createAssignmentValidation = [
   handleValidationErrors
 ];
 
+const updateAssignmentValidation = [
+  param('id')
+    .isUUID()
+    .withMessage('ID de asignación inválido'),
+  body('title')
+    .optional()
+    .trim()
+    .isLength({ min: 3, max: 200 })
+    .withMessage('El título debe tener entre 3 y 200 caracteres'),
+  body('description')
+    .optional()
+    .trim()
+    .isLength({ min: 10, max: 2000 })
+    .withMessage('La descripción debe tener entre 10 y 2000 caracteres'),
+  body('dueDate')
+    .optional()
+    .isISO8601()
+    .withMessage('Fecha de entrega inválida'),
+  body('priority')
+    .optional()
+    .isIn(['low', 'medium', 'high', 'urgent'])
+    .withMessage('Prioridad inválida'),
+  body('status')
+    .optional()
+    .isIn(['pending', 'in-progress', 'submitted', 'graded', 'late', 'cancelled'])
+    .withMessage('Estado inválido'),
+  handleValidationErrors
+];
+
 const submitAssignmentValidation = [
   param('id')
     .isUUID()
     .withMessage('ID de asignación inválido'),
   body('submissionContent')
+    .optional()
     .trim()
-    .notEmpty()
-    .withMessage('El contenido de la entrega es requerido')
     .isLength({ max: 5000 })
     .withMessage('El contenido no puede exceder 5000 caracteres'),
   body('submissionAttachments')
@@ -369,14 +397,23 @@ const gradeAssignmentValidation = [
 // ===== VALIDACIONES PARA CALIFICACIONES =====
 const createRatingValidation = [
   body('tutorId')
+    .optional()
     .isUUID()
     .withMessage('ID de tutor inválido'),
+  body('toUserId')
+    .optional()
+    .isUUID()
+    .withMessage('ID de usuario inválido'),
   body('sessionId')
     .isUUID()
     .withMessage('ID de sesión inválido'),
   body('rating')
     .isInt({ min: 1, max: 5 })
     .withMessage('La calificación debe estar entre 1 y 5'),
+  body('score')
+    .optional()
+    .isInt({ min: 1, max: 5 })
+    .withMessage('El score debe estar entre 1 y 5'),
   body('comment')
     .optional()
     .trim()
@@ -402,6 +439,26 @@ const createRatingValidation = [
     .optional()
     .isBoolean()
     .withMessage('La recomendación debe ser verdadero o falso'),
+  handleValidationErrors
+];
+
+const updateRatingValidation = [
+  param('ratingId')
+    .isUUID()
+    .withMessage('ID de rating inválido'),
+  body('rating')
+    .optional()
+    .isInt({ min: 1, max: 5 })
+    .withMessage('La calificación debe estar entre 1 y 5'),
+  body('score')
+    .optional()
+    .isInt({ min: 1, max: 5 })
+    .withMessage('El score debe estar entre 1 y 5'),
+  body('comment')
+    .optional()
+    .trim()
+    .isLength({ max: 1000 })
+    .withMessage('El comentario no puede exceder 1000 caracteres'),
   handleValidationErrors
 ];
 
@@ -526,10 +583,12 @@ module.exports = {
   markMessageAsReadValidation,
   // Assignments
   createAssignmentValidation,
+  updateAssignmentValidation,
   submitAssignmentValidation,
   gradeAssignmentValidation,
   // Ratings
   createRatingValidation,
+  updateRatingValidation,
   // Reports
   createReportValidation,
   // Notifications

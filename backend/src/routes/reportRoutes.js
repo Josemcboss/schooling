@@ -7,6 +7,11 @@ const express = require('express');
 const router = express.Router();
 const reportController = require('../controllers/reportController');
 const { authenticate } = require('../middleware/auth');
+const { 
+  createReportValidation, 
+  uuidValidation, 
+  paginationValidation 
+} = require('../middleware/validator');
 
 /**
  * POST /api/reports
@@ -14,7 +19,7 @@ const { authenticate } = require('../middleware/auth');
  * Requiere: autenticación
  * Body: { sessionId?, reportedUserId, reason, description }
  */
-router.post('/', authenticate, (req, res) => {
+router.post('/', authenticate, createReportValidation, (req, res) => {
   reportController.createReport(req, res);
 });
 
@@ -24,7 +29,7 @@ router.post('/', authenticate, (req, res) => {
  * Requiere: autenticación + rol admin
  * Query: status?, limit?, offset?, sortBy?, order?
  */
-router.get('/', authenticate, (req, res) => {
+router.get('/', authenticate, paginationValidation, (req, res) => {
   reportController.getReports(req, res);
 });
 
@@ -34,7 +39,7 @@ router.get('/', authenticate, (req, res) => {
  * Requiere: autenticación
  * Query: limit?, offset?
  */
-router.get('/user/:userId', authenticate, (req, res) => {
+router.get('/user/:userId', authenticate, paginationValidation, ...uuidValidation('userId'), (req, res) => {
   reportController.getUserReports(req, res);
 });
 
@@ -53,7 +58,7 @@ router.get('/stats', authenticate, (req, res) => {
  * Requiere: autenticación + rol admin
  * Body: { status, notes? }
  */
-router.put('/:reportId', authenticate, (req, res) => {
+router.put('/:reportId', authenticate, ...uuidValidation('reportId'), (req, res) => {
   reportController.updateReportStatus(req, res);
 });
 
