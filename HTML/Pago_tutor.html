@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ganancias - Tutor</title>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Icons&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Service Scripts -->
+    <script src="/JS/config.js"></script>
+    <script src="/JS/apiService.js"></script>
+    <script src="/JS/authService.js"></script>
+    <script src="/JS/paymentService.js"></script>
+    <script src="/JS/utils.js"></script>
+    <style>
+        .earnings-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem;
+            border-radius: 0.5rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            text-align: center;
+            padding: 1.5rem;
+            background: white;
+            border-radius: 0.5rem;
+            box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 1rem;
+        }
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #667eea;
+            margin: 0.5rem 0;
+        }
+        .stat-label {
+            color: #6c757d;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        .payment-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            border-bottom: 1px solid #dee2e6;
+            transition: background-color 0.2s;
+        }
+        .payment-row:hover {
+            background-color: #f8f9fa;
+        }
+        .payment-row:last-child {
+            border-bottom: none;
+        }
+        .student-name {
+            font-weight: 600;
+            color: #333;
+        }
+        .payment-amount {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #28a745;
+        }
+        .payment-date {
+            color: #6c757d;
+            font-size: 0.85rem;
+        }
+        .withdrawal-card {
+            border-left: 4px solid #667eea;
+            box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 1rem;
+        }
+        .withdrawal-status {
+            display: inline-block;
+            padding: 0.35rem 0.8rem;
+            border-radius: 2rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .status-pending { background-color: #fff3cd; color: #856404; }
+        .status-completed { background-color: #d4edda; color: #155724; }
+        .status-failed { background-color: #f8d7da; color: #721c24; }
+        .btn-withdraw {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            border: none;
+            font-weight: 600;
+        }
+        .btn-withdraw:hover {
+            color: white;
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+<div class="container py-3" style="padding-bottom: 150px;">
+    <!-- Header -->
+    <div class="mb-4">
+        <h1 class="h3 mb-1">💰 Mis Ganancias</h1>
+        <p class="text-muted">Ve cuánto has ganado con tus sesiones</p>
+    </div>
+
+    <!-- Earnings Summary -->
+    <div class="earnings-header">
+        <div class="row text-center">
+            <div class="col-md-3">
+                <div class="stat-label">Total Ganado</div>
+                <div class="stat-value" style="color: white; font-size: 2.5rem;" id="totalEarnings">$0.00</div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-label">Este Mes</div>
+                <div class="stat-value" style="color: white; font-size: 2.5rem;" id="thisMonth">$0.00</div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-label">Sesiones</div>
+                <div class="stat-value" style="color: white; font-size: 2.5rem;" id="totalSessions">0</div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-label">Disponible</div>
+                <div class="stat-value" style="color: #90EE90; font-size: 2.5rem;" id="available">$0.00</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <ul class="nav nav-tabs mb-4" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="tab-payments" data-bs-toggle="tab" data-bs-target="#content-payments" role="tab">
+                Pagos Recibidos <span class="badge bg-success ms-2" id="count-payments">0</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-withdrawals" data-bs-toggle="tab" data-bs-target="#content-withdrawals" role="tab">
+                Retiros <span class="badge bg-info ms-2" id="count-withdrawals">0</span>
+            </button>
+        </li>
+    </ul>
+
+    <!-- Loading State -->
+    <div id="loadingState" class="alert alert-info" role="alert" style="display:none;">
+        <div class="spinner-border spinner-border-sm me-2" role="status">
+            <span class="visually-hidden">Cargando...</span>
+        </div>
+        Cargando información de ganancias...
+    </div>
+
+    <!-- Tab Content -->
+    <div class="tab-content">
+        <!-- Payments Tab -->
+        <div class="tab-pane fade show active" id="content-payments" role="tabpanel">
+            <div class="card">
+                <div class="card-body">
+                    <div id="paymentsList">
+                        <div class="text-center text-muted py-5">
+                            <p>No hay pagos registrados</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Withdrawals Tab -->
+        <div class="tab-pane fade" id="content-withdrawals" role="tabpanel">
+            <div class="mb-4">
+                <button class="btn btn-withdraw w-100 mb-3" onclick="showWithdrawalModal()">
+                    <span class="material-icons" style="vertical-align: middle;">account_balance</span>
+                    Solicitar Retiro de Fondos
+                </button>
+            </div>
+            <div id="withdrawalsList">
+                <div class="text-center text-muted py-5">
+                    <p>No hay retiros registrados</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Withdrawal Modal -->
+<div class="modal fade" id="withdrawalModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Solicitar Retiro</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Monto a Retirar</label>
+                    <div class="input-group">
+                        <span class="input-group-text">$</span>
+                        <input type="number" class="form-control" id="withdrawAmount" placeholder="0.00" step="0.01">
+                    </div>
+                    <small class="text-muted">Disponible: <span id="availableAmount">$0.00</span></small>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Cuenta Bancaria</label>
+                    <select class="form-select" id="bankAccountSelect">
+                        <option value="">Selecciona una cuenta...</option>
+                    </select>
+                </div>
+                <div class="form-text mb-3">
+                    Los retiros se procesan en 1-3 días hábiles
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="submitWithdrawal()">Solicitar Retiro</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Navigation -->
+<nav class="navbar navbar-expand fixed-bottom navbar-light bg-white shadow-sm">
+    <div class="container-fluid justify-content-around">
+        <a href="Main_tuto.html" class="nav-link">
+            <span class="material-icons">home</span>
+            <small>Inicio</small>
+        </a>
+        <a href="Secciones_tutores.html" class="nav-link">
+            <span class="material-icons">school</span>
+            <small>Sesiones</small>
+        </a>
+        <a href="Asignacion_Tuto.html" class="nav-link">
+            <span class="material-icons">assignment</span>
+            <small>Asignaciones</small>
+        </a>
+        <a href="Pago_tutor.html" class="nav-link active">
+            <span class="material-icons">payment</span>
+            <small>Pago</small>
+        </a>
+        <a href="Perfil_Tuto.html" class="nav-link">
+            <span class="material-icons">person</span>
+            <small>Perfil</small>
+        </a>
+    </div>
+</nav>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    // Proteger página
+    if (!authService.isAuthenticated()) {
+        window.location.href = '/HTML/Login.html';
+    }
+
+    // Verificar rol de tutor
+    const user = authService.getCurrentUser();
+    if (user && user.role !== 'tutor') {
+        window.location.href = '/HTML/Main.html';
+    }
+
+    /**
+     * Crear fila de pago
+     */
+    function createPaymentRow(payment) {
+        const paymentDate = new Date(payment.paymentDate);
+        const formattedDate = paymentDate.toLocaleDateString('es-ES');
+        const amount = (payment.amount / 100).toFixed(2);
+
+        return `
+            <div class="payment-row">
+                <div>
+                    <div class="student-name">${payment.studentName}</div>
+                    <div class="payment-date">${formattedDate}</div>
+                </div>
+                <div class="payment-amount">+$${amount}</div>
+            </div>
+        `;
+    }
+
+    /**
+     * Crear tarjeta de retiro
+     */
+    function createWithdrawalCard(withdrawal) {
+        const withdrawDate = new Date(withdrawal.createdAt);
+        const formattedDate = withdrawDate.toLocaleDateString('es-ES');
+        const amount = (withdrawal.amount / 100).toFixed(2);
+
+        let statusClass = 'status-pending';
+        if (withdrawal.status === 'completed') statusClass = 'status-completed';
+        if (withdrawal.status === 'failed') statusClass = 'status-failed';
+
+        const statusText = {
+            'pending': 'Pendiente',
+            'completed': 'Completado',
+            'failed': 'Fallido'
+        }[withdrawal.status] || withdrawal.status;
+
+        return `
+            <div class="withdrawal-card card p-3">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <h6 class="mb-0">Retiro de $${amount}</h6>
+                        <small class="text-muted">${formattedDate}</small>
+                    </div>
+                    <span class="withdrawal-status ${statusClass}">${statusText}</span>
+                </div>
+                <small class="text-muted">Cuenta: ${withdrawal.bankAccount?.accountNumber?.slice(-4) || 'N/A'}</small>
+            </div>
+        `;
+    }
+
+    /**
+     * Mostrar modal de retiro
+     */
+    function showWithdrawalModal() {
+        const withdrawalModal = new bootstrap.Modal(document.getElementById('withdrawalModal'));
+        withdrawalModal.show();
+    }
+
+    /**
+     * Enviar solicitud de retiro
+     */
+    async function submitWithdrawal() {
+        const amount = parseFloat(document.getElementById('withdrawAmount').value);
+        const bankAccountId = document.getElementById('bankAccountSelect').value;
+
+        if (!amount || amount <= 0) {
+            showMessage('Ingresa un monto válido', 'error');
+            return;
+        }
+
+        if (!bankAccountId) {
+            showMessage('Selecciona una cuenta bancaria', 'error');
+            return;
+        }
+
+        try {
+            showLoading('Procesando solicitud de retiro...');
+            await paymentService.requestWithdrawal(Math.round(amount * 100), bankAccountId);
+            showMessage('Solicitud de retiro enviada', 'success');
+            bootstrap.Modal.getInstance(document.getElementById('withdrawalModal')).hide();
+            document.getElementById('withdrawAmount').value = '';
+            await loadTutorEarnings();
+        } catch (error) {
+            console.error('Error submitting withdrawal:', error);
+            showMessage('Error al procesar retiro', 'error');
+        }
+        hideLoading();
+    }
+
+    /**
+     * Cargar información de ganancias del tutor
+     */
+    async function loadTutorEarnings() {
+        try {
+            showLoading('Cargando información de ganancias...');
+
+            // Obtener resumen de ganancias
+            const earnings = await paymentService.getTutorEarnings();
+            document.getElementById('totalEarnings').textContent = `$${(earnings.totalEarnings / 100).toFixed(2)}`;
+            document.getElementById('thisMonth').textContent = `$${(earnings.thisMonth / 100).toFixed(2)}`;
+            document.getElementById('totalSessions').textContent = earnings.sessions;
+            document.getElementById('available').textContent = `$${(earnings.pending / 100).toFixed(2)}`;
+
+            // Obtener pagos recibidos
+            const payments = await paymentService.getTutorPayments(20);
+            document.getElementById('count-payments').textContent = payments.length;
+            
+            const paymentsHtml = payments.length > 0
+                ? payments.map(p => createPaymentRow(p)).join('')
+                : '<div class="text-center text-muted py-5"><p>No hay pagos registrados</p></div>';
+            document.getElementById('paymentsList').innerHTML = paymentsHtml;
+
+            // Obtener retiros
+            const withdrawals = await paymentService.getWithdrawalHistory(20);
+            document.getElementById('count-withdrawals').textContent = withdrawals.length;
+            
+            const withdrawalsHtml = withdrawals.length > 0
+                ? withdrawals.map(w => createWithdrawalCard(w)).join('')
+                : '<div class="text-center text-muted py-5"><p>No hay retiros registrados</p></div>';
+            document.getElementById('withdrawalsList').innerHTML = withdrawalsHtml;
+
+            // Actualizar modal con disponible
+            document.getElementById('availableAmount').textContent = `$${(earnings.pending / 100).toFixed(2)}`;
+
+            hideLoading();
+        } catch (error) {
+            console.error('Error loading tutor earnings:', error);
+            showMessage('Error al cargar información de ganancias', 'error');
+            hideLoading();
+        }
+    }
+
+    // Inicializar cuando DOM esté listo
+    document.addEventListener('DOMContentLoaded', () => {
+        loadTutorEarnings();
+    });
+</script>
+</body>
+</html>

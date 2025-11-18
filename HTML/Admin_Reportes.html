@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel de Reportes - Admin - Schooling</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="../CSS/Main.css">
+  <style>
+    :root {
+      --primary-color: #6366f1;
+      --primary-dark: #4f46e5;
+      --text-color: #1f2937;
+      --border-color: #e5e7eb;
+      --light-bg: #f9fafb;
+      --danger-color: #dc2626;
+    }
+
+    body {
+      background-color: var(--light-bg);
+      color: var(--text-color);
+    }
+
+    .admin-container {
+      padding: 2rem 0;
+    }
+
+    .header {
+      background: white;
+      padding: 2rem;
+      border-radius: 12px;
+      margin-bottom: 2rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      border-left: 4px solid var(--primary-color);
+    }
+
+    .stat-card.warning {
+      border-left-color: #f59e0b;
+    }
+
+    .stat-card.danger {
+      border-left-color: var(--danger-color);
+    }
+
+    .stat-card .label {
+      font-size: 0.875rem;
+      color: #6b7280;
+      text-transform: uppercase;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+
+    .stat-card .value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--text-color);
+    }
+
+    .filters {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 8px;
+      margin-bottom: 2rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .filters .filter-group {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      align-items: end;
+    }
+
+    .filters select {
+      border-color: var(--border-color);
+      border-radius: 6px;
+      padding: 0.5rem 0.75rem;
+    }
+
+    .filters select:focus {
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 0.2rem rgba(99, 102, 241, 0.25);
+    }
+
+    .reports-table {
+      background: white;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .table {
+      margin-bottom: 0;
+    }
+
+    .table th {
+      background-color: var(--light-bg);
+      font-weight: 600;
+      border-top: none;
+      color: var(--text-color);
+    }
+
+    .table td {
+      vertical-align: middle;
+      padding: 1rem;
+    }
+
+    .table tbody tr {
+      border-top: 1px solid var(--border-color);
+      transition: background-color 0.2s ease;
+    }
+
+    .table tbody tr:hover {
+      background-color: var(--light-bg);
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 0.35rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .status-pending {
+      background-color: #fef3c7;
+      color: #78350f;
+    }
+
+    .status-investigating {
+      background-color: #bfdbfe;
+      color: #1e3a8a;
+    }
+
+    .status-resolved {
+      background-color: #dcfce7;
+      color: #166534;
+    }
+
+    .status-dismissed {
+      background-color: #e5e7eb;
+      color: #374151;
+    }
+
+    .reason-badge {
+      display: inline-block;
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      background-color: var(--light-bg);
+      color: var(--text-color);
+    }
+
+    .user-cell {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .user-avatar {
+      width: 35px;
+      height: 35px;
+      border-radius: 50%;
+      background-color: var(--primary-color);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 0.75rem;
+      flex-shrink: 0;
+    }
+
+    .user-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .user-info .name {
+      font-weight: 500;
+      color: var(--text-color);
+    }
+
+    .user-info .email {
+      font-size: 0.75rem;
+      color: #6b7280;
+    }
+
+    .action-btn {
+      padding: 0.35rem 0.75rem;
+      font-size: 0.75rem;
+      border-radius: 4px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-weight: 500;
+    }
+
+    .action-btn-view {
+      background-color: var(--primary-color);
+      color: white;
+    }
+
+    .action-btn-view:hover {
+      background-color: var(--primary-dark);
+      color: white;
+    }
+
+    .no-reports {
+      text-align: center;
+      padding: 3rem;
+      color: #9ca3af;
+    }
+
+    .modal-header {
+      background-color: var(--light-bg);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .modal-body {
+      padding: 2rem;
+    }
+
+    .report-detail {
+      margin-bottom: 1.5rem;
+    }
+
+    .report-detail .label {
+      font-weight: 600;
+      color: #6b7280;
+      margin-bottom: 0.5rem;
+    }
+
+    .report-detail .value {
+      color: var(--text-color);
+      padding: 0.75rem;
+      background-color: var(--light-bg);
+      border-radius: 6px;
+    }
+
+    .pagination-container {
+      display: flex;
+      justify-content: center;
+      padding: 1.5rem;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .back-link {
+      color: var(--primary-color);
+      text-decoration: none;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .back-link:hover {
+      color: var(--primary-dark);
+      text-decoration: underline;
+    }
+
+    @media (max-width: 768px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .filters .filter-group {
+        flex-direction: column;
+      }
+
+      .table-responsive {
+        font-size: 0.875rem;
+      }
+
+      .user-cell {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+    <div class="container">
+      <a class="navbar-brand" href="../HTML/Main.html">
+        <strong>🎓 Schooling</strong>
+      </a>
+      <span class="navbar-text ms-auto">
+        <span class="badge bg-danger">Admin Panel</span>
+      </span>
+    </div>
+  </nav>
+
+  <!-- Main Container -->
+  <div class="container admin-container">
+    <a href="../HTML/Main.html" class="back-link">
+      ← Volver al Dashboard
+    </a>
+
+    <div class="header">
+      <h1 class="h3 mb-0">Panel de Reportes</h1>
+      <p class="text-muted mb-0 mt-1">Gestiona reportes y denuncias de usuarios</p>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="stats-grid" id="statsGrid">
+      <div class="loading-spinner" style="grid-column: 1 / -1; text-align: center;">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Cargando...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters">
+      <div class="filter-group">
+        <label for="statusFilter" class="me-2">Estado:</label>
+        <select id="statusFilter" class="form-select" style="width: 150px;">
+          <option value="">Todos</option>
+          <option value="pending">Pendiente</option>
+          <option value="investigating">Investigando</option>
+          <option value="resolved">Resuelto</option>
+          <option value="dismissed">Desestimado</option>
+        </select>
+        <button class="btn btn-sm btn-primary ms-auto" onclick="loadReports()">
+          🔄 Actualizar
+        </button>
+      </div>
+    </div>
+
+    <!-- Reports Table -->
+    <div class="reports-table">
+      <div class="table-responsive">
+        <table class="table" id="reportsTable">
+          <thead>
+            <tr>
+              <th>Usuario Reportado</th>
+              <th>Reportado Por</th>
+              <th>Razón</th>
+              <th>Estado</th>
+              <th>Fecha</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="reportsBody">
+            <tr>
+              <td colspan="6" style="text-align: center; padding: 2rem;">
+                <div class="spinner-border text-primary" role="status">
+                  <span class="visually-hidden">Cargando...</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- No Reports Message -->
+      <div class="no-reports" id="noReports" style="display: none;">
+        <h5>Sin reportes</h5>
+        <p>No hay reportes para mostrar.</p>
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination-container" id="paginationContainer"></div>
+    </div>
+  </div>
+
+  <!-- Report Detail Modal -->
+  <div class="modal fade" id="reportDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Detalles del Reporte</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" id="reportDetailContent">
+          <!-- Content will be loaded here -->
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../js/ReportService.js"></script>
+  <script>
+    // Variables
+    const reportService = new ReportService();
+    let currentPage = 1;
+    const pageSize = 10;
+    const reportDetailModal = new bootstrap.Modal(document.getElementById('reportDetailModal'));
+
+    // DOM Elements
+    const statusFilter = document.getElementById('statusFilter');
+    const reportsBody = document.getElementById('reportsBody');
+    const noReports = document.getElementById('noReports');
+    const paginationContainer = document.getElementById('paginationContainer');
+    const statsGrid = document.getElementById('statsGrid');
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      checkAdminAccess();
+      loadStats();
+      loadReports();
+      setupEventListeners();
+    });
+
+    // Check if user is admin
+    function checkAdminAccess() {
+      const userRole = localStorage.getItem('userRole');
+      if (userRole !== 'admin') {
+        window.location.href = '../HTML/Main.html';
+      }
+    }
+
+    // Load statistics
+    async function loadStats() {
+      try {
+        const result = await reportService.getReportStats();
+        displayStats(result.data);
+      } catch (error) {
+        console.error('Error loading stats:', error);
+      }
+    }
+
+    // Display statistics
+    function displayStats(data) {
+      const { byStatus } = data;
+      const statusCounts = {};
+      
+      byStatus.forEach(item => {
+        statusCounts[item.status] = item.count;
+      });
+
+      const pending = statusCounts['pending'] || 0;
+      const investigating = statusCounts['investigating'] || 0;
+      const resolved = statusCounts['resolved'] || 0;
+      const dismissed = statusCounts['dismissed'] || 0;
+      const total = pending + investigating + resolved + dismissed;
+
+      statsGrid.innerHTML = `
+        <div class="stat-card danger">
+          <div class="label">Reportes Pendientes</div>
+          <div class="value">${pending}</div>
+        </div>
+        <div class="stat-card warning">
+          <div class="label">Investigando</div>
+          <div class="value">${investigating}</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Resueltos</div>
+          <div class="value">${resolved}</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Total</div>
+          <div class="value">${total}</div>
+        </div>
+      `;
+    }
+
+    // Setup event listeners
+    function setupEventListeners() {
+      statusFilter.addEventListener('change', () => {
+        currentPage = 1;
+        loadReports();
+      });
+    }
+
+    // Load reports
+    async function loadReports() {
+      try {
+        const status = statusFilter.value || 'pending';
+        const offset = (currentPage - 1) * pageSize;
+
+        const result = await reportService.getReports({
+          status: status,
+          limit: pageSize,
+          offset: offset
+        });
+
+        if (result.data.length === 0) {
+          reportsBody.innerHTML = '';
+          noReports.style.display = 'block';
+        } else {
+          noReports.style.display = 'none';
+          displayReports(result.data);
+          displayPagination(result.pagination);
+        }
+      } catch (error) {
+        console.error('Error loading reports:', error);
+        reportsBody.innerHTML = '<tr><td colspan="6" class="text-danger">Error al cargar reportes</td></tr>';
+      }
+    }
+
+    // Display reports
+    function displayReports(reports) {
+      reportsBody.innerHTML = '';
+
+      reports.forEach(report => {
+        const date = new Date(report.createdAt).toLocaleDateString('es-ES');
+        const status = report.status;
+        const statusBadge = ReportService.getStatusBadge(status);
+        const reason = reportService.getReasonLabel(report.reason);
+
+        const reportedUser = report.reportedUser;
+        const reporterUser = report.reporter;
+
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>
+            <div class="user-cell">
+              <div class="user-avatar">${reportedUser.firstName.charAt(0)}${reportedUser.lastName.charAt(0)}</div>
+              <div class="user-info">
+                <div class="name">${reportedUser.firstName} ${reportedUser.lastName}</div>
+                <div class="email">${reportedUser.email}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div class="user-cell">
+              <div class="user-avatar">${reporterUser.firstName.charAt(0)}${reporterUser.lastName.charAt(0)}</div>
+              <div class="user-info">
+                <div class="name">${reporterUser.firstName} ${reporterUser.lastName}</div>
+                <div class="email">${reporterUser.email}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="reason-badge">${reason}</span>
+          </td>
+          <td>${statusBadge}</td>
+          <td>${date}</td>
+          <td>
+            <button class="action-btn action-btn-view" onclick="viewReport(${report.id})">
+              Ver Detalles
+            </button>
+          </td>
+        `;
+        reportsBody.appendChild(row);
+      });
+    }
+
+    // View report
+    async function viewReport(reportId) {
+      // This would load the full report details and show them in a modal
+      // For now, we'll show a placeholder
+      reportDetailModal.show();
+      // In a real implementation, you'd fetch the full report details here
+    }
+
+    // Display pagination
+    function displayPagination(pagination) {
+      const { total, limit } = pagination;
+      const totalPages = Math.ceil(total / limit);
+
+      paginationContainer.innerHTML = '';
+
+      if (totalPages <= 1) return;
+
+      const nav = document.createElement('nav');
+      const ul = document.createElement('ul');
+      ul.className = 'pagination justify-content-center';
+
+      // Previous button
+      const prevLi = document.createElement('li');
+      prevLi.className = `page-item ${currentPage === 1 ? 'disabled' : ''}`;
+      prevLi.innerHTML = `
+        <a class="page-link" href="#" onclick="goToPage(${currentPage - 1}); return false;">
+          Anterior
+        </a>
+      `;
+      ul.appendChild(prevLi);
+
+      // Page numbers
+      for (let i = 1; i <= totalPages; i++) {
+        const li = document.createElement('li');
+        li.className = `page-item ${i === currentPage ? 'active' : ''}`;
+        li.innerHTML = `
+          <a class="page-link" href="#" onclick="goToPage(${i}); return false;">
+            ${i}
+          </a>
+        `;
+        ul.appendChild(li);
+      }
+
+      // Next button
+      const nextLi = document.createElement('li');
+      nextLi.className = `page-item ${currentPage === totalPages ? 'disabled' : ''}`;
+      nextLi.innerHTML = `
+        <a class="page-link" href="#" onclick="goToPage(${currentPage + 1}); return false;">
+          Siguiente
+        </a>
+      `;
+      ul.appendChild(nextLi);
+
+      nav.appendChild(ul);
+      paginationContainer.appendChild(nav);
+    }
+
+    // Go to page
+    function goToPage(pageNum) {
+      currentPage = pageNum;
+      loadReports();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  </script>
+</body>
+</html>

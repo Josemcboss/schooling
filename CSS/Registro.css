@@ -1,0 +1,182 @@
+body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+    background-color: #f7f7f7; /* Fondo suave */
+}
+
+/* Contenedor principal */
+.iphone-pro-max {
+    background-color: #ffffff;
+    width: 100%;
+    max-width: 430px; /* Ancho máximo */
+    padding: 20px;
+    border-radius: 15px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.diseo-sin-ttulo {
+    width: 200px; /* Tamaño del logo */
+    margin-bottom: 30px; /* Separación */
+}
+
+.text-wrapper {
+    font-family: "Inter-Medium", Helvetica, sans-serif;
+    font-weight: 500;
+    color: #000;
+    font-size: 32px;
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+/* Campos del formulario */
+.formulario-registro .campo {
+    width: 100%;
+    margin-bottom: 15px;
+}
+
+/* Estilo de las etiquetas */
+.label {
+    font-family: "Inter-Regular", Helvetica, sans-serif;
+    font-weight: 400;
+    color: #000;
+    font-size: 16px;
+    margin-bottom: 15px;
+    display: block;
+}
+
+/* Estilo para los campos de texto (input) */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+select,
+textarea {
+    width: 100%;
+    padding: 10px;
+    border-radius: 25px;
+    border: 1px solid #ccc;
+    font-size: 14px;
+    box-sizing: border-box;
+    font-family: "Inter-Regular", Helvetica, sans-serif;
+}
+
+/* Estilo para los botones de opción (radio buttons) */
+input[type="radio"] {
+    margin-right: 8px;
+}
+
+/* Contenedor de los roles (Estudiante / Tutor) */
+.roles {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 347px; /* Limitamos el ancho de la selección de rol */
+}
+
+/* Estilo del botón de registro */
+.btn-registro {
+    padding: 15px 30px;
+    background-color: #1396ce;
+    color: white;
+    font-size: 18px;
+    border: none;
+    border-radius: 25px;
+    cursor: pointer;
+    width: 100%;
+    max-width: 347px;
+    text-align: center;
+    margin-top: 20px; /* Espacio entre el botón y el campo */
+}
+
+/* Hover del botón */
+.btn-registro:hover {
+    background-color: white;
+    color: #1396ce;
+    border: 1px solid #1396ce;
+}
+
+/* Ajuste de la etiqueta "Registro" */
+.btn-registro {
+    width: 100%;
+    padding: 15px 30px;
+    border-radius: 25px;
+    border: none;
+    background-color: #1396ce;
+    color: white;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+.btn-registro:hover {
+    background-color: #0f7ca7;
+}
+
+/* Términos */
+.terminos {
+    margin: 20px 0;
+    font-size: 14px;
+    text-align: left;
+}
+
+.terminos label, p{
+    font-family: "Inter-Regular", Helvetica, sans-serif;
+}
+
+.terminos a {
+    font-family: "Inter-Regular", Helvetica, sans-serif;
+    color: #007aff;
+    text-decoration: underline;
+}
+
+.terminos input[type="checkbox"] {
+    margin-right: 10px;
+}
+
+/* Estilo para el campo de selección (select) */
+select {
+    width: 100%;
+    padding: 10px;
+    border-radius: 25px;
+    border: 1px solid #ccc;
+    font-size: 14px;
+    box-sizing: border-box;
+    font-family: "Inter-Regular", Helvetica, sans-serif;
+    background-color: #fff;
+    color: #000;
+    appearance: none; /* Oculta la flecha predeterminada */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%23999' d='M0 0l5 5 5-5H0z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 10px;
+}
+
+/* Ajuste del contenedor de las opciones adicionales */
+#opciones-estudiante {
+    margin-top: 15px;
+    display: none; /* Oculto por defecto */
+}
+
+/* Mostrar opciones adicionales si aplicable */
+select:focus {
+    border-color: #1396ce;
+    outline: none;
+    box-shadow: 0 0 5px rgba(19, 150, 206, 0.5);
+}
+
+.Formacion{
+    font-family: "Inter-Regular", Helvetica, sans-serif;
+    font-weight: 400;
+    color: #000;
+    font-size: 16px;
+    margin-bottom: 15px;
+    display: block;
+    margin-top: 15px;
+}

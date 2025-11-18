@@ -1,0 +1,672 @@
+const { Payment, Session, User, Student, Tutor, Notification } = require('../models');
+const stripeService = require('../utils/stripeService');
+const emailService = require('../utils/emailService');
+const logger = require('../utils/logger');
+const { Op } = require('sequelize');
+
+class PaymentController {
+  /**
+   * POST /api/payments/create-intent - Create payment intent for a session
+   */
+  async createPaymentIntent(req, res) {
+    try {
+      const user = req.user;
+      const { sessionId, savePaymentMethod = false } = req.body;
+
+      // Verify session exists and user is the student
+      const session = await Session.findByPk(sessionId, {
+        include: [
+          { model: Student, as: 'student' },
+          { model: Tutor, as: 'tutor', include: [{ model: User, as: 'user' }] }
+        ]
+      });
+
+      if (!session) {
+        return res.status(404).json({ success: false, message: 'Sesión no encontrada' });
+      }
+
+      if (session.student.userId !== user.userId && user.role !== 'admin') {
+        return res.status(403).json({ success: false, message: 'No autorizado para pagar esta sesión' });
+      }
+
+      // Check if payment already exists
+      const existingPayment = await Payment.findOne({ 
+        where: { sessionId, status: { [Op.in]: ['pending', 'completed'] } } 
+      });
+
+      if (existingPayment) {
+        return res.status(400).json({ 
+          success: false, 
+          message: 'Ya existe un pago para esta sesión',
+          paymentId: existingPayment.id 
+        });
+      }
+
+      // Get or create Stripe customer
+      const student = await User.findByPk(user.userId);
+      let stripeCustomerId = student.stripeCustomerId;
+
+      if (!stripeCustomerId) {
+        const customer = await stripeService.createCustomer({
+          email: student.email,
+          name: `${student.firstName} ${student.lastName}`,
+          metadata: { userId: student.id }
+        });
+        stripeCustomerId = customer.id;
+        await student.update({ stripeCustomerId });
+      }
+
+      // Calculate platform fee
+      const feeBreakdown = stripeService.calculatePlatformFee(parseFloat(session.price));
+
+      // Create payment intent
+      const paymentIntent = await stripeService.createPaymentIntent({
+        amount: parseFloat(session.price),
+        currency: session.currency || 'usd',
+        metadata: {
+          sessionId: session.id,
+          studentId: session.studentId,
+          tutorId: session.tutorId,
+          platformFee: feeBreakdown.platformFee.toString(),
+          tutorPayout: feeBreakdown.tutorPayout.toString()
+        }
+      });
+
+      // Create payment record
+      const payment = await Payment.create({
+        sessionId: session.id,
+        studentId: session.studentId,
+        tutorId: session.tutorId,
+        amount: parseFloat(session.price),
+        currency: session.currency || 'usd',
+        paymentMethod: 'card',
+        status: 'pending',
+        stripePaymentIntentId: paymentIntent.id,
+        platformFee: feeBreakdown.platformFee,
+        tutorPayout: feeBreakdown.tutorPayout
+      });
+
+      logger.info('Payment intent created', { 
+        paymentId: payment.id, 
+        sessionId,
+        amount: session.price 
+      });
+
+      return res.status(201).json({
+        success: true,
+        message: 'Payment intent creado exitosamente',
+        data: {
+          paymentId: payment.id,
+          clientSecret: paymentIntent.client_secret,
+          amount: session.price,
+          currency: session.currency || 'usd',
+          feeBreakdown
+        }
+      });
+    } catch (err) {
+      logger.error('Error in PaymentController.createPaymentIntent', err);
+      return res.status(500).json({ success: false, message: 'Error creando payment intent' });
+    }
+  }
+
+  /**
+   * POST /api/payments/webhook - Stripe webhook handler
+   */
+  async handleWebhook(req, res) {
+    try {
+      const signature = req.headers['stripe-signature'];
+      const payload = req.body;
+
+      // Verify webhook signature
+      let event;
+      try {
+        event = stripeService.verifyWebhookSignature(payload, signature);
+      } catch (err) {
+        logger.error('Webhook signature verification failed', err);
+        return res.status(400).json({ success: false, message: 'Invalid signature' });
+      }
+
+      logger.info('Webhook received', { eventType: event.type, eventId: event.id });
+
+      // Handle different event types
+      switch (event.type) {
+        case 'payment_intent.succeeded':
+          await this.handlePaymentSuccess(event.data.object);
+          break;
+
+        case 'payment_intent.payment_failed':
+          await this.handlePaymentFailure(event.data.object);
+          break;
+
+        case 'payment_intent.canceled':
+          await this.handlePaymentCancelled(event.data.object);
+          break;
+
+        case 'charge.refunded':
+          await this.handleRefund(event.data.object);
+          break;
+
+        default:
+          logger.info('Unhandled webhook event type', { eventType: event.type });
+      }
+
+      return res.json({ success: true, received: true });
+    } catch (err) {
+      logger.error('Error in PaymentController.handleWebhook', err);
+      return res.status(500).json({ success: false, message: 'Webhook error' });
+    }
+  }
+
+  /**
+   * Handle successful payment
+   */
+  async handlePaymentSuccess(paymentIntent) {
+    try {
+      const payment = await Payment.findOne({
+        where: { stripePaymentIntentId: paymentIntent.id },
+        include: [
+          { model: Session, as: 'session' },
+          { model: Student, as: 'student', include: [{ model: User, as: 'user' }] },
+          { model: Tutor, as: 'tutor', include: [{ model: User, as: 'user' }] }
+        ]
+      });
+
+      if (!payment) {
+        logger.warn('Payment not found for payment intent', { paymentIntentId: paymentIntent.id });
+        return;
+      }
+
+      // Update payment status
+      await payment.update({
+        status: 'completed',
+        paidAt: new Date(),
+        stripeChargeId: paymentIntent.charges?.data[0]?.id
+      });
+
+      // Send confirmation email to student
+      try {
+        await emailService.sendEmail({
+          to: payment.student.user.email,
+          subject: 'Pago confirmado - Schooling',
+          template: 'payment-confirmation',
+          data: {
+            studentName: payment.student.user.firstName,
+            amount: payment.amount,
+            currency: payment.currency.toUpperCase(),
+            sessionSubject: payment.session.subject,
+            sessionDate: payment.session.scheduledStartTime.toLocaleString()
+          }
+        });
+      } catch (emailError) {
+        logger.error('Failed to send payment confirmation email', emailError);
+      }
+
+      // Create notifications
+      await Notification.create({
+        userId: payment.student.userId,
+        type: 'payment',
+        title: 'Pago confirmado',
+        message: `Tu pago de $${payment.amount} ha sido procesado exitosamente`,
+        relatedId: payment.id,
+        priority: 'medium'
+      });
+
+      await Notification.create({
+        userId: payment.tutor.userId,
+        type: 'payment',
+        title: 'Pago recibido',
+        message: `Has recibido un pago de $${payment.tutorPayout} (después de comisión)`,
+        relatedId: payment.id,
+        priority: 'medium'
+      });
+
+      logger.info('Payment completed', { paymentId: payment.id });
+    } catch (error) {
+      logger.error('Error handling payment success', error);
+    }
+  }
+
+  /**
+   * Handle failed payment
+   */
+  async handlePaymentFailure(paymentIntent) {
+    try {
+      const payment = await Payment.findOne({
+        where: { stripePaymentIntentId: paymentIntent.id },
+        include: [
+          { model: Student, as: 'student', include: [{ model: User, as: 'user' }] }
+        ]
+      });
+
+      if (!payment) {
+        logger.warn('Payment not found for failed payment intent', { paymentIntentId: paymentIntent.id });
+        return;
+      }
+
+      await payment.update({
+        status: 'failed',
+        failureReason: paymentIntent.last_payment_error?.message || 'Payment failed'
+      });
+
+      // Notify student
+      await Notification.create({
+        userId: payment.student.userId,
+        type: 'payment',
+        title: 'Pago fallido',
+        message: 'Tu pago no pudo ser procesado. Por favor intenta nuevamente.',
+        relatedId: payment.id,
+        priority: 'high'
+      });
+
+      logger.info('Payment failed', { paymentId: payment.id });
+    } catch (error) {
+      logger.error('Error handling payment failure', error);
+    }
+  }
+
+  /**
+   * Handle cancelled payment
+   */
+  async handlePaymentCancelled(paymentIntent) {
+    try {
+      const payment = await Payment.findOne({
+        where: { stripePaymentIntentId: paymentIntent.id }
+      });
+
+      if (payment) {
+        await payment.update({ status: 'cancelled' });
+        logger.info('Payment cancelled', { paymentId: payment.id });
+      }
+    } catch (error) {
+      logger.error('Error handling payment cancellation', error);
+    }
+  }
+
+  /**
+   * Handle refund
+   */
+  async handleRefund(charge) {
+    try {
+      const payment = await Payment.findOne({
+        where: { stripeChargeId: charge.id }
+      });
+
+      if (payment) {
+        await payment.update({
+          status: 'refunded',
+          refundedAt: new Date(),
+          refundAmount: charge.amount_refunded / 100
+        });
+
+        logger.info('Payment refunded', { paymentId: payment.id });
+      }
+    } catch (error) {
+      logger.error('Error handling refund', error);
+    }
+  }
+
+  /**
+   * GET /api/payments/:id - Get payment by ID
+   */
+  async getById(req, res) {
+    try {
+      const { id } = req.params;
+      const user = req.user;
+
+      const payment = await Payment.findByPk(id, {
+        include: [
+          { model: Session, as: 'session' },
+          { model: Student, as: 'student', include: [{ model: User, as: 'user' }] },
+          { model: Tutor, as: 'tutor', include: [{ model: User, as: 'user' }] }
+        ]
+      });
+
+      if (!payment) {
+        return res.status(404).json({ success: false, message: 'Pago no encontrado' });
+      }
+
+      // Check authorization
+      const isAuthorized =
+        user.role === 'admin' ||
+        payment.student.userId === user.userId ||
+        payment.tutor.userId === user.userId;
+
+      if (!isAuthorized) {
+        return res.status(403).json({ success: false, message: 'No autorizado' });
+      }
+
+      return res.json({ success: true, data: payment });
+    } catch (err) {
+      logger.error('Error in PaymentController.getById', err);
+      return res.status(500).json({ success: false, message: 'Error obteniendo pago' });
+    }
+  }
+
+  /**
+   * GET /api/payments - List payments with filters
+   */
+  async listPayments(req, res) {
+    try {
+      const user = req.user;
+      const { status, startDate, endDate, page = 1, limit = 20 } = req.query;
+
+      const where = {};
+
+      // Role-based filtering
+      if (user.role === 'tutor') {
+        const tutor = await Tutor.findOne({ where: { userId: user.userId } });
+        if (tutor) where.tutorId = tutor.id;
+      } else if (user.role === 'student') {
+        const student = await Student.findOne({ where: { userId: user.userId } });
+        if (student) where.studentId = student.id;
+      }
+
+      if (status) where.status = status;
+      if (startDate || endDate) {
+        where.createdAt = {};
+        if (startDate) where.createdAt[Op.gte] = new Date(startDate);
+        if (endDate) where.createdAt[Op.lte] = new Date(endDate);
+      }
+
+      const offset = (parseInt(page, 10) - 1) * parseInt(limit, 10);
+
+      const { count, rows: payments } = await Payment.findAndCountAll({
+        where,
+        include: [
+          { model: Session, as: 'session' },
+          { model: Student, as: 'student', include: [{ model: User, as: 'user' }] },
+          { model: Tutor, as: 'tutor', include: [{ model: User, as: 'user' }] }
+        ],
+        offset,
+        limit: parseInt(limit, 10),
+        order: [['createdAt', 'DESC']]
+      });
+
+      return res.json({
+        success: true,
+        data: payments,
+        pagination: {
+          page: parseInt(page, 10),
+          limit: parseInt(limit, 10),
+          total: count,
+          totalPages: Math.ceil(count / parseInt(limit, 10))
+        }
+      });
+    } catch (err) {
+      logger.error('Error in PaymentController.listPayments', err);
+      return res.status(500).json({ success: false, message: 'Error listando pagos' });
+    }
+  }
+
+  /**
+   * POST /api/payments/:id/refund - Refund a payment
+   */
+  async refundPayment(req, res) {
+    try {
+      const { id } = req.params;
+      const { reason, amount } = req.body;
+      const user = req.user;
+
+      const payment = await Payment.findByPk(id, {
+        include: [
+          { model: Session, as: 'session' },
+          { model: Student, as: 'student', include: [{ model: User, as: 'user' }] },
+          { model: Tutor, as: 'tutor', include: [{ model: User, as: 'user' }] }
+        ]
+      });
+
+      if (!payment) {
+        return res.status(404).json({ success: false, message: 'Pago no encontrado' });
+      }
+
+      if (payment.status !== 'completed') {
+        return res.status(400).json({ success: false, message: 'Solo se pueden reembolsar pagos completados' });
+      }
+
+      // Only admin or involved parties can refund
+      const isAuthorized =
+        user.role === 'admin' ||
+        payment.student.userId === user.userId ||
+        payment.tutor.userId === user.userId;
+
+      if (!isAuthorized) {
+        return res.status(403).json({ success: false, message: 'No autorizado' });
+      }
+
+      // Create refund in Stripe
+      const refund = await stripeService.createRefund({
+        paymentIntentId: payment.stripePaymentIntentId,
+        amount: amount ? parseFloat(amount) : null,
+        reason: reason || 'requested_by_customer'
+      });
+
+      // Update payment record
+      await payment.update({
+        status: amount && amount < payment.amount ? 'partially_refunded' : 'refunded',
+        refundedAt: new Date(),
+        refundAmount: (amount ? parseFloat(amount) : payment.amount),
+        refundReason: reason
+      });
+
+      // Send notification emails
+      try {
+        await emailService.sendEmail({
+          to: payment.student.user.email,
+          subject: 'Reembolso procesado - Schooling',
+          template: 'refund-confirmation',
+          data: {
+            studentName: payment.student.user.firstName,
+            amount: amount || payment.amount,
+            currency: payment.currency.toUpperCase(),
+            reason
+          }
+        });
+      } catch (emailError) {
+        logger.error('Failed to send refund email', emailError);
+      }
+
+      // Create notifications
+      await Notification.create({
+        userId: payment.student.userId,
+        type: 'payment',
+        title: 'Reembolso procesado',
+        message: `Tu reembolso de $${amount || payment.amount} ha sido procesado`,
+        relatedId: payment.id,
+        priority: 'medium'
+      });
+
+      logger.info('Payment refunded', { paymentId: id, refundId: refund.id });
+      return res.json({ 
+        success: true, 
+        message: 'Reembolso procesado exitosamente',
+        data: payment 
+      });
+    } catch (err) {
+      logger.error('Error in PaymentController.refundPayment', err);
+      return res.status(500).json({ success: false, message: 'Error procesando reembolso' });
+    }
+  }
+
+  /**
+   * GET /api/payments/methods - List saved payment methods
+   */
+  async listPaymentMethods(req, res) {
+    try {
+      const user = req.user;
+      const userRecord = await User.findByPk(user.userId);
+
+      if (!userRecord.stripeCustomerId) {
+        return res.json({ success: true, data: [] });
+      }
+
+      const paymentMethods = await stripeService.listPaymentMethods(userRecord.stripeCustomerId);
+
+      return res.json({ success: true, data: paymentMethods });
+    } catch (err) {
+      logger.error('Error in PaymentController.listPaymentMethods', err);
+      return res.status(500).json({ success: false, message: 'Error listando métodos de pago' });
+    }
+  }
+
+  /**
+   * DELETE /api/payments/methods/:id - Remove payment method
+   */
+  async removePaymentMethod(req, res) {
+    try {
+      const { id: paymentMethodId } = req.params;
+
+      await stripeService.detachPaymentMethod(paymentMethodId);
+
+      logger.info('Payment method removed', { paymentMethodId });
+      return res.json({ success: true, message: 'Método de pago eliminado' });
+    } catch (err) {
+      logger.error('Error in PaymentController.removePaymentMethod', err);
+      return res.status(500).json({ success: false, message: 'Error eliminando método de pago' });
+    }
+  }
+
+  /**
+   * POST /api/payments/setup-intent - Create setup intent for saving card
+   */
+  async createSetupIntent(req, res) {
+    try {
+      const user = req.user;
+      const userRecord = await User.findByPk(user.userId);
+
+      let stripeCustomerId = userRecord.stripeCustomerId;
+
+      if (!stripeCustomerId) {
+        const customer = await stripeService.createCustomer({
+          email: userRecord.email,
+          name: `${userRecord.firstName} ${userRecord.lastName}`,
+          metadata: { userId: userRecord.id }
+        });
+        stripeCustomerId = customer.id;
+        await userRecord.update({ stripeCustomerId });
+      }
+
+      const setupIntent = await stripeService.createSetupIntent(stripeCustomerId);
+
+      return res.json({
+        success: true,
+        data: {
+          clientSecret: setupIntent.client_secret
+        }
+      });
+    } catch (err) {
+      logger.error('Error in PaymentController.createSetupIntent', err);
+      return res.status(500).json({ success: false, message: 'Error creando setup intent' });
+    }
+  }
+
+  /**
+   * GET /api/payments/stats - Get payment statistics (admin/tutor)
+   */
+  async getPaymentStats(req, res) {
+    try {
+      const user = req.user;
+      const { startDate, endDate } = req.query;
+
+      const where = { status: 'completed' };
+
+      // Role-based filtering
+      if (user.role === 'tutor') {
+        const tutor = await Tutor.findOne({ where: { userId: user.userId } });
+        if (tutor) where.tutorId = tutor.id;
+      }
+
+      if (startDate || endDate) {
+        where.paidAt = {};
+        if (startDate) where.paidAt[Op.gte] = new Date(startDate);
+        if (endDate) where.paidAt[Op.lte] = new Date(endDate);
+      }
+
+      const payments = await Payment.findAll({ where });
+
+      const stats = {
+        totalPayments: payments.length,
+        totalRevenue: payments.reduce((sum, p) => sum + parseFloat(p.amount), 0),
+        totalPlatformFees: payments.reduce((sum, p) => sum + parseFloat(p.platformFee || 0), 0),
+        totalTutorPayouts: payments.reduce((sum, p) => sum + parseFloat(p.tutorPayout || 0), 0),
+        averagePayment: payments.length > 0 
+          ? payments.reduce((sum, p) => sum + parseFloat(p.amount), 0) / payments.length 
+          : 0
+      };
+
+
+      return res.json({ success: true, data: stats });
+    } catch (err) {
+      logger.error('Error in PaymentController.getPaymentStats', err);
+      return res.status(500).json({ success: false, message: 'Error obteniendo estadísticas' });
+    }
+  }
+
+  /**
+   * GET /api/payments/pending-sessions - Get sessions pending payment
+   */
+  async getPendingPaymentSessions(req, res) {
+    try {
+      const user = req.user;
+
+      // Get student record for current user
+      const student = await Student.findOne({ where: { userId: user.userId } });
+      if (!student) {
+        return res.json({ success: true, data: [] });
+      }
+
+      // Get all completed sessions for this student that don't have paid payments
+      const sessions = await Session.findAll({
+        where: {
+          studentId: student.id,
+          status: 'completed'
+        },
+        include: [
+          {
+            model: Tutor,
+            as: 'tutor',
+            include: [{ model: User, as: 'user' }]
+          },
+          {
+            model: User,
+            as: 'student'
+          }
+        ]
+      });
+
+      // Filter sessions that don't have a completed payment
+      const pendingPaymentSessions = [];
+      for (const session of sessions) {
+        const payment = await Payment.findOne({
+          where: {
+            sessionId: session.id,
+            status: 'completed'
+          }
+        });
+
+        if (!payment) {
+          pendingPaymentSessions.push({
+            id: session.id,
+            subject: session.subject,
+            title: session.title,
+            duration: session.duration,
+            price: session.price,
+            sessionPrice: session.price,
+            currency: session.currency || 'usd',
+            scheduledStartTime: session.scheduledStartTime,
+            tutorName: `${session.tutor.user.firstName} ${session.tutor.user.lastName}`,
+            tutorAvatar: session.tutor.user.avatar,
+            status: session.status
+          });
+        }
+      }
+
+      return res.json({ success: true, data: pendingPaymentSessions });
+    } catch (err) {
+      logger.error('Error in PaymentController.getPendingPaymentSessions', err);
+      return res.status(500).json({ success: false, message: 'Error obteniendo sesiones pendientes de pago' });
+    }
+  }
+}
+
+module.exports = new PaymentController();
+

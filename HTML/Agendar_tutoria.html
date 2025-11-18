@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agendar Tutoría</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Icons&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+        }
+        #map {
+            height: 200px;
+            width: 100%;
+        }
+    </style>
+    <script src="/JS/safeDOM.js"></script>
+</head>
+<body class="bg-light">
+
+    <!-- Contenedor principal -->
+    <div class="container mt-4" style="max-width: 500px;">
+        <h5 class="text-center mb-3">Agendar Tutoría</h5>
+
+        <!-- Dropdown para seleccionar modalidad -->
+        <label for="modalidad" class="form-label">Modalidad</label>
+        <select id="modalidad" class="form-select mb-3">
+            <option value="virtual">Virtual</option>
+            <option value="presencial">Presencial</option>
+        </select>
+
+        <!-- Input de ubicación (solo visible si es presencial) -->
+        <div id="ubicacion-container">
+            <label for="location-input" class="form-label">Ubicación</label>
+            <input id="location-input" type="text" class="form-control mb-3" placeholder="Ej. República Dominicana, Av. John F. Kennedy">
+            <!-- Mapa -->
+            <div id="map" class="mb-3"></div>
+        </div>
+
+        <!-- Selector de tiempo -->
+        <label for="hora-inicio" class="form-label">Desde</label>
+        <select id="hora-inicio" class="form-select mb-3"></select>
+
+        <label for="hora-fin" class="form-label">Hasta</label>
+        <select id="hora-fin" class="form-select mb-3"></select>
+
+        <p class="fw-bold">Precio a pagar: RD$<span id="precio-final">0</span></p>
+<a href="Secciones.html" class="btn btn-primary btn-lg w-100">
+    Confirmar
+</a>
+
+
+    <!-- Librerías JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Variables del mapa
+        let map;
+        let marker;
+
+        // Inicializar mapa con Leaflet.js
+        function initMap() {
+            map = L.map('map').setView([18.4861, -69.9312], 13); // Vista inicial en Santo Domingo
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+            marker = L.marker([18.4861, -69.9312]).addTo(map);
+        }
+
+        // Función para buscar ubicación (geocodificación con Nominatim)
+        async function searchLocation(query) {
+            const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`;
+            const response = await fetch(url);
+            const data = await response.json();
+            if (data.length > 0) {
+                const { lat, lon } = data[0];
+                map.setView([lat, lon], 15);
+                marker.setLatLng([lat, lon]);
+            } else {
+                alert("No se encontró la ubicación. Por favor, inténtalo de nuevo.");
+            }
+        }
+
+        // Actualizar el mapa cuando se escribe en el input
+        safeAddEventListener("location-input", "change", (event) => {
+            const query = event.target.value;
+            if (query.trim()) {
+                searchLocation(query);
+            }
+        });
+
+        // Generar opciones de tiempo en formato 12 horas (AM/PM)
+        function generateTimeOptions(selectElement) {
+            if (!selectElement) return;
+            
+            for (let hour = 0; hour < 24; hour++) {
+                const period = hour < 12 ? "AM" : "PM";
+                const formattedHour = hour % 12 === 0 ? 12 : hour % 12;
+                const option = document.createElement("option");
+                option.value = `${formattedHour}:00 ${period}`;
+                option.textContent = `${formattedHour}:00 ${period}`;
+                selectElement.appendChild(option);
+            }
+        }
+
+        // Generar opciones de tiempo - con protección
+        const horaInicio = safeGetElement("hora-inicio");
+        const horaFin = safeGetElement("hora-fin");
+        
+        if (horaInicio) generateTimeOptions(horaInicio);
+        if (horaFin) generateTimeOptions(horaFin);
+
+        // Precio por hora
+        const precioPorHora = 1000;
+
+        // Actualizar precio según las horas seleccionadas
+        function updatePrice() {
+            const horaInicio = document.getElementById("hora-inicio");
+            const horaFin = document.getElementById("hora-fin");
+            const precioElement = document.getElementById("precio-final");
+            
+            if (!horaInicio || !horaFin || !precioElement) return;
+            
+            const horasSeleccionadas = horaFin.selectedIndex - horaInicio.selectedIndex;
+            const precioTotal = horasSeleccionadas * precioPorHora;
+            precioElement.textContent = precioTotal > 0 ? precioTotal : 0;
+        }
+
+        // Escuchar cambios en las horas - con protección
+        safeAddEventListener("hora-inicio", "change", updatePrice);
+        safeAddEventListener("hora-fin", "change", updatePrice);
+
+        // Mostrar/Ocultar mapa según la modalidad
+        const modalidadDropdown = safeGetElement("modalidad");
+        const ubicacionContainer = safeGetElement("ubicacion-container");
+        
+        if (modalidadDropdown && ubicacionContainer) {
+            modalidadDropdown.addEventListener("change", () => {
+                if (modalidadDropdown.value === "presencial") {
+                    ubicacionContainer.style.display = "block";
+                } else {
+                    ubicacionContainer.style.display = "none";
+                }
+            });
+
+            // Inicializar todo
+            window.onload = () => {
+                initMap();
+                ubicacionContainer.style.display = "none"; // Ocultar por defecto
+            };
+        }
+    </script>
+</body>
+</html>

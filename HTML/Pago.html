@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pagos - Sesiones de Tutoría</title>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Icons&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Service Scripts -->
+    <script src="/JS/config.js"></script>
+    <script src="/JS/apiService.js"></script>
+    <script src="/JS/authService.js"></script>
+    <script src="/JS/sessionService.js"></script>
+    <script src="/JS/paymentService.js"></script>
+    <script src="/JS/utils.js"></script>
+    <style>
+        .payment-card {
+            box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
+            border-radius: 0.5rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border-left: 4px solid #667eea;
+        }
+        .payment-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0px 8px 12px rgba(0, 0, 0, 0.15);
+        }
+        .payment-card.completed {
+            border-left-color: #28a745;
+        }
+        .payment-card.failed {
+            border-left-color: #dc3545;
+        }
+        .amount-large {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #667eea;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .status-pending {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+        .status-processing {
+            background-color: #d1ecf1;
+            color: #0c5460;
+        }
+        .status-completed {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .status-failed {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        .btn-pay {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            font-weight: 600;
+            transition: transform 0.2s;
+        }
+        .btn-pay:hover {
+            transform: scale(1.05);
+            color: white;
+        }
+        .tutor-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .tutor-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+        .divider {
+            border-top: 2px dashed #dee2e6;
+            margin: 1rem 0;
+        }
+        .receipt-link {
+            color: #667eea;
+            text-decoration: none;
+            font-size: 0.9rem;
+        }
+        .receipt-link:hover {
+            text-decoration: underline;
+        }
+        .stat-item {
+            text-align: center;
+            padding: 1rem;
+        }
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+        .stat-label {
+            font-size: 0.85rem;
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+<!-- Message Container for notifications -->
+<div id="message-container" style="position: fixed; top: 20px; right: 20px; z-index: 9999; max-width: 400px;"></div>
+
+<div class="container py-3" style="padding-bottom: 150px;">
+    <!-- Header -->
+    <div class="mb-4">
+        <h1 class="h3 mb-1">💳 Pagos de Sesiones</h1>
+        <p class="text-muted">Gestiona tus pagos de sesiones de tutoría</p>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="stat-label">Sesiones Pendientes</div>
+                    <div class="stat-value text-warning" id="pendingCount">0</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="stat-label">Total a Pagar</div>
+                    <div class="stat-value text-danger" id="totalToPay">$0.00</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="stat-label">Pagos Completados</div>
+                    <div class="stat-value text-success" id="completedCount">0</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <ul class="nav nav-tabs mb-4" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="tab-pending" data-bs-toggle="tab" data-bs-target="#content-pending" role="tab">
+                Pendientes de Pago <span class="badge bg-warning text-dark ms-2" id="count-pending">0</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-completed" data-bs-toggle="tab" data-bs-target="#content-completed" role="tab">
+                Pagados <span class="badge bg-success ms-2" id="count-completed">0</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-failed" data-bs-toggle="tab" data-bs-target="#content-failed" role="tab">
+                Pagos Fallidos <span class="badge bg-danger ms-2" id="count-failed">0</span>
+            </button>
+        </li>
+    </ul>
+
+    <!-- Loading State -->
+    <div id="loadingState" class="alert alert-info" role="alert" style="display:none;">
+        <div class="spinner-border spinner-border-sm me-2" role="status">
+            <span class="visually-hidden">Cargando...</span>
+        </div>
+        Cargando información de pagos...
+    </div>
+
+    <!-- Tab Content -->
+    <div class="tab-content">
+        <!-- Pending Payments -->
+        <div class="tab-pane fade show active" id="content-pending" role="tabpanel">
+            <div id="pendingPayments">
+                <div class="text-center text-muted py-5">
+                    <p>No hay sesiones pendientes de pago</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Completed Payments -->
+        <div class="tab-pane fade" id="content-completed" role="tabpanel">
+            <div id="completedPayments">
+                <div class="text-center text-muted py-5">
+                    <p>No hay pagos completados</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Failed Payments -->
+        <div class="tab-pane fade" id="content-failed" role="tabpanel">
+            <div id="failedPayments">
+                <div class="text-center text-muted py-5">
+                    <p>No hay pagos fallidos</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Navigation -->
+<nav class="navbar navbar-expand fixed-bottom navbar-light bg-white shadow-sm">
+    <div class="container-fluid justify-content-around">
+        <a href="Main.html" class="nav-link">
+            <span class="material-icons">home</span>
+            <small>Inicio</small>
+        </a>
+        <a href="Secciones.html" class="nav-link">
+            <span class="material-icons">school</span>
+            <small>Sesiones</small>
+        </a>
+        <a href="Asignaciones.html" class="nav-link">
+            <span class="material-icons">assignment</span>
+            <small>Asignaciones</small>
+        </a>
+        <a href="Pago.html" class="nav-link active">
+            <span class="material-icons">payment</span>
+            <small>Pago</small>
+        </a>
+        <a href="Perfil.html" class="nav-link">
+            <span class="material-icons">person</span>
+            <small>Perfil</small>
+        </a>
+    </div>
+</nav>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    // Proteger página
+    if (!authService.isAuthenticated()) {
+        window.location.href = '/HTML/Login.html';
+    }
+
+    // Verificar rol de estudiante
+    const user = authService.getCurrentUser();
+    if (user && user.role !== 'student') {
+        window.location.href = '/HTML/Main_tuto.html';
+    }
+
+    /**
+     * Crear tarjeta de pago pendiente
+     */
+    function createPendingPaymentCard(session) {
+        const sessionDate = new Date(session.sessionDate);
+        const formattedDate = sessionDate.toLocaleDateString('es-ES');
+        const formattedTime = `${session.startTime} - ${session.endTime}`;
+        
+        const amount = session.sessionPrice || 50;
+        const stripeFee = paymentService.calculateStripeFee(amount);
+        const totalWithFee = amount + stripeFee;
+
+        return `
+            <div class="payment-card mb-3 p-3">
+                <div class="tutor-info">
+                    <img src="${session.tutorAvatar}" class="tutor-avatar" alt="Tutor">
+                    <div>
+                        <h6 class="mb-0">${session.tutorName}</h6>
+                        <small class="text-muted">${session.subject}</small>
+                    </div>
+                </div>
+
+                <div class="mb-2">
+                    <small class="text-muted">
+                        <span class="material-icons" style="font-size: 0.85rem;">schedule</span>
+                        ${formattedDate} • ${formattedTime}
+                    </small>
+                </div>
+
+                <div class="divider"></div>
+
+                <div class="row mb-3">
+                    <div class="col-6">
+                        <small class="text-muted">Monto de sesión</small>
+                        <div class="amount-large">$${amount.toFixed(2)}</div>
+                    </div>
+                    <div class="col-6 text-end">
+                        <small class="text-muted">Con comisión Stripe</small>
+                        <div class="amount-large text-danger">$${totalWithFee.toFixed(2)}</div>
+                    </div>
+                </div>
+
+                <small class="text-muted d-block mb-3">
+                    Comisión Stripe (2.9% + $0.30): $${stripeFee.toFixed(2)}
+                </small>
+
+                <button class="btn btn-pay w-100" onclick="initiatePayment('${session.id}', ${amount})">
+                    <span class="material-icons" style="font-size: 1rem; vertical-align: middle;">credit_card</span>
+                    Pagar con Stripe
+                </button>
+            </div>
+        `;
+    }
+
+    /**
+     * Crear tarjeta de pago completado
+     */
+    function createCompletedPaymentCard(payment) {
+        const paymentDate = new Date(payment.paymentDate);
+        const formattedDate = paymentDate.toLocaleDateString('es-ES');
+        const formattedTime = paymentDate.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+
+        return `
+            <div class="payment-card completed mb-3 p-3">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h6 class="mb-0">${payment.subject}</h6>
+                    <span class="status-badge status-completed">✅ Pagado</span>
+                </div>
+
+                <small class="text-muted d-block mb-2">
+                    ${formattedDate} a las ${formattedTime}
+                </small>
+
+                <div class="divider"></div>
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <small class="text-muted">Monto pagado</small>
+                        <div style="font-size: 1.25rem; font-weight: 700; color: #28a745;">
+                            $${(payment.amount / 100).toFixed(2)}
+                        </div>
+                    </div>
+                    <div>
+                        <small class="text-muted">ID Transacción</small>
+                        <div style="font-size: 0.85rem; font-family: monospace; color: #666;">
+                            ${payment.stripeChargeId?.substring(0, 12) || 'N/A'}...
+                        </div>
+                    </div>
+                </div>
+
+                ${payment.receiptUrl ? `
+                    <a href="${payment.receiptUrl}" target="_blank" class="receipt-link">
+                        📄 Descargar Recibo
+                    </a>
+                ` : ''}
+            </div>
+        `;
+    }
+
+    /**
+     * Crear tarjeta de pago fallido
+     */
+    function createFailedPaymentCard(payment) {
+        const paymentDate = new Date(payment.paymentDate);
+        const formattedDate = paymentDate.toLocaleDateString('es-ES');
+
+        return `
+            <div class="payment-card failed mb-3 p-3">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h6 class="mb-0">${payment.subject}</h6>
+                    <span class="status-badge status-failed">❌ Falló</span>
+                </div>
+
+                <small class="text-muted d-block mb-2">
+                    ${formattedDate}
+                </small>
+
+                <div class="divider"></div>
+
+                <div class="mb-3">
+                    <small class="text-danger">Razón del error:</small>
+                    <p class="mb-0">${payment.failureReason || 'Error en el procesamiento del pago'}</p>
+                </div>
+
+                <div class="mb-3">
+                    <small class="text-muted">Monto intendado</small>
+                    <div style="font-size: 1.25rem; font-weight: 700; color: #dc3545;">
+                        $${(payment.amount / 100).toFixed(2)}
+                    </div>
+                </div>
+
+                <button class="btn btn-warning w-100 btn-sm" onclick="initiatePayment('${payment.sessionId}', ${payment.amount / 100})">
+                    Reintentar Pago
+                </button>
+            </div>
+        `;
+    }
+
+    /**
+     * Iniciar pago - Crear link de pago y redirigir a Stripe
+     */
+    async function initiatePayment(sessionId, amount) {
+        try {
+            showLoading('Preparando pago...');
+            
+            const response = await paymentService.createPaymentLink(
+                sessionId,
+                Math.round(amount * 100),
+                'Pago de sesión de tutoría'
+            );
+
+            hideLoading();
+
+            if (response.paymentLinkUrl) {
+                showMessage('Redirigiendo a Stripe...', 'info');
+                paymentService.redirectToPaymentLink(response.paymentLinkUrl);
+            } else {
+                showMessage('Error: No se generó el link de pago', 'error');
+            }
+        } catch (error) {
+            console.error('Error initiating payment:', error);
+            showMessage('Error al preparar el pago: ' + error.message, 'error');
+            hideLoading();
+        }
+    }
+
+    /**
+     * Cargar información de pagos
+     */
+    async function loadPaymentInfo() {
+        try {
+            showLoading('Cargando información de pagos...');
+            
+            const pendingPayments = await paymentService.getPendingPaymentSessions();
+            const paymentHistory = await paymentService.getPaymentHistory(20);
+
+            const completed = paymentHistory.filter(p => p.status === 'completed');
+            const failed = paymentHistory.filter(p => p.status === 'failed');
+
+            document.getElementById('pendingCount').textContent = pendingPayments.length;
+            document.getElementById('completedCount').textContent = completed.length;
+            document.getElementById('count-pending').textContent = pendingPayments.length;
+            document.getElementById('count-completed').textContent = completed.length;
+            document.getElementById('count-failed').textContent = failed.length;
+
+            const totalToPay = pendingPayments.reduce((sum, payment) => {
+                const amount = payment.sessionPrice || 50;
+                const withFee = amount + paymentService.calculateStripeFee(amount);
+                return sum + withFee;
+            }, 0);
+            document.getElementById('totalToPay').textContent = `$${totalToPay.toFixed(2)}`;
+
+            const pendingHtml = pendingPayments.length > 0
+                ? pendingPayments.map(p => createPendingPaymentCard(p)).join('')
+                : '<div class="text-center text-muted py-5"><p>No hay sesiones pendientes de pago</p></div>';
+            document.getElementById('pendingPayments').innerHTML = pendingHtml;
+
+            const completedHtml = completed.length > 0
+                ? completed.map(p => createCompletedPaymentCard(p)).join('')
+                : '<div class="text-center text-muted py-5"><p>No hay pagos completados</p></div>';
+            document.getElementById('completedPayments').innerHTML = completedHtml;
+
+            const failedHtml = failed.length > 0
+                ? failed.map(p => createFailedPaymentCard(p)).join('')
+                : '<div class="text-center text-muted py-5"><p>No hay pagos fallidos</p></div>';
+            document.getElementById('failedPayments').innerHTML = failedHtml;
+
+            hideLoading();
+        } catch (error) {
+            console.error('Error loading payment info:', error);
+            showMessage('Error al cargar información de pagos', 'error');
+            hideLoading();
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadPaymentInfo();
+    });
+</script>
+</body>
+</html>

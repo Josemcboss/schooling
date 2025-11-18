@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="/CSS/globals.css" />
+    <link rel="stylesheet" href="/CSS/styleguide.css" />
+    <link rel="stylesheet" href="/CSS/Login.css" />
+    <link rel="stylesheet" href="/CSS/alerts.css" />
+    <title>Iniciar sesión - Schooling</title>
+    
+    <!-- Socket.io Client -->
+    <script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
+    
+    <!-- Scripts del sistema (en orden) -->
+    <script src="/JS/config.js"></script>
+    <script src="/JS/apiService.js"></script>
+    <script src="/JS/authService.js"></script>
+    <script src="/JS/services.js"></script>
+    <script src="/JS/paymentMessageServices.js"></script>
+    <script src="/JS/socketClient.js"></script>
+    <script src="/JS/utils.js"></script>
+</head>
+<body>
+    <div class="iphone-pro-max">
+        <div class="div">
+            <!-- Logo y Título de la página -->
+            <img class="logo" src="/Imagenes/logo.svg" alt="Logo Schooling" />
+
+            <div class="group">
+                <div class="text-wrapper">Iniciar sesión</div>
+            </div>
+
+            <!-- Contenedor de mensajes -->
+            <div id="message-container" style="display: none; margin: 1rem 0;"></div>
+
+            <!-- Formulario de Inicio de Sesión -->
+            <form class="formulario-login">
+                <!-- Campo de Usuario -->
+                <div class="campo">
+                    <label for="usuario" class="label">Email</label>
+                    <input type="email" id="usuario" name="usuario" placeholder="Introduce tu email" required>
+                </div>
+
+                <!-- Campo de Contraseña -->
+                <div class="campo">
+                    <label for="contraseña" class="label">Contraseña</label>
+                    <input type="password" id="contraseña" name="contraseña" placeholder="Introduce tu contraseña" required>
+                </div>
+
+                <!-- Botón de Iniciar Sesión -->
+                <div class="campo">
+                    <button type="submit" class="btn-login">Iniciar sesión</button>
+                </div>
+            </form>
+
+           
+            <!-- Enlace para crear una cuenta -->
+            <p class="no-tienes-una-cuenta">
+                <span class="span">No tienes una cuenta?</span>
+                <a href="Registro.html" class="text-wrapper-6">Regístrate aquí</a>
+            </p>
+        </div>
+    </div>
+    
+    <!-- Script específico de login (debe cargarse al final) -->
+    <script src="/JS/Login.js"></script>
+</body>
+</html>

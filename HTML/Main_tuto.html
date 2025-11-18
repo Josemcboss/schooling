@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Tutor</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/CSS/Main_tuto.css" rel="stylesheet">
+    <link href="/CSS/alerts.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Icons&display=swap" rel="stylesheet">
+    
+    <!-- Socket.io Client -->
+    <script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
+    
+    <!-- Scripts del sistema (en orden) -->
+    <script src="/JS/config.js"></script>
+    <script src="/JS/apiService.js"></script>
+    <script src="/JS/authService.js"></script>
+    <script src="/JS/services.js"></script>
+    <script src="/JS/paymentMessageServices.js"></script>
+    <script src="/JS/socketClient.js"></script>
+    <script src="/JS/utils.js"></script>
+</head>
+<body class="bg-light">
+    <!-- Contenedor para mensajes de alerta -->
+    <div id="message-container"></div>
+
+    <!-- Overlay de carga -->
+    <div id="loading-overlay" style="display: none;">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Cargando...</span>
+        </div>
+    </div>
+
+    <!-- Barra de Navegación -->
+    <nav class="navbar navbar-expand fixed-bottom navbar-light bg-white shadow-sm">
+        <div class="container-fluid justify-content-around">
+            <a href="/HTML/Main_tuto.html" class="nav-link">
+                <span class="material-icons">home</span>
+                <small>Inicio</small>
+            </a>
+            <a href="/HTML/Secciones_tutores.html" class="nav-link">
+                <span class="material-icons">school</span>
+                <small>Secciones</small>
+            </a>
+            <a href="/HTML/Asignacion_Tuto.html" class="nav-link">
+                <span class="material-icons">assignment</span>
+                <small>Asignaciones</small>
+            </a>
+            <a href="/HTML/Pago_tutor.html" class="nav-link">
+                <span class="material-icons">payment</span>
+                <small>Pago</small>
+            </a>
+            <a href="/HTML/Perfil_Tuto.html" class="nav-link">
+                <span class="material-icons">person</span>
+                <small>Perfil</small>
+            </a>
+            <!-- Botón de Logout -->
+            <button id="logoutBtn" class="btn btn-outline-danger" style="border: none; background: none;">
+                <span class="material-icons">logout</span>
+                Logout
+            </button>
+        </div>
+    </nav>
+
+    <!-- Barra Superior con Info del Tutor -->
+    <div class="bg-white border-bottom p-3 mb-3">
+        <div class="container-fluid d-flex justify-content-between align-items-center">
+            <div>
+                <h5 id="tutorName" class="mb-0">Cargando...</h5>
+                <small id="tutorStats" class="text-muted">Tutor</small>
+            </div>
+            <img id="tutorProfilePic" src="https://via.placeholder.com/40" alt="Perfil" class="rounded-circle" style="width: 40px; height: 40px;">
+        </div>
+    </div>
+
+    <!-- Estadísticas del Tutor -->
+    <div class="container mb-4" style="max-width: 500px;">
+        <div class="row">
+            <div class="col-6">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h6 id="totalSessions" class="card-title">0</h6>
+                        <p class="card-text small">Sesiones</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h6 id="totalEarnings" class="card-title">$0</h6>
+                        <p class="card-text small">Ganancias</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Categorías -->
+    <div class="container mb-4" style="max-width: 500px;">
+        <h5 class="fw-bold">Categorías</h5>
+        <div class="d-flex justify-content-between">
+            <button class="btn text-center category-btn" data-category="Matemáticas">
+                <img src="/Imagenes/image10.png" alt="Matemáticas" class="category-img rounded-circle">
+                <p class="small mt-1">Matemáticas</p>
+            </button>
+            <button class="btn text-center category-btn" data-category="Física">
+                <img src="/Imagenes/image4.png" alt="Física" class="category-img rounded-circle">
+                <p class="small mt-1">Física</p>
+            </button>
+            <button class="btn text-center category-btn" data-category="Química">
+                <img src="/Imagenes/image2.png" alt="Química" class="category-img rounded-circle">
+                <p class="small mt-1">Química</p>
+            </button>
+            <button class="btn text-center category-btn" data-category="Biología">
+                <img src="/Imagenes/image3.png" alt="Biología" class="category-img rounded-circle">
+                <p class="small mt-1">Biología</p>
+            </button>
+        </div>
+    </div>
+
+    <!-- Selección de Materia -->
+    <div class="container mb-4" style="max-width: 500px;">
+        <label for="materias" class="form-label fw-bold">Seleccione La Materia</label>
+        <select class="form-select" id="materias">
+            <option>Seleccione una categoría primero</option>
+        </select>
+    </div>
+
+    <!-- Listado de Estudiantes -->
+    <div class="container mb-5" style="max-width: 500px;" id="student-list">
+        <p class="text-muted">Seleccione una categoría para ver los estudiantes disponibles.</p>
+    </div>
+
+    <script>
+    // Datos de categorías
+    const categories = {
+        'Matemáticas': ['Álgebra', 'Geometría', 'Cálculo', 'Trigonometría'],
+        'Física': ['Mecánica', 'Termodinámica', 'Óptica', 'Electricidad'],
+        'Química': ['Química Orgánica', 'Química Inorgánica', 'Bioquímica', 'Física Química'],
+        'Biología': ['Biología Celular', 'Ecología', 'Genética', 'Anatomía']
+    };
+
+    let currentCategory = null;
+
+    // Verificar autenticación y rol de tutor
+    document.addEventListener('DOMContentLoaded', () => {
+        const user = authService.getCurrentUser();
+        if (!user || user.role !== 'tutor') {
+            window.location.href = '/HTML/Login.html';
+            return;
+        }
+        
+        // Cargar info del tutor
+        const tutorName = document.getElementById('tutorName');
+        const tutorStats = document.getElementById('tutorStats');
+        const tutorProfilePic = document.getElementById('tutorProfilePic');
+
+        tutorName.textContent = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email;
+        tutorStats.textContent = user.specialization || 'Tutor';
+        tutorProfilePic.src = user.profilePicture || 'https://via.placeholder.com/40';
+
+        // Logout
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+            try {
+                showLoading('Cerrando sesión...');
+                await authService.logout();
+                // El logout redirige automáticamente, pero por si acaso:
+                setTimeout(() => {
+                    window.location.href = '/HTML/Login.html';
+                }, 500);
+            } catch (error) {
+                hideLoading();
+                console.error('Error al cerrar sesión:', error);
+                showMessage('Error al cerrar sesión', 'error');
+                // Forzar logout incluso si hay error
+                authService.clearAuthData();
+                window.location.href = '/HTML/Login.html';
+            }
+        });
+
+        // Cargar estadísticas del tutor
+        loadTutorStats();
+        
+        // Cargar categorías y estudiantes
+        initializeTutorDashboard();
+    });
+
+    async function loadTutorStats() {
+        try {
+            // Cargar sesiones del tutor
+            const sessionsData = await apiService.get(`${config.API_BASE_URL}/sessions/tutor/stats`);
+            document.getElementById('totalSessions').textContent = sessionsData.totalSessions || 0;
+            document.getElementById('totalEarnings').textContent = `$${(sessionsData.totalEarnings || 0).toFixed(2)}`;
+        } catch (error) {
+            console.error('Error cargando estadísticas:', error);
+        }
+    }
+
+    function initializeTutorDashboard() {
+        const categoryButtons = document.querySelectorAll('.category-btn');
+        const materiasSelect = document.getElementById('materias');
+        const studentList = document.getElementById('student-list');
+
+        categoryButtons.forEach(btn => {
+            btn.addEventListener('click', async () => {
+                // Remover clase activa de otros botones
+                categoryButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+
+                currentCategory = btn.getAttribute('data-category');
+
+                // Cargar materias
+                materiasSelect.innerHTML = '<option value="">Seleccione una materia</option>';
+                if (categories[currentCategory]) {
+                    categories[currentCategory].forEach(subject => {
+                        const option = document.createElement('option');
+                        option.value = subject;
+                        option.textContent = subject;
+                        materiasSelect.appendChild(option);
+                    });
+                }
+
+                // Cargar estudiantes de la categoría
+                await loadStudents(currentCategory, '');
+            });
+        });
+
+        // Evento para cambio de materia
+        materiasSelect.addEventListener('change', async () => {
+            const subject = materiasSelect.value;
+            if (subject && currentCategory) {
+                await loadStudents(currentCategory, subject);
+            }
+        });
+    }
+
+    async function loadStudents(category = currentCategory, subject = '') {
+        const studentList = document.getElementById('student-list');
+        if (!category) return;
+
+        showLoading('Cargando estudiantes...');
+
+        try {
+            // Llamar al backend para buscar estudiantes que buscan tutores
+            const filters = {
+                subject: category
+            };
+            
+            if (subject) {
+                filters.topic = subject;
+            }
+
+            const data = await apiService.get('/students/search', filters);
+            hideLoading();
+
+            if (!data.students || data.students.length === 0) {
+                studentList.innerHTML = '<p class="text-muted">No hay estudiantes buscando tutoría en esta categoría.</p>';
+                return;
+            }
+
+            // Renderizar estudiantes
+            let html = '';
+            data.students.forEach(student => {
+                html += `
+                    <div class="card mb-3 shadow-sm">
+                        <div class="card-body d-flex align-items-center">
+                            <img src="${student.profilePicture || 'https://via.placeholder.com/60'}" 
+                                 alt="${student.firstName}" class="rounded-circle me-3" 
+                                 style="width: 60px; height: 60px;">
+                            <div class="flex-grow-1">
+                                <h6 class="card-title mb-1">${student.firstName} ${student.lastName}</h6>
+                                <p class="card-text small text-muted mb-1">${subject || category}</p>
+                                <small class="text-muted">⭐ ${student.rating || 4.5}/5</small>
+                            </div>
+                            <button class="btn btn-sm btn-success" onclick="acceptStudent('${student.id}', '${student.firstName} ${student.lastName}')">
+                                Aceptar
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+            studentList.innerHTML = html;
+            showMessage('Estudiantes cargados correctamente', 'success');
+
+        } catch (error) {
+            hideLoading();
+            studentList.innerHTML = '<p class="text-danger">Error al cargar estudiantes. Intenta de nuevo.</p>';
+            showMessage(error.message || 'Error al cargar estudiantes', 'error');
+            console.error('Error:', error);
+        }
+    }
+
+    function acceptStudent(studentId, studentName) {
+        // Crear sesión con el estudiante
+        showMessage(`Aceptando solicitud de ${studentName}...`, 'info');
+        console.log(`Aceptando estudiante: ${studentId}`);
+    }
+
+    // Conectar Socket.io para notificaciones en tiempo real
+    socketClient.on('session:request', (data) => {
+        console.log('Nuevo estudiante interesado:', data);
+        showMessage(`${data.studentName} quiere una sesión contigo`, 'info');
+        loadStudents(); // Recargar lista
+    });
+
+    socketClient.on('session:accepted', (data) => {
+        console.log('Sesión aceptada:', data);
+        showMessage('Sesión programada correctamente', 'success');
+    });
+
+    socketClient.on('notification', (data) => {
+        console.log('Notificación:', data);
+        showMessage(data.message, 'info');
+    });
+    </script>
+</body>
+</html>

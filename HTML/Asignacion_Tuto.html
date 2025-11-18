@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asignaciones Profesores</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Google Material Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link href="/CSS/alerts.css" rel="stylesheet">
+    
+    <!-- Alerta para usuarios sin JavaScript -->
+    <noscript>
+        <div style="padding: 20px; background: #f44336; color: white; text-align: center;">
+            Esta aplicación requiere JavaScript para funcionar correctamente.
+        </div>
+    </noscript>
+    
+    <!-- Scripts del sistema -->
+    <script src="/JS/config.js"></script>
+    <script src="/JS/apiService.js"></script>
+    <script src="/JS/authService.js"></script>
+    <script src="/JS/utils.js"></script>
+    <script src="/JS/safeDOM.js"></script>
+    <style>
+        /* Estilo para los contenedores y tarjetas */
+        .card {
+            border-radius: 12px;
+            border: none;
+        }
+
+        .card-body {
+            padding: 15px;
+        }
+
+        .list-group-item {
+            border-radius: 12px;
+            border: 1px solid #ddd;
+        }
+
+        .shadow-sm {
+            box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Navbar fijo inferior */
+        .navbar {
+            border-top: 1px solid #ddd;
+        }
+
+        .navbar .nav-link {
+            color: #6c757d;
+        }
+
+        .navbar .nav-link.active,
+        .navbar .nav-link:hover {
+            color: #007bff;
+        }
+
+        /* Estilo de la barra de búsqueda */
+        .search-bar {
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Contenedor para mensajes de alerta -->
+    <div id="message-container"></div>
+
+    <!-- Overlay de carga -->
+    <div id="loading-overlay" style="display: none;">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Cargando...</span>
+        </div>
+    </div>
+
+    <div class="container my-4">
+        <!-- Barra de búsqueda -->
+        <div class="search-bar input-group mb-3">
+            <input type="text" id="search-input" class="form-control" placeholder="Buscar asignación por nombre o estudiante..." aria-label="Buscar asignaciones por nombre o estudiante">
+            <button class="btn btn-outline-secondary" type="button" id="search-btn" aria-label="Botón buscar">
+                <i class="material-icons">search</i> Buscar
+            </button>
+        </div>
+
+        <!-- Asignaciones del profesor -->
+        <h5>Asignaciones Asignadas</h5>
+        <div id="assignments-container" class="list-group">
+            <!-- Las asignaciones se insertarán aquí dinámicamente -->
+        </div>
+    </div>
+
+    <!-- Navbar inferior fijo -->
+    <nav class="navbar navbar-expand fixed-bottom navbar-light bg-white shadow-sm">
+        <div class="container-fluid justify-content-around">
+            <a href="Main_tuto.html" class="nav-link text-center">
+                <span class="material-icons">home</span>
+                <small>Inicio</small>
+            </a>
+            <a href="Secciones_tutores.html" class="nav-link text-center">
+                <span class="material-icons">school</span>
+                <small>Secciones</small>
+            </a>
+            <a href="Asignaciones_Profesor.html" class="nav-link text-center active">
+                <span class="material-icons">assignment</span>
+                <small>Asignaciones</small>
+            </a>
+            <a href="Pago_tutor.html" class="nav-link text-center">
+                <span class="material-icons">payment</span>
+                <small>Pago</small>
+            </a>
+            <a href="Perfil_Tuto.html" class="nav-link text-center">
+                <span class="material-icons">person</span>
+                <small>Perfil</small>
+            </a>
+        </div>
+    </nav>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Variable para almacenar las asignaciones
+        let allAssignments = [];
+
+        // Verificar autenticación al cargar
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = authService.getCurrentUser();
+            
+            if (!user || user.role !== 'tutor') {
+                window.location.href = '/HTML/Login.html';
+                return;
+            }
+
+            // Cargar asignaciones desde el backend
+            await loadAssignments();
+        });
+
+        // Función para cargar asignaciones desde la base de datos
+        async function loadAssignments() {
+            try {
+                showLoading('Cargando asignaciones...');
+                
+                // Llamar al endpoint de asignaciones - filtra automáticamente por tutor
+                const response = await apiService.get('/assignments');
+                
+                if (response.success && response.data) {
+                    allAssignments = response.data;
+                    displayAssignments(allAssignments);
+                } else {
+                    showError('No se pudieron cargar las asignaciones');
+                    allAssignments = [];
+                    displayAssignments([]);
+                }
+                
+                hideLoading();
+            } catch (error) {
+                hideLoading();
+                console.error('Error al cargar asignaciones:', error);
+                showError(error.message || 'Error al cargar las asignaciones');
+                allAssignments = [];
+                displayAssignments([]);
+            }
+        }
+
+        // Función para crear las tarjetas de asignación dinámicamente
+        function displayAssignments(assignments) {
+            const container = document.getElementById("assignments-container");
+            
+            if (!container) {
+                console.error('Contenedor de asignaciones no encontrado');
+                return;
+            }
+            
+            container.innerHTML = ""; // Limpiar el contenedor
+
+            if (!assignments || assignments.length === 0) {
+                container.innerHTML = `
+                    <div class="alert alert-info" role="alert">
+                        <i class="material-icons" style="vertical-align: middle;">info</i>
+                        No hay asignaciones disponibles en este momento.
+                    </div>
+                `;
+                return;
+            }
+
+            assignments.forEach(assignment => {
+                const listItem = document.createElement("div");
+                listItem.classList.add("list-group-item", "d-flex", "justify-content-between", "align-items-center", "shadow-sm", "mb-2");
+
+                const assignmentInfo = document.createElement("div");
+                const title = document.createElement("h6");
+                title.classList.add("mb-1");
+                title.textContent = assignment.title || 'Sin título';
+
+                const student = document.createElement("p");
+                student.classList.add("small", "mb-0", "text-muted");
+                const studentName = assignment.student ? 
+                    `${assignment.student.firstName || ''} ${assignment.student.lastName || ''}`.trim() : 
+                    'Estudiante desconocido';
+                student.textContent = `Estudiante: ${studentName}`;
+
+                const dueDate = document.createElement("p");
+                dueDate.classList.add("small", "mb-0", "text-muted");
+                const dueDateFormatted = assignment.dueDate ? 
+                    new Date(assignment.dueDate).toLocaleDateString('es-ES', { 
+                        year: 'numeric', 
+                        month: 'long', 
+                        day: 'numeric' 
+                    }) : 
+                    'Sin fecha límite';
+                dueDate.textContent = `Vence: ${dueDateFormatted}`;
+
+                // Estado de la asignación
+                const status = document.createElement("span");
+                status.classList.add("badge", "ms-2");
+                
+                if (assignment.status === 'pending') {
+                    status.classList.add("bg-warning");
+                    status.textContent = "Pendiente";
+                } else if (assignment.status === 'submitted') {
+                    status.classList.add("bg-info");
+                    status.textContent = "Entregada";
+                } else if (assignment.status === 'graded') {
+                    status.classList.add("bg-success");
+                    status.textContent = "Calificada";
+                } else {
+                    status.classList.add("bg-secondary");
+                    status.textContent = assignment.status || "Desconocido";
+                }
+
+                title.appendChild(status);
+                assignmentInfo.appendChild(title);
+                assignmentInfo.appendChild(student);
+                assignmentInfo.appendChild(dueDate);
+
+                const viewBtn = document.createElement("a");
+                viewBtn.href = `Entrega_Asignaciones_Profesor.html?id=${assignment.id}`;
+                viewBtn.classList.add("btn", "btn-primary", "btn-sm");
+                viewBtn.textContent = "Ver";
+
+                listItem.appendChild(assignmentInfo);
+                listItem.appendChild(viewBtn);
+                container.appendChild(listItem);
+            });
+        }
+
+        // Funcionalidad de búsqueda - Con protección contra null
+        const searchBtn = safeGetElement("search-btn");
+        const searchInput = safeGetElement("search-input");
+        
+        if (searchBtn && searchInput) {
+            searchBtn.addEventListener("click", function () {
+                const searchQuery = searchInput.value.toLowerCase();
+                const filteredAssignments = allAssignments.filter(assignment => {
+                    const title = (assignment.title || '').toLowerCase();
+                    const studentName = assignment.student ? 
+                        `${assignment.student.firstName} ${assignment.student.lastName}`.toLowerCase() : 
+                        '';
+                    
+                    return title.includes(searchQuery) || studentName.includes(searchQuery);
+                });
+                displayAssignments(filteredAssignments);
+            });
+
+            // Permitir búsqueda al presionar Enter
+            searchInput.addEventListener("keypress", function (e) {
+                if (e.key === "Enter") {
+                    searchBtn.click();
+                }
+            });
+        }
+    </script>
+</body>
+</html>

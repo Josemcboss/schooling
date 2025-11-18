@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="/CSS/globals.css" />
+    <link rel="stylesheet" href="/CSS/Registro.css" />
+    <link rel="stylesheet" href="/CSS/alerts.css" />
+    <link rel="stylesheet" href="/CSS/styleguide.css">
+
+    <title>Formulario de Registro - Schooling</title>
+    
+    <!-- Socket.io Client -->
+    <script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
+    
+    <!-- Scripts del sistema (en orden) -->
+    <script src="/JS/config.js"></script>
+    <script src="/JS/apiService.js"></script>
+    <script src="/JS/authService.js"></script>
+    <script src="/JS/services.js"></script>
+    <script src="/JS/paymentMessageServices.js"></script>
+    <script src="/JS/socketClient.js"></script>
+    <script src="/JS/utils.js"></script>
+</head>
+
+<body>
+
+    <div class="iphone-pro-max">
+        <div class="div">
+            <img class="diseo-sin-ttulo" src="img/Logo.svg" alt="Logo" />
+            <div class="group">
+                <div class="label">
+                    <div class="text-wrapper">Registro</div>
+                </div>
+            </div>
+
+            <!-- Contenedor de mensajes -->
+            <div id="message-container" style="display: none; margin: 1rem 0;"></div>
+
+            <!-- Formulario de Registro -->
+            <form class="formulario-registro">
+                <!-- Campo de Nombres -->
+                <div class="campo">
+                    <label for="nombres" class="label">Nombres</label>
+                    <input type="text" id="nombres" name="nombres" placeholder="Introduce tu nombre" required>
+                </div>
+
+                <!-- Campo de Apellidos -->
+                <div class="campo">
+                    <label for="apellidos" class="label">Apellidos</label>
+                    <input type="text" id="apellidos" name="apellidos" placeholder="Introduce tus apellidos" required>
+                </div>
+
+                <!-- Campo de Correo Electrónico -->
+                <div class="campo">
+                    <label for="email" class="label">Correo electrónico</label>
+                    <input type="email" id="email" name="email" placeholder="ejemplo@correo.com" required>
+                </div>
+
+                <!-- Campo de Contraseña -->
+                <div class="campo">
+                    <label for="contraseña" class="label">Contraseña</label>
+                    <input type="password" id="contraseña" name="contraseña" placeholder="Introduce tu contraseña"
+                        required>
+                </div>
+
+                <!-- Campo de Confirmar Contraseña -->
+                <div class="campo">
+                    <label for="confirmar-contraseña" class="label">Confirmar contraseña</label>
+                    <input type="password" id="confirmar-contraseña" name="confirmar-contraseña"
+                        placeholder="Confirma tu contraseña" required>
+                </div>
+
+                <!-- Selección de tipo de usuario -->
+                <div class="campo">
+                    <label for="rol" class="label">Seleccione su rol:</label>
+                    <select id="rol" name="rol" required>
+                        <option value="" disabled selected>Selecciona una opción</option>
+                        <option value="student">Estudiante</option>
+                        <option value="tutor">Tutor</option>
+                    </select>
+                </div>
+
+                <!-- Opciones adicionales para estudiantes -->
+                <div id="opciones-estudiante" class="campo" style="display: none;">
+                    <label for="reportes-tutoria" class="label">¿Quieres que alguien reciba reportes de tutoría?
+                        (Opcional)</label>
+                    <input type="text" id="reportes-tutoria" name="reportes-tutoria"
+                        placeholder="Correo del tutor (opcional)">
+                    <label for="formacion" class="Formacion">Formación Académica</label>
+                    <textarea id="formacion" name="formacion"
+                        placeholder="Describe tu formación académica aquí"></textarea>
+                </div>
+
+
+                <div class="terminos">
+                    <p>Por favor, lee y acepta los <a href="/HTML/Terminos.html" target="_blank">términos y condiciones</a>:
+                    </p>
+                    <label>
+                        <input type="checkbox" id="aceptar-terminos" name="aceptar-terminos" required>Acepto los
+                        términos y condiciones.
+                    </label>
+                </div>
+                <!-- Botón de Enviar -->
+                <div class="campo">
+                    <button type="submit" class="btn-registro">Registrar</button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+    
+    <!-- Script específico de registro (debe cargarse al final) -->
+    <script src="/JS/Resgscript.js"></script>
+</body>
+
+</html>

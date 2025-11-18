@@ -1,0 +1,37 @@
+body {
+    font-family: 'Arial', sans-serif;
+}
+
+h1 {
+    font-size: 2rem;
+}
+
+.card {
+    border: none;
+    border-radius: 10px;
+}
+
+.list-group-item {
+    border: none;
+    padding: 0.8rem 1rem;
+}
+
+.nav {
+    border: 1px solid #ddd;
+}
+
+.nav-link {
+    font-size: 0.9rem;
+    color: #555;
+    transition: color 0.3s;
+}
+.nav-link.active, .nav-link:hover {
+    color: #292ea2;
+    font-weight: bold;
+}
+
+.container {
+    max-width: 400px;
+    margin: auto;
+    padding: 20px;
+}

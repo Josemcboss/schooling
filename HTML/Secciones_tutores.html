@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mis Sesiones</title>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Icons&display=swap" rel="stylesheet">
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FullCalendar CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/CSS/Secciones_tutorias.css">
+    <!-- Service Scripts -->
+    <script src="/JS/config.js"></script>
+    <script src="/JS/apiService.js"></script>
+    <script src="/JS/authService.js"></script>
+    <script src="/JS/sessionService.js"></script>
+    <script src="/JS/sanitize.js"></script>
+
+    <style>
+        .filter-container {
+            margin-top: 20px;
+        }
+        .section-card {
+            box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
+            border-radius: 0.5rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .section-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0px 8px 12px rgba(0, 0, 0, 0.15);
+        }
+        .badge {
+            font-size: 0.75rem;
+            padding: 0.35rem 0.6rem;
+        }
+        .status-pending { background-color: #ffc107; color: #000; }
+        .status-accepted { background-color: #28a745; color: #fff; }
+        .status-completed { background-color: #6c757d; color: #fff; }
+        .status-cancelled { background-color: #dc3545; color: #fff; }
+        .btn-action {
+            font-size: 0.85rem;
+            padding: 0.4rem 0.8rem;
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+<div class="container my-4">
+    <!-- Header -->
+    <div class="mb-4">
+        <h1 class="h3 mb-1">Mis Sesiones de Tutoría</h1>
+        <p class="text-muted">Ver y gestionar tus sesiones programadas</p>
+    </div>
+
+    <!-- Status Tabs -->
+    <ul class="nav nav-tabs mb-4" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="tab-pending" data-bs-toggle="tab" data-bs-target="#content-pending" role="tab">
+                Solicitudes <span class="badge bg-warning text-dark ms-2" id="count-pending">0</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-accepted" data-bs-toggle="tab" data-bs-target="#content-accepted" role="tab">
+                Programadas <span class="badge bg-success ms-2" id="count-accepted">0</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-completed" data-bs-toggle="tab" data-bs-target="#content-completed" role="tab">
+                Completadas <span class="badge bg-secondary ms-2" id="count-completed">0</span>
+            </button>
+        </li>
+    </ul>
+
+    <!-- Loading State -->
+    <div id="loadingState" class="alert alert-info" role="alert" style="display:none;">
+        <div class="spinner-border spinner-border-sm me-2" role="status">
+            <span class="visually-hidden">Cargando...</span>
+        </div>
+        Cargando sesiones...
+    </div>
+
+    <!-- Tab Content -->
+    <div class="tab-content">
+        <!-- Pending Sessions (Solicitudes) -->
+        <div class="tab-pane fade show active" id="content-pending" role="tabpanel">
+            <div id="pendingSessions">
+                <div class="text-center text-muted py-5">
+                    <p>No hay solicitudes de sesión</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Accepted Sessions (Programadas) -->
+        <div class="tab-pane fade" id="content-accepted" role="tabpanel">
+            <div id="acceptedSessions">
+                <div class="text-center text-muted py-5">
+                    <p>No hay sesiones programadas</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Completed Sessions -->
+        <div class="tab-pane fade" id="content-completed" role="tabpanel">
+            <div id="completedSessions">
+                <div class="text-center text-muted py-5">
+                    <p>No hay sesiones completadas</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Calendar Section -->
+    <div class="mt-5">
+        <h5 class="mb-3">Calendario</h5>
+        <div id="calendar" class="mb-4"></div>
+    </div>
+</div>
+
+<nav class="navbar navbar-expand fixed-bottom navbar-light bg-white shadow-sm">
+    <div class="container-fluid justify-content-around">
+        <a href="Main_tuto.html" class="nav-link">
+            <span class="material-icons">home</span>
+            <small>Inicio</small>
+        </a>
+        <a href="Secciones_tutores.html" class="nav-link active">
+            <span class="material-icons">school</span>
+            <small>Sesiones</small>
+        </a>
+        <a href="Asignacion_Tuto.html" class="nav-link">
+            <span class="material-icons">assignment</span>
+            <small>Asignaciones</small>
+        </a>
+        <a href="Pago_tutor.html" class="nav-link">
+            <span class="material-icons">payment</span>
+            <small>Pago</small>
+        </a>
+        <a href="Perfil_Tuto.html" class="nav-link">
+            <span class="material-icons">person</span>
+            <small>Perfil</small>
+        </a>
+    </div>
+</nav>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<!-- FullCalendar JS -->
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+
+<script>
+    /**
+     * Funciones de utilidad para UI
+     */
+    function showLoading(message = 'Cargando...') {
+        const loadingEl = document.getElementById('loadingState');
+        if (loadingEl) {
+            loadingEl.textContent = message;
+            loadingEl.style.display = 'block';
+        }
+    }
+
+    function hideLoading() {
+        const loadingEl = document.getElementById('loadingState');
+        if (loadingEl) {
+            loadingEl.style.display = 'none';
+        }
+    }
+
+    function showMessage(message, type = 'info') {
+        // Crear contenedor de mensajes si no existe
+        let container = document.getElementById('message-container');
+        if (!container) {
+            container = document.createElement('div');
+            container.id = 'message-container';
+            container.style.position = 'fixed';
+            container.style.top = '20px';
+            container.style.right = '20px';
+            container.style.zIndex = '9999';
+            document.body.appendChild(container);
+        }
+
+        // Crear alerta
+        const alert = document.createElement('div');
+        alert.className = `alert alert-${type === 'error' ? 'danger' : type} alert-dismissible fade show`;
+        alert.role = 'alert';
+        alert.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+
+        container.appendChild(alert);
+
+        // Auto-remover después de 5 segundos
+        setTimeout(() => {
+            alert.classList.remove('show');
+            setTimeout(() => alert.remove(), 150);
+        }, 5000);
+    }
+
+    /**
+     * Crear tarjeta de sesión para tutor
+     */
+    function createSessionCard(session) {
+        console.log('createSessionCard called with:', session);
+        console.log('Session keys:', Object.keys(session));
+        
+        // Validar y parsear fechas
+        if (!session.scheduledStartTime || !session.scheduledEndTime) {
+            console.error('Session missing dates:', session);
+            return '<div class="alert alert-warning">Sesión con datos incompletos</div>';
+        }
+
+        console.log('Trying to parse dates:');
+        console.log('  scheduledStartTime:', session.scheduledStartTime, 'type:', typeof session.scheduledStartTime);
+        console.log('  scheduledEndTime:', session.scheduledEndTime, 'type:', typeof session.scheduledEndTime);
+        
+        const sessionDate = new Date(session.scheduledStartTime);
+        const endDate = new Date(session.scheduledEndTime);
+        
+        console.log('Parsed dates:');
+        console.log('  sessionDate:', sessionDate, 'valid:', !isNaN(sessionDate.getTime()));
+        console.log('  endDate:', endDate, 'valid:', !isNaN(endDate.getTime()));
+        
+        // Validar que las fechas sean válidas
+        if (isNaN(sessionDate.getTime()) || isNaN(endDate.getTime())) {
+            console.error('Invalid dates for session:', session);
+            console.error('  sessionDate time:', sessionDate.getTime());
+            console.error('  endDate time:', endDate.getTime());
+            return '<div class="alert alert-warning">Sesión con fechas inválidas</div>';
+        }
+        
+        const formattedDate = sessionDate.toLocaleDateString('es-ES', { 
+            weekday: 'long', 
+            year: 'numeric', 
+            month: 'long', 
+            day: 'numeric' 
+        });
+        
+        const formattedTime = `${sessionDate.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} - ${endDate.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`;
+
+        const statusBadge = `status-${session.status}`;
+        const statusText = {
+            'scheduled': 'Solicitud',
+            'confirmed': 'Programada',
+            'completed': 'Completada',
+            'cancelled': 'Cancelada'
+        }[session.status] || session.status;
+
+        const typeIcon = session.modality === 'online' ? 'videocam' : 'location_on';
+        const typeText = session.modality === 'online' ? 'En línea' : (session.modality === 'in-person' ? 'Presencial' : 'Híbrido');
+
+        let locationInfo = '';
+        if (session.modality === 'online') {
+            if (session.meetingUrl) {
+                // ⭐ SEGURO: Sanitizar URL
+                const safeUrl = sanitizeUrl(session.meetingUrl);
+                locationInfo = `<a href="${escapeAttr(safeUrl)}" target="_blank" class="btn btn-sm btn-info">
+                    <span class="material-icons" style="font-size: 1rem;">videocam</span> Unirse
+                </a>`;
+            }
+        } else {
+            // ⭐ SEGURO: Escapar ubicación
+            const safeLocation = escapeHtml(session.location || 'Por definir');
+            locationInfo = `<small class="text-muted"><span class="material-icons" style="font-size: 1rem;">location_on</span> ${safeLocation}</small>`;
+        }
+
+        let actionButtons = '';
+        if (session.status === 'scheduled') {
+            actionButtons = `
+                <button class="btn btn-sm btn-success btn-action" onclick="acceptSession('${escapeAttr(session.id)}')">
+                    Aceptar
+                </button>
+                <button class="btn btn-sm btn-danger btn-action" onclick="rejectSession('${escapeAttr(session.id)}')">
+                    Rechazar
+                </button>
+            `;
+        } else if (session.status === 'confirmed') {
+            // Sesión aceptada pero no iniciada aún
+            actionButtons = `
+                <button class="btn btn-sm btn-info btn-action" title="Inicia la sesión para poder completarla luego" onclick="startSession('${escapeAttr(session.id)}')">
+                    <span class="material-icons" style="font-size: 0.9rem; vertical-align: middle;">play_arrow</span> Iniciar Sesión
+                </button>
+                <button class="btn btn-sm btn-outline-danger btn-action" onclick="cancelSession('${escapeAttr(session.id)}')">
+                    Cancelar
+                </button>
+            `;
+        } else if (session.status === 'in-progress') {
+            // Sesión en progreso - puede completarse
+            actionButtons = `
+                <button class="btn btn-sm btn-success btn-action" title="Marca la sesión como completada" onclick="completeSession('${escapeAttr(session.id)}')">
+                    <span class="material-icons" style="font-size: 0.9rem; vertical-align: middle;">check_circle</span> Completar Sesión
+                </button>
+                <button class="btn btn-sm btn-outline-danger btn-action" onclick="cancelSession('${escapeAttr(session.id)}')">
+                    Cancelar
+                </button>
+            `;
+        }
+
+        // ⭐ SEGURO: Escapar nombres de usuario
+        const studentName = session.student?.user ? 
+            `${escapeHtml(session.student.user.firstName)} ${escapeHtml(session.student.user.lastName)}` 
+            : 'Estudiante';
+        
+        // ⭐ SEGURO: Validar URL de imagen
+        const studentAvatar = getSafeImageUrl(session.student?.user?.profilePicture, '/Imagenes/default-avatar.png');
+        
+        // ⭐ SEGURO: Escapar asunto y notas
+        const safeSubject = escapeHtml(session.subject || 'Sesión');
+        const safeNotes = escapeHtml(session.notes || '');
+        
+        return `
+            <div class="section-card p-3 mb-3">
+                <div class="row mb-2">
+                    <div class="col-12 d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="mb-1">${safeSubject}</h6>
+                            <small class="text-muted">${formattedDate}</small>
+                        </div>
+                        <span class="badge ${statusBadge}">${statusText}</span>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-2 d-flex align-items-center justify-content-center">
+                        <img src="${escapeAttr(studentAvatar)}" class="rounded-circle" alt="Estudiante" style="width: 50px; height: 50px; object-fit: cover;">
+                    </div>
+                    <div class="col-10">
+                        <h6 class="card-title">${studentName}</h6>
+                        <small class="text-muted">${typeText}</small>
+                        
+                        <div class="mt-2">
+                            <small class="d-block text-muted">
+                                <span class="material-icons" style="font-size: 1rem;">schedule</span> ${formattedTime}
+                            </small>
+                        </div>
+                        
+                        <div class="mt-2">
+                            ${locationInfo}
+                        </div>
+
+                        ${safeNotes ? `<div class="mt-2"><small class="text-muted">Notas: ${safeNotes}</small></div>` : ''}
+
+                        <div class="d-flex gap-2 mt-3">
+                            ${actionButtons}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    /**
+     * Cargar sesiones del tutor
+     */
+    async function loadSessions() {
+        try {
+            showLoading('Cargando sesiones...');
+            const sessions = await sessionService.getTutorSessions();
+            
+            console.log('=== SESSIONS LOADED ===');
+            console.log('Total sessions:', sessions.length);
+            console.log('Sessions data:', JSON.stringify(sessions, null, 2));
+            console.log('======================');
+            
+            const grouped = sessionService.groupSessionsByStatus(sessions);
+            
+            // Actualizar contadores
+            document.getElementById('count-pending').textContent = grouped.pending.length;
+            document.getElementById('count-accepted').textContent = grouped.accepted.length;
+            document.getElementById('count-completed').textContent = grouped.completed.length;
+
+            // Renderizar solicitudes pendientes
+            const pendingHtml = grouped.pending.length > 0 
+                ? grouped.pending.map(s => createSessionCard(s)).join('')
+                : '<div class="text-center text-muted py-5"><p>No hay solicitudes de sesión</p></div>';
+            document.getElementById('pendingSessions').innerHTML = pendingHtml;
+
+            // Renderizar sesiones aceptadas
+            const acceptedHtml = grouped.accepted.length > 0 
+                ? grouped.accepted.map(s => createSessionCard(s)).join('')
+                : '<div class="text-center text-muted py-5"><p>No hay sesiones programadas</p></div>';
+            document.getElementById('acceptedSessions').innerHTML = acceptedHtml;
+
+            // Renderizar sesiones completadas
+            const completedHtml = grouped.completed.length > 0 
+                ? grouped.completed.map(s => createSessionCard(s)).join('')
+                : '<div class="text-center text-muted py-5"><p>No hay sesiones completadas</p></div>';
+            document.getElementById('completedSessions').innerHTML = completedHtml;
+
+            // Cargar calendario si hay sesiones
+            if (sessions.length > 0) {
+                loadCalendar(sessions);
+            }
+
+            hideLoading();
+        } catch (error) {
+            console.error('Error loading sessions:', error);
+            showMessage('Error al cargar sesiones: ' + error.message, 'error');
+            hideLoading();
+        }
+    }
+
+    /**
+     * Cargar calendario con sesiones
+     */
+    function loadCalendar(sessions) {
+        const calendarEl = document.getElementById('calendar');
+        if (!calendarEl) return;
+
+        console.log('loadCalendar called with sessions:', sessions.length);
+
+        // Filtrar sesiones con fechas válidas y convertir fechas
+        const validSessions = sessions.filter(session => {
+            if (!session.scheduledStartTime || !session.scheduledEndTime) {
+                console.warn('Session missing dates:', session);
+                return false;
+            }
+            const startDate = new Date(session.scheduledStartTime);
+            const endDate = new Date(session.scheduledEndTime);
+            if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+                console.warn('Session with invalid dates:', session, 'startDate:', startDate, 'endDate:', endDate);
+                return false;
+            }
+            return true;
+        });
+
+        console.log('validSessions for calendar:', validSessions.length);
+
+        // Crear eventos para el calendario
+        const events = validSessions.map(session => {
+            try {
+                // Convertir fechas explícitamente
+                const startDate = new Date(session.scheduledStartTime);
+                const endDate = new Date(session.scheduledEndTime);
+                
+                // Verificar que las fechas sean válidas antes de usarlas
+                if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+                    console.error('Invalid date conversion for session:', session);
+                    return null;
+                }
+                
+                // Convertir a ISO strings para FullCalendar
+                const startISO = startDate.toISOString();
+                const endISO = endDate.toISOString();
+                
+                console.log('Creating event:', {
+                    title: session.subject,
+                    start: startISO,
+                    end: endISO
+                });
+                
+                return {
+                    title: session.subject || 'Sesión',
+                    start: startISO,
+                    end: endISO,
+                    extendedProps: {
+                        studentName: session.student?.user ? `${session.student.user.firstName} ${session.student.user.lastName}` : 'Estudiante',
+                        status: session.status
+                    },
+                    classNames: [`status-${session.status}`]
+                };
+            } catch (error) {
+                console.error('Error creating calendar event:', error, 'session:', session);
+                return null;
+            }
+        }).filter(e => e !== null);
+
+        console.log('Calendar events created:', events.length);
+
+        const calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'timeGridWeek',
+            locale: 'es',
+            headerToolbar: {
+                left: 'prev,next today',
+                center: 'title',
+                right: 'dayGridMonth,timeGridWeek,timeGridDay'
+            },
+            events: events,
+            eventClick: function(info) {
+                alert(`${info.event.title}\nEstudiante: ${info.event.extendedProps.studentName}`);
+            }
+        });
+        calendar.render();
+    }
+
+    /**
+     * Aceptar solicitud de sesión
+     */
+    async function acceptSession(sessionId) {
+        try {
+            showLoading('Aceptando sesión...');
+            await sessionService.acceptSession(sessionId);
+            showMessage('Sesión aceptada correctamente', 'success');
+            await loadSessions();
+        } catch (error) {
+            console.error('Error accepting session:', error);
+            showMessage('Error al aceptar sesión', 'error');
+        }
+        hideLoading();
+    }
+
+    /**
+     * Rechazar solicitud de sesión
+     */
+    async function rejectSession(sessionId) {
+        const reason = prompt('¿Razón de rechazo?');
+        if (reason === null) return;
+
+        try {
+            showLoading('Rechazando sesión...');
+            await sessionService.rejectSession(sessionId, reason);
+            showMessage('Solicitud rechazada', 'success');
+            await loadSessions();
+        } catch (error) {
+            console.error('Error rejecting session:', error);
+            showMessage('Error al rechazar sesión', 'error');
+        }
+        hideLoading();
+    }
+
+    /**
+     * Iniciar sesión (cambiar a in-progress)
+     */
+    async function startSession(sessionId) {
+        try {
+            showLoading('Iniciando sesión...');
+            console.log('⏳ Iniciando sesión:', sessionId);
+            
+            const result = await sessionService.startSession(sessionId);
+            console.log('✅ Sesión iniciada:', result);
+            
+            showMessage('Sesión iniciada. Ahora puedes completarla cuando termine.', 'success');
+            await loadSessions();
+        } catch (error) {
+            console.error('❌ Error starting session:', error);
+            
+            if (error.message.includes('confirmada')) {
+                showMessage('La sesión debe estar confirmada para poder iniciarla', 'error');
+            } else if (error.message.includes('No autorizado')) {
+                showMessage('No tienes permisos para iniciar esta sesión', 'error');
+            } else {
+                showMessage('Error al iniciar sesión: ' + error.message, 'error');
+            }
+        }
+        hideLoading();
+    }
+
+    /**
+     * Completar sesión
+     */
+    async function completeSession(sessionId) {
+        try {
+            showLoading('Completando sesión...');
+            console.log('⏳ Completando sesión:', sessionId);
+            
+            const result = await sessionService.completeSession(sessionId);
+            console.log('✅ Sesión completada:', result);
+            
+            showMessage('Sesión completada correctamente', 'success');
+            await loadSessions();
+        } catch (error) {
+            console.error('❌ Error completing session:', error);
+            
+            // Mensajes de error más claros
+            if (error.message.includes('in progreso')) {
+                showMessage('La sesión debe estar "En Progreso" para poder completarla. Primero hace click en "Iniciar Sesión".', 'error');
+            } else if (error.message.includes('No autorizado')) {
+                showMessage('No tienes permisos para completar esta sesión', 'error');
+            } else {
+                showMessage('Error al completar sesión: ' + error.message, 'error');
+            }
+        }
+        hideLoading();
+    }
+
+    /**
+     * Cancelar sesión
+     */
+    async function cancelSession(sessionId) {
+        const reason = prompt('¿Razón de la cancelación?');
+        if (reason === null) return;
+
+        try {
+            showLoading('Cancelando sesión...');
+            await sessionService.cancelSession(sessionId, reason);
+            showMessage('Sesión cancelada correctamente', 'success');
+            await loadSessions();
+        } catch (error) {
+            console.error('Error canceling session:', error);
+            showMessage('Error al cancelar sesión', 'error');
+        }
+        hideLoading();
+    }
+
+    // Inicializar cuando DOM esté listo
+    document.addEventListener('DOMContentLoaded', async () => {
+        // Verificar autenticación
+        if (!authService.isAuthenticated()) {
+            console.error('No hay token de autenticación');
+            showMessage('Debes iniciar sesión para ver las sesiones', 'error');
+            setTimeout(() => {
+                window.location.href = '/HTML/Login.html';
+            }, 2000);
+            return;
+        }
+        
+        // Obtener usuario desde localStorage (ya guardado al login)
+        const user = authService.getCurrentUser();
+        console.log('Usuario actual:', user);
+        
+        if (!user) {
+            console.error('No se encontraron datos del usuario en localStorage');
+            showMessage('Error: datos de usuario no encontrados', 'error');
+            setTimeout(() => {
+                window.location.href = '/HTML/Login.html';
+            }, 2000);
+            return;
+        }
+        
+        // Verificar que es tutor (el backend usa 'role', no 'userType')
+        if (user.role !== 'tutor') {
+            console.error('Usuario no es tutor, rol:', user.role);
+            showMessage('Esta página es solo para tutores', 'error');
+            setTimeout(() => {
+                window.location.href = '/HTML/Main.html';
+            }, 2000);
+            return;
+        }
+        
+        console.log('Usuario verificado como tutor, cargando sesiones...');
+        
+        // Cargar sesiones
+        await loadSessions();
+    });
+</script>
+</body>
+</html>

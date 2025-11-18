@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mis Sesiones</title>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Icons&display=swap" rel="stylesheet">
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FullCalendar CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/CSS/Secciones_tutorias.css">
+    <!-- Service Scripts -->
+    <script src="/JS/config.js"></script>
+    <script src="/JS/apiService.js"></script>
+    <script src="/JS/authService.js"></script>
+    <script src="/JS/sessionService.js"></script>
+    <script src="/JS/utils.js"></script>
+    <script src="/JS/RatingService.js"></script>
+    <style>
+        .filter-container {
+            margin-top: 20px;
+        }
+        .card {
+            box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0px 8px 12px rgba(0, 0, 0, 0.15);
+        }
+        .badge {
+            font-size: 0.75rem;
+            padding: 0.35rem 0.6rem;
+        }
+        .status-pending { background-color: #ffc107; color: #000; }
+        .status-accepted { background-color: #28a745; color: #fff; }
+        .status-completed { background-color: #6c757d; color: #fff; }
+        .status-cancelled { background-color: #dc3545; color: #fff; }
+        .session-card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem;
+            border-radius: 0.5rem 0.5rem 0 0;
+        }
+        .session-time {
+            font-size: 0.9rem;
+            color: #666;
+        }
+        .session-subject {
+            font-weight: 600;
+            color: #333;
+        }
+        .btn-action {
+            font-size: 0.85rem;
+            padding: 0.4rem 0.8rem;
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+<!-- Message Container for notifications -->
+<div id="message-container" style="position: fixed; top: 20px; right: 20px; z-index: 9999; max-width: 400px;"></div>
+
+<div class="container py-3">
+    <!-- Header -->
+    <div class="mb-4 d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="h3 mb-1">Mis Sesiones de Tutoría</h1>
+            <p class="text-muted">Ver y gestionar tus sesiones programadas</p>
+        </div>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newSessionModal">
+            <span class="material-icons" style="vertical-align: middle; font-size: 20px;">add</span>
+            Nueva Solicitud
+        </button>
+    </div>
+
+    <!-- Status Tabs -->
+    <ul class="nav nav-tabs mb-4" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="tab-pending" data-bs-toggle="tab" data-bs-target="#content-pending" role="tab">
+                Pendientes <span class="badge bg-warning text-dark ms-2" id="count-pending">0</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-accepted" data-bs-toggle="tab" data-bs-target="#content-accepted" role="tab">
+                Aceptadas <span class="badge bg-success ms-2" id="count-accepted">0</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-completed" data-bs-toggle="tab" data-bs-target="#content-completed" role="tab">
+                Completadas <span class="badge bg-secondary ms-2" id="count-completed">0</span>
+            </button>
+        </li>
+    </ul>
+
+    <!-- Loading State -->
+    <div id="loadingState" class="alert alert-info" role="alert" style="display:none;">
+        <div class="spinner-border spinner-border-sm me-2" role="status">
+            <span class="visually-hidden">Cargando...</span>
+        </div>
+        Cargando sesiones...
+    </div>
+
+    <!-- Filter Section -->
+    <div class="mb-3" id="filterSection" style="display:none;">
+        <select id="filterSelect" class="form-select">
+            <option value="all">Mostrar todo</option>
+            <option value="presencial">Presenciales</option>
+            <option value="virtual">Virtuales</option>
+        </select>
+    </div>
+
+    <!-- Tab Content -->
+    <div class="tab-content">
+        <!-- Pending Sessions -->
+        <div class="tab-pane fade show active" id="content-pending" role="tabpanel">
+            <div id="pendingSessions" class="row">
+                <div class="col-12 text-center text-muted py-5">
+                    <p>No hay sesiones pendientes</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Accepted Sessions -->
+        <div class="tab-pane fade" id="content-accepted" role="tabpanel">
+            <div id="acceptedSessions" class="row">
+                <div class="col-12 text-center text-muted py-5">
+                    <p>No hay sesiones aceptadas</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Completed Sessions -->
+        <div class="tab-pane fade" id="content-completed" role="tabpanel">
+            <div id="completedSessions" class="row">
+                <div class="col-12 text-center text-muted py-5">
+                    <p>No hay sesiones completadas</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Calendar Section (Optional) -->
+    <div class="mt-5">
+        <h5 class="mb-3">Calendario</h5>
+        <div id="calendar" class="mb-4"></div>
+    </div>
+</div>
+
+<!-- Modal para crear nueva sesión -->
+<div class="modal fade" id="newSessionModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Nueva Solicitud de Sesión</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="newSessionForm">
+                    <div class="mb-3">
+                        <label for="tutorSelect" class="form-label">Selecciona un Tutor *</label>
+                        <select class="form-select" id="tutorSelect" required>
+                            <option value="">-- Seleccionar tutor --</option>
+                        </select>
+                        <small class="text-muted">Selecciona el tutor con el que deseas tener una sesión</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="subject" class="form-label">Materia/Tema *</label>
+                        <input type="text" class="form-control" id="subject" placeholder="ej: Matemáticas - Álgebra" required>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="sessionDate" class="form-label">Fecha *</label>
+                            <input type="date" class="form-control" id="sessionDate" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="sessionTime" class="form-label">Hora *</label>
+                            <input type="time" class="form-control" id="sessionTime" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="duration" class="form-label">Duración (minutos) *</label>
+                        <select class="form-select" id="duration" required>
+                            <option value="30">30 minutos</option>
+                            <option value="60" selected>1 hora</option>
+                            <option value="90">1.5 horas</option>
+                            <option value="120">2 horas</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="modality" class="form-label">Modalidad *</label>
+                        <select class="form-select" id="modality" required>
+                            <option value="online">En línea (Jitsi)</option>
+                            <option value="presencial">Presencial</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">Notas adicionales</label>
+                        <textarea class="form-control" id="notes" rows="3" placeholder="Agrega cualquier comentario para el tutor..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="submitSessionBtn">Enviar Solicitud</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<nav class="navbar navbar-expand fixed-bottom navbar-light bg-white shadow-sm">
+    <div class="container-fluid justify-content-around">
+        <a href="Main.html" class="nav-link">
+            <span class="material-icons">home</span>
+            <small>Inicio</small>
+        </a>
+        <a href="Secciones.html" class="nav-link active">
+            <span class="material-icons">school</span>
+            <small>Sesiones</small>
+        </a>
+        <a href="Asignaciones.html" class="nav-link">
+            <span class="material-icons">assignment</span>
+            <small>Asignaciones</small>
+        </a>
+        <a href="Pago.html" class="nav-link">
+            <span class="material-icons">payment</span>
+            <small>Pago</small>
+        </a>
+        <a href="Perfil.html" class="nav-link">
+            <span class="material-icons">person</span>
+            <small>Perfil</small>
+        </a>
+    </div>
+</nav>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<!-- FullCalendar JS -->
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+
+<script>
+    // Proteger página
+    if (!authService.isAuthenticated()) {
+        window.location.href = '/HTML/Login.html';
+    }
+
+    // Verificar rol de estudiante
+    const user = authService.getCurrentUser();
+    if (user && user.role !== 'student') {
+        window.location.href = '/HTML/Main_tuto.html';
+    }
+
+    // Variable global para almacenar sesiones
+    let allSessions = [];
+
+    /**
+     * Crear tarjeta de sesión
+     */
+    function createSessionCard(session) {
+        // Validar datos básicos
+        if (!session || !session.id) {
+            console.warn('Session sin datos válidos:', session);
+            return '';
+        }
+
+        // Mapear estado: 'scheduled' -> 'pending', 'confirmed' -> 'accepted'
+        const statusMap = {
+            'scheduled': 'pending',
+            'confirmed': 'accepted',
+            'in-progress': 'accepted',
+            'completed': 'completed',
+            'cancelled': 'cancelled'
+        };
+        const displayStatus = statusMap[session.status] || session.status;
+
+        // Validar y parsear fecha del backend (usa scheduledStartTime y scheduledEndTime)
+        let sessionDate;
+        let formattedTime = 'Por definir';
+        
+        try {
+            // Intentar usar scheduledStartTime (del backend)
+            const dateString = session.scheduledStartTime || session.sessionDate || session.startTime;
+            sessionDate = new Date(dateString);
+            
+            if (isNaN(sessionDate.getTime())) {
+                console.warn('Fecha inválida:', dateString);
+                sessionDate = new Date(); // Default a hoy
+            }
+
+            // Formatear hora si tenemos scheduledStartTime
+            if (session.scheduledStartTime && session.scheduledEndTime) {
+                const startDate = new Date(session.scheduledStartTime);
+                const endDate = new Date(session.scheduledEndTime);
+                const startTimeStr = startDate.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+                const endTimeStr = endDate.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+                formattedTime = `${startTimeStr} - ${endTimeStr}`;
+            } else {
+                const startTime = session.startTime || 'Por definir';
+                const endTime = session.endTime || 'Por definir';
+                formattedTime = `${startTime} - ${endTime}`;
+            }
+        } catch (e) {
+            console.warn('Error parsing date:', e);
+            sessionDate = new Date();
+        }
+
+        const formattedDate = sessionDate.toLocaleDateString('es-ES', { 
+            weekday: 'long', 
+            year: 'numeric', 
+            month: 'long', 
+            day: 'numeric' 
+        });
+
+        const statusBadge = `status-${displayStatus}`;
+        const statusText = {
+            'pending': 'Pendiente',
+            'accepted': 'Aceptada',
+            'completed': 'Completada',
+            'cancelled': 'Cancelada'
+        }[displayStatus] || displayStatus;
+
+        // Obtener tipo de sesión (puede venir como 'sessionType' o 'type')
+        const sessionType = session.sessionType || session.type || 'presencial';
+        const typeIcon = sessionType === 'virtual' ? 'videocam' : 'location_on';
+        const typeText = sessionType === 'virtual' ? 'Virtual' : 'Presencial';
+
+        let locationInfo = '';
+        if (sessionType === 'virtual') {
+            if (session.zoomLink) {
+                locationInfo = `<a href="${session.zoomLink}" target="_blank" class="btn btn-sm btn-info">
+                    <span class="material-icons" style="font-size: 1rem;">videocam</span> Zoom
+                </a>`;
+            } else if (session.googleMeetLink) {
+                locationInfo = `<a href="${session.googleMeetLink}" target="_blank" class="btn btn-sm btn-info">
+                    <span class="material-icons" style="font-size: 1rem;">videocam</span> Google Meet
+                </a>`;
+            } else if (session.meetingUrl) {
+                // Para URLs de reunión genéricas
+                locationInfo = `<a href="${session.meetingUrl}" target="_blank" class="btn btn-sm btn-info">
+                    <span class="material-icons" style="font-size: 1rem;">videocam</span> Entrar
+                </a>`;
+            }
+        } else {
+            locationInfo = `<small class="text-muted"><span class="material-icons" style="font-size: 1rem;">location_on</span> ${session.location || 'Por definir'}</small>`;
+        }
+
+        // Obtener nombre del tutor (puede venir como tutorName o tutor.firstName + tutor.lastName)
+        let tutorName = 'Tutor';
+        if (session.tutorName) {
+            tutorName = session.tutorName;
+        } else if (session.tutor) {
+            const first = session.tutor.firstName || '';
+            const last = session.tutor.lastName || '';
+            tutorName = `${first} ${last}`.trim() || 'Tutor';
+        }
+
+        // Obtener avatar del tutor
+        let tutorAvatar = '/Imagenes/default-avatar.png';
+        if (session.tutorAvatar) {
+            tutorAvatar = session.tutorAvatar;
+        } else if (session.tutor?.avatar) {
+            tutorAvatar = session.tutor.avatar;
+        } else if (session.tutor?.profilePicture) {
+            tutorAvatar = session.tutor.profilePicture;
+        }
+
+        let actionButtons = '';
+        if (displayStatus === 'pending') {
+            actionButtons = `
+                <button class="btn btn-sm btn-success btn-action" onclick="acceptSession('${session.id}')">
+                    Aceptar
+                </button>
+                <button class="btn btn-sm btn-danger btn-action" onclick="cancelSession('${session.id}')">
+                    Rechazar
+                </button>
+            `;
+        } else if (displayStatus === 'accepted') {
+            // Botón para unirse a la sesión si es virtual
+            let joinButton = '';
+            if (sessionType === 'virtual' && (session.zoomLink || session.googleMeetLink || session.meetingUrl)) {
+                const link = session.zoomLink || session.googleMeetLink || session.meetingUrl;
+                joinButton = `<a href="${link}" target="_blank" class="btn btn-sm btn-primary btn-action">
+                    <span class="material-icons" style="font-size: 0.9rem;">videocam</span> Unirse
+                </a>`;
+            }
+            
+            // Only tutors can complete sessions - students can only join and view
+            const currentUser = authService.getCurrentUser();
+            const isStudent = currentUser && currentUser.role === 'student';
+            
+            if (isStudent) {
+                // Student view: only show Join button and Cancel option
+                actionButtons = `
+                    ${joinButton}
+                    <button class="btn btn-sm btn-outline-danger btn-action" onclick="cancelSession('${session.id}')">
+                        Cancelar
+                    </button>
+                `;
+            } else {
+                // Tutor view: show Complete and Cancel
+                actionButtons = `
+                    ${joinButton}
+                    <button class="btn btn-sm btn-success btn-action" onclick="completeSession('${session.id}')">
+                        Completar
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger btn-action" onclick="cancelSession('${session.id}')">
+                        Cancelar
+                    </button>
+                `;
+            }
+        } else if (displayStatus === 'completed' && !session.rating) {
+            actionButtons = `
+                <button class="btn btn-sm btn-warning btn-action" onclick="rateSession('${session.id}')">
+                    Calificar
+                </button>
+            `;
+        }
+
+        return `
+            <div class="col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="session-card-header">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">${session.subject || 'Sesión de Tutoría'}</h6>
+                                <small>${formattedDate}</small>
+                            </div>
+                            <span class="badge ${statusBadge}">${statusText}</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex align-items-center mb-3">
+                            <img src="${tutorAvatar}" class="rounded-circle me-3" style="width: 50px; height: 50px; object-fit: cover;" alt="Tutor" onerror="this.src='/Imagenes/default-avatar.png'">
+                            <div>
+                                <h6 class="mb-0">${tutorName}</h6>
+                                <small class="text-muted">${typeText}</small>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <small class="session-time">
+                                <span class="material-icons" style="font-size: 1rem;">schedule</span> ${formattedTime}
+                            </small>
+                        </div>
+
+                        <div class="mb-3">
+                            ${locationInfo}
+                        </div>
+
+                        ${session.notes ? `<div class="mb-3"><small class="text-muted">Notas: ${session.notes}</small></div>` : ''}
+
+                        <div class="d-flex gap-2">
+                            ${actionButtons}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    /**
+     * Cargar sesiones
+     */
+    async function loadSessions() {
+        try {
+            showLoading('Cargando sesiones...');
+            const sessions = await sessionService.getStudentSessions();
+            
+            // Almacenar sesiones globalmente para acceder en otras funciones
+            allSessions = sessions;
+            
+            const grouped = sessionService.groupSessionsByStatus(sessions);
+            
+            // Actualizar contadores
+            document.getElementById('count-pending').textContent = grouped.pending.length;
+            document.getElementById('count-accepted').textContent = grouped.accepted.length;
+            document.getElementById('count-completed').textContent = grouped.completed.length;
+
+            // Renderizar sesiones pendientes
+            const pendingHtml = grouped.pending.length > 0 
+                ? grouped.pending.map(s => createSessionCard(s)).join('')
+                : '<div class="col-12 text-center text-muted py-5"><p>No hay sesiones pendientes</p></div>';
+            document.getElementById('pendingSessions').innerHTML = pendingHtml;
+
+            // Renderizar sesiones aceptadas
+            const acceptedHtml = grouped.accepted.length > 0 
+                ? grouped.accepted.map(s => createSessionCard(s)).join('')
+                : '<div class="col-12 text-center text-muted py-5"><p>No hay sesiones aceptadas</p></div>';
+            document.getElementById('acceptedSessions').innerHTML = acceptedHtml;
+
+            // Renderizar sesiones completadas
+            const completedHtml = grouped.completed.length > 0 
+                ? grouped.completed.map(s => createSessionCard(s)).join('')
+                : '<div class="col-12 text-center text-muted py-5"><p>No hay sesiones completadas</p></div>';
+            document.getElementById('completedSessions').innerHTML = completedHtml;
+
+            // Cargar calendario si hay sesiones aceptadas
+            if (grouped.accepted.length > 0) {
+                loadCalendar(grouped.accepted);
+            }
+
+            hideLoading();
+        } catch (error) {
+            console.error('Error loading sessions:', error);
+            showMessage('Error al cargar sesiones: ' + error.message, 'error');
+            hideLoading();
+        }
+    }
+
+    /**
+     * Cargar calendario con sesiones
+     */
+    function loadCalendar(sessions) {
+        const calendarEl = document.getElementById('calendar');
+        if (!calendarEl) return;
+
+        const events = sessions
+            .filter(session => session.sessionDate && session.startTime && session.endTime)
+            .map(session => {
+                try {
+                    // Validar que sessionDate sea una fecha válida
+                    const dateStr = session.sessionDate;
+                    const startStr = session.startTime;
+                    const endStr = session.endTime;
+                    
+                    // Crear dates con validación
+                    const startDateTime = new Date(`${dateStr}T${startStr}`);
+                    const endDateTime = new Date(`${dateStr}T${endStr}`);
+                    
+                    // Validar que las fechas sean válidas
+                    if (isNaN(startDateTime.getTime()) || isNaN(endDateTime.getTime())) {
+                        console.warn('Fecha inválida para sesión:', session);
+                        return null;
+                    }
+                    
+                    return {
+                        title: session.subject || 'Sesión',
+                        start: startDateTime.toISOString(),
+                        end: endDateTime.toISOString(),
+                        extendedProps: {
+                            tutorName: session.tutorName,
+                            sessionType: session.sessionType
+                        }
+                    };
+                } catch (err) {
+                    console.warn('Error procesando sesión:', session, err);
+                    return null;
+                }
+            })
+            .filter(event => event !== null);
+
+        const calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth',
+            locale: 'es',
+            events: events,
+            eventClick: function(info) {
+                alert(`${info.event.title} - ${info.event.extendedProps.tutorName}`);
+            }
+        });
+        calendar.render();
+    }
+
+    /**
+     * Aceptar sesión
+     */
+    async function acceptSession(sessionId) {
+        try {
+            showLoading('Aceptando sesión...');
+            await sessionService.acceptSession(sessionId);
+            showMessage('Sesión aceptada correctamente', 'success');
+            await loadSessions();
+        } catch (error) {
+            console.error('Error accepting session:', error);
+            showMessage('Error al aceptar sesión', 'error');
+        }
+        hideLoading();
+    }
+
+    /**
+     * Completar sesión
+     */
+    async function completeSession(sessionId) {
+        try {
+            showLoading('Completando sesión...');
+            await sessionService.completeSession(sessionId);
+            showMessage('Sesión completada correctamente', 'success');
+            await loadSessions();
+        } catch (error) {
+            console.error('Error completing session:', error);
+            showMessage('Error al completar sesión', 'error');
+        }
+        hideLoading();
+    }
+
+    /**
+     * Cancelar sesión
+     */
+    async function cancelSession(sessionId) {
+        const reason = prompt('¿Razón de la cancelación?');
+        if (reason === null) return;
+
+        try {
+            showLoading('Cancelando sesión...');
+            await sessionService.cancelSession(sessionId, reason);
+            showMessage('Sesión cancelada correctamente', 'success');
+            await loadSessions();
+        } catch (error) {
+            console.error('Error canceling session:', error);
+            showMessage('Error al cancelar sesión', 'error');
+        }
+        hideLoading();
+    }
+
+    /**
+     * Calificar sesión
+     */
+    function rateSession(sessionId) {
+        // Buscar la sesión en el array global
+        const session = allSessions.find(s => s.id === sessionId);
+        
+        if (!session) {
+            showMessage('Error: No se encontró la sesión', 'error');
+            return;
+        }
+
+        // Obtener el ID del tutor
+        let tutorId = session.tutorId || session.tutor?.id;
+        
+        if (!tutorId) {
+            showMessage('Error: No se pudo obtener la información del tutor', 'error');
+            return;
+        }
+
+        // Redirigir a la página de calificar con los parámetros
+        window.location.href = `/HTML/Calificar_Sesion.html?sessionId=${sessionId}&toUserId=${tutorId}`;
+    }
+
+    // Inicializar cuando DOM esté listo
+    document.addEventListener('DOMContentLoaded', async () => {
+        loadSessions();
+        await loadTutors();
+        
+        // Evento para el botón de enviar
+        document.getElementById('submitSessionBtn').addEventListener('click', async () => {
+            await createNewSession();
+        });
+    });
+
+    /**
+     * Cargar lista de tutores
+     */
+    async function loadTutors() {
+        try {
+            const response = await apiService.get('/tutors/available');
+            const tutors = response.data || [];
+            
+            const tutorSelect = document.getElementById('tutorSelect');
+            tutorSelect.innerHTML = '<option value="">-- Seleccionar tutor --</option>';
+            
+            tutors.forEach(tutor => {
+                const option = document.createElement('option');
+                option.value = tutor.id;
+                option.textContent = `${tutor.user?.firstName} ${tutor.user?.lastName} (${tutor.specialties?.join(', ') || 'General'})`;
+                tutorSelect.appendChild(option);
+            });
+        } catch (error) {
+            console.error('Error loading tutors:', error);
+            showMessage('Error al cargar tutores', 'error');
+        }
+    }
+
+    /**
+     * Crear nueva sesión
+     */
+    async function createNewSession() {
+        try {
+            // Obtener usuario actual
+            const currentUser = authService.getCurrentUser();
+            if (!currentUser || !currentUser.id) {
+                showMessage('Error: Usuario no autenticado', 'error');
+                return;
+            }
+
+            // Obtener información completa del estudiante (incluyendo studentId)
+            let studentId = null;
+            try {
+                const studentResponse = await apiService.get('/students/me');
+                if (studentResponse.data && studentResponse.data.id) {
+                    studentId = studentResponse.data.id;
+                }
+            } catch (error) {
+                console.warn('No se pudo obtener student ID:', error);
+                showMessage('Error: No se encontró el perfil de estudiante', 'error');
+                return;
+            }
+
+            const tutorId = document.getElementById('tutorSelect').value;
+            const subject = document.getElementById('subject').value;
+            const sessionDate = document.getElementById('sessionDate').value;
+            const sessionTime = document.getElementById('sessionTime').value;
+            const duration = parseInt(document.getElementById('duration').value);
+            let modality = document.getElementById('modality').value;
+            const notes = document.getElementById('notes').value;
+
+            // Convertir modalidad a valores esperados por el backend
+            if (modality === 'presencial') {
+                modality = 'in-person';
+            }
+
+            // Validaciones
+            if (!tutorId) {
+                showMessage('Por favor selecciona un tutor', 'error');
+                return;
+            }
+            if (!subject) {
+                showMessage('Por favor ingresa la materia/tema', 'error');
+                return;
+            }
+            if (!sessionDate || !sessionTime) {
+                showMessage('Por favor selecciona fecha y hora', 'error');
+                return;
+            }
+
+            // Combinar fecha y hora
+            const scheduledStartTime = new Date(`${sessionDate}T${sessionTime}`);
+            const now = new Date();
+            
+            if (scheduledStartTime <= now) {
+                showMessage('La fecha y hora deben ser en el futuro', 'error');
+                return;
+            }
+
+            const sessionData = {
+                tutorId,
+                studentId,
+                subject,
+                scheduledStartTime: scheduledStartTime.toISOString(),
+                duration,
+                modality,
+                notes
+            };
+
+            showLoading('Enviando solicitud...');
+            await sessionService.createSession(sessionData);
+            
+            showMessage('Solicitud enviada correctamente', 'success');
+            
+            // Cerrar modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('newSessionModal'));
+            modal.hide();
+            
+            // Limpiar formulario
+            document.getElementById('newSessionForm').reset();
+            
+            // Recargar sesiones
+            await loadSessions();
+        } catch (error) {
+            console.error('Error creating session:', error);
+            showMessage(error.message || 'Error al crear solicitud de sesión', 'error');
+        } finally {
+            hideLoading();
+        }
+    }
+</script>
+</body>
+</html>

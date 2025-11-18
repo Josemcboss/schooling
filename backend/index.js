@@ -1,0 +1,221 @@
+require('dotenv').config();
+const express = require('express');
+const http = require('http');
+const morgan = require('morgan');
+const compression = require('compression');
+
+// Configuración
+const config = require('./src/config/environment');
+const { corsMiddleware, handlePreflight } = require('./src/middleware/cors');
+const { errorHandler, notFoundHandler } = require('./src/middleware/errorHandler');
+const { apiLimiter } = require('./src/middleware/rateLimiter');
+const { 
+  helmet, 
+  customSecurityHeaders, 
+  corsSecurityHeaders,
+  preventTimingAttacks,
+  sanitizeInput 
+} = require('./src/middleware/security');
+const logger = require('./src/utils/logger');
+
+// Base de datos
+const db = require('./src/models');
+
+// Socket.io
+const { initSocket } = require('./src/socket');
+
+// Rutas
+const routes = require('./src/routes');
+
+// Inicializar Express
+const app = express();
+const server = http.createServer(app);
+
+// Inicializar Socket.io
+const io = initSocket(server);
+
+// ===== MIDDLEWARES DE SEGURIDAD (orden crítico) =====
+
+// 1. Helmet - Headers de seguridad HTTP
+app.use(helmet);
+
+// 2. Headers personalizados de seguridad
+app.use(customSecurityHeaders);
+
+// 3. CORS - Control de orígenes
+app.use(corsMiddleware);
+app.use(handlePreflight);
+app.use(corsSecurityHeaders);
+
+// 4. Body parser con límites de tamaño
+// Special handling for Stripe webhooks (needs raw body)
+app.use('/api/payments/webhook', express.raw({ type: 'application/json' }));
+
+app.use(express.json({ 
+  limit: '10mb',
+  verify: (req, res, buf) => {
+    req.rawBody = buf.toString('utf8');
+  }
+}));
+app.use(express.urlencoded({ 
+  extended: true, 
+  limit: '10mb' 
+}));
+
+// 5. Sanitización de inputs
+app.use(sanitizeInput);
+
+// 6. Compresión de respuestas
+app.use(compression());
+
+// 7. Logging HTTP
+const morganFormat = config.isDevelopment ? 'dev' : 'combined';
+const morganStream = {
+  write: (message) => {
+    logger.info(message.trim());
+  }
+};
+app.use(morgan(morganFormat, { 
+  stream: config.isProduction ? morganStream : process.stdout 
+}));
+
+// 8. Rate limiting global
+app.use('/api/', apiLimiter);
+
+// 9. Prevención de timing attacks en auth
+app.use(preventTimingAttacks);
+
+// ===== FIN MIDDLEWARES DE SEGURIDAD =====
+
+// Hacer io accesible en req
+app.use((req, res, next) => {
+  req.io = io;
+  next();
+});
+
+// Rutas principales
+app.use('/api', routes);
+
+// Ruta raíz
+app.get('/', (req, res) => {
+  res.json({
+    success: true,
+    message: 'Bienvenido a la API de Schooling',
+    version: '1.0.0',
+    status: 'running',
+    environment: config.env,
+    documentation: '/api'
+  });
+});
+
+// Archivos estáticos (si los hay)
+app.use('/uploads', express.static('uploads'));
+
+// Manejo de rutas no encontradas
+app.use(notFoundHandler);
+
+// Manejo de errores
+app.use(errorHandler);
+
+// Función para iniciar el servidor
+const startServer = async () => {
+  try {
+    // Verificar conexión a la base de datos
+    logger.info('Verificando conexión a la base de datos...');
+    const dbConnected = await db.testConnection();
+    
+    if (!dbConnected) {
+      logger.error('No se pudo conectar a la base de datos');
+      process.exit(1);
+    }
+
+    // Sincronizar modelos (solo en desarrollo)
+    if (config.isDevelopment) {
+      logger.info('Sincronizando modelos de la base de datos...');
+      await db.sync({ alter: true });
+    }
+
+    // Iniciar servidor
+    const PORT = config.port;
+    server.listen(PORT, () => {
+      logger.info(`
+╔═══════════════════════════════════════════════════════╗
+║                                                       ║
+║   🎓 Schooling API Server                             ║
+║                                                       ║
+║   Environment: ${config.env.padEnd(39)}║
+║   Port: ${PORT.toString().padEnd(45)}║
+║   API: http://localhost:${PORT}/api${' '.repeat(21)}║
+║   Socket.io: Enabled${' '.repeat(31)}║
+║                                                       ║
+║   Status: ✅ Running                                  ║
+║                                                       ║
+╚═══════════════════════════════════════════════════════╝
+      `);
+    });
+
+    // Manejo de errores del servidor
+    server.on('error', (error) => {
+      if (error.code === 'EADDRINUSE') {
+        logger.error(`Puerto ${PORT} ya está en uso`);
+      } else {
+        logger.error('Error del servidor:', error);
+      }
+      process.exit(1);
+    });
+
+  } catch (error) {
+    logger.error('Error al iniciar el servidor:', error);
+    process.exit(1);
+  }
+};
+
+// Manejo de cierre graceful
+process.on('SIGTERM', async () => {
+  logger.info('SIGTERM recibido. Cerrando servidor...');
+  
+  server.close(async () => {
+    logger.info('Servidor HTTP cerrado');
+    
+    try {
+      await db.sequelize.close();
+      logger.info('Conexión a la base de datos cerrada');
+      process.exit(0);
+    } catch (error) {
+      logger.error('Error al cerrar conexión a la base de datos:', error);
+      process.exit(1);
+    }
+  });
+});
+
+process.on('SIGINT', async () => {
+  logger.info('SIGINT recibido. Cerrando servidor...');
+  
+  server.close(async () => {
+    logger.info('Servidor HTTP cerrado');
+    
+    try {
+      await db.sequelize.close();
+      logger.info('Conexión a la base de datos cerrada');
+      process.exit(0);
+    } catch (error) {
+      logger.error('Error al cerrar conexión a la base de datos:', error);
+      process.exit(1);
+    }
+  });
+});
+
+// Manejo de errores no capturados
+process.on('unhandledRejection', (reason, promise) => {
+  logger.error('Unhandled Rejection at:', promise, 'reason:', reason);
+});
+
+process.on('uncaughtException', (error) => {
+  logger.error('Uncaught Exception:', error);
+  process.exit(1);
+});
+
+// Iniciar el servidor
+startServer();
+
+module.exports = { app, server, io };

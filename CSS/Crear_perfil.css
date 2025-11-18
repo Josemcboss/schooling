@@ -1,0 +1,108 @@
+.iphone-pro-max {
+    position: relative;
+    width: 430px;
+    margin: 0 auto;
+    background-color: #ffffff;
+    overflow: hidden;
+    padding: 20px; /* Agregado para dar espacio interno */
+    box-sizing: border-box;
+}
+
+.iphone-pro-max .crea-tu-perfil {
+    margin-top: 20px; /* Espacio superior */
+    font-family: "Inter-Regular", Helvetica;
+    font-weight: 400;
+    color: #000000;
+    font-size: 32px;
+    text-align: center;
+    margin-bottom: 20px; /* Separación con el siguiente título */
+}
+
+.iphone-pro-max .div {
+    font-family: "Inter-SemiBold", Helvetica;
+    font-weight: 600;
+    color: #000000;
+    font-size: 24px;
+    text-align: center;
+    margin-bottom: 20px; /* Separación con los campos */
+}
+
+/* Input Fields */
+.iphone-pro-max input[type="url"],
+.iphone-pro-max input[type="tel"],
+.iphone-pro-max input[type="file"],
+.iphone-pro-max textarea {
+    display: block;
+    width: 90%; /* Ajuste al ancho de la pantalla */
+    height: 40px;
+    margin: 10px auto;
+    padding: 10px;
+    font-family: "Inter-Regular", Helvetica;
+    font-size: 14px;
+    border: 1px solid #ccc;
+    border-radius: 15px;
+    box-sizing: border-box;
+}
+
+/* Placeholder styling */
+.iphone-pro-max input::placeholder,
+.iphone-pro-max textarea::placeholder {
+    color: #999999;
+    font-size: 14px;
+    font-style: italic;
+}
+
+/* File Upload Labels */
+.iphone-pro-max label {
+    display: block;
+    width: 90%;
+    margin: 10px auto;
+    font-family: "Inter-SemiBold", Helvetica;
+    font-size: 14px;
+    color: #000000;
+}
+
+/* Section Headers */
+.iphone-pro-max .text-wrapper-2,
+.iphone-pro-max .text-wrapper-3,
+.iphone-pro-max .text-wrapper-6 {
+    font-family: "Inter-SemiBold", Helvetica;
+    font-size: 18px;
+    text-align: left;
+    margin: 20px 0 10px 5%;
+    color: #000000;
+}
+
+/* Textarea Styling */
+.iphone-pro-max textarea {
+    height: 100px;
+    resize: none;
+}
+
+/* Certifications Upload Section */
+.iphone-pro-max .overlap-2 {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 90%;
+    height: 80px;
+    margin: 20px auto;
+    background-color: #f5f5f5;
+    border: 1px dashed #ccc;
+    border-radius: 10px;
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+.iphone-pro-max .overlap-2 label {
+    margin-top: 5px;
+    font-family: "Inter-Regular", Helvetica;
+    color: #666666;
+    font-size: 14px;
+}
+
+
+
+
+

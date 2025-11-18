@@ -1,0 +1,55 @@
+/* Estilo general */
+body {
+    font-family: Arial, sans-serif;
+}
+
+/* Estilo para las imágenes de categorías */
+.category-img {
+    width: 60px;
+    height: 60px;
+    object-fit: cover;
+}
+
+/* Estilo para los botones de las categorías */
+.category-btn {
+    border: none;
+    background-color: transparent;
+    cursor: pointer;
+    text-align: center;
+    color: inherit;
+}
+
+.category-btn:hover {
+    color: #007bff;
+}
+
+/* Estilo para las tarjetas de los tutores */
+#profesor-list .card {
+    border: none;
+    border-radius: 10px;
+    background-color: #ffffff;
+    transition: box-shadow 0.3s;
+}
+
+#profesor-list .card:hover {
+    box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+ /* Navbar fijo inferior */
+ .navbar {
+    border-top: 1px solid #ddd;
+}
+
+.navbar .nav-link {
+    color: #6c757d;
+}
+
+.navbar .nav-link.active,
+.navbar .nav-link:hover {
+    color: #007bff;
+}
+
+/* Estilo de la barra de búsqueda */
+.search-bar {
+    margin-bottom: 20px;
+}

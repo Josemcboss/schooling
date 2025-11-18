@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reportar Usuario - Schooling</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="../CSS/Main.css">
+  <style>
+    :root {
+      --primary-color: #6366f1;
+      --primary-dark: #4f46e5;
+      --text-color: #1f2937;
+      --border-color: #e5e7eb;
+      --light-bg: #f9fafb;
+      --danger-color: #dc2626;
+    }
+
+    body {
+      background-color: var(--light-bg);
+      color: var(--text-color);
+    }
+
+    .report-container {
+      background: white;
+      border-radius: 12px;
+      padding: 2rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      max-width: 600px;
+      margin: 2rem auto;
+    }
+
+    .warning-banner {
+      background: #fef2f2;
+      border: 2px solid var(--danger-color);
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      color: var(--danger-color);
+    }
+
+    .warning-banner h5 {
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+    }
+
+    .warning-banner p {
+      margin: 0;
+      font-size: 0.95rem;
+    }
+
+    .user-info {
+      background: var(--light-bg);
+      padding: 1.5rem;
+      border-radius: 8px;
+      margin-bottom: 2rem;
+      border-left: 4px solid var(--danger-color);
+    }
+
+    .user-info h5 {
+      margin-bottom: 1rem;
+      color: var(--danger-color);
+      font-weight: 600;
+    }
+
+    .user-info .info-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .user-info .info-row:last-child {
+      border-bottom: none;
+    }
+
+    .user-info .label {
+      font-weight: 500;
+      color: #6b7280;
+    }
+
+    .user-info .value {
+      color: var(--text-color);
+      font-weight: 600;
+    }
+
+    .form-group {
+      margin-bottom: 1.5rem;
+    }
+
+    .form-group label {
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      color: var(--text-color);
+    }
+
+    .form-group .form-text {
+      color: #6b7280;
+      font-size: 0.875rem;
+    }
+
+    select.form-select,
+    textarea.form-control {
+      border-color: var(--border-color);
+      border-radius: 8px;
+      padding: 0.75rem;
+    }
+
+    select.form-select:focus,
+    textarea.form-control:focus {
+      border-color: var(--danger-color);
+      box-shadow: 0 0 0 0.2rem rgba(220, 38, 38, 0.25);
+    }
+
+    textarea.form-control {
+      resize: vertical;
+      min-height: 150px;
+      padding: 1rem;
+    }
+
+    .char-count {
+      font-size: 0.875rem;
+      color: #9ca3af;
+      margin-top: 0.25rem;
+      text-align: right;
+    }
+
+    .char-count.warning {
+      color: var(--danger-color);
+    }
+
+    .reason-description {
+      background: var(--light-bg);
+      padding: 1rem;
+      border-radius: 6px;
+      margin-top: 0.5rem;
+      font-size: 0.875rem;
+      color: #6b7280;
+      display: none;
+    }
+
+    .reason-description.active {
+      display: block;
+    }
+
+    .btn-submit {
+      background-color: var(--danger-color);
+      border-color: var(--danger-color);
+      color: white;
+      font-weight: 600;
+      padding: 0.75rem 2rem;
+      border-radius: 8px;
+      transition: all 0.3s ease;
+      width: 100%;
+    }
+
+    .btn-submit:hover {
+      background-color: #b91c1c;
+      border-color: #b91c1c;
+      color: white;
+    }
+
+    .btn-submit:disabled {
+      background-color: #d1d5db;
+      border-color: #d1d5db;
+      cursor: not-allowed;
+    }
+
+    .btn-cancel {
+      background-color: white;
+      border: 1px solid var(--border-color);
+      color: var(--text-color);
+      font-weight: 600;
+      padding: 0.75rem 2rem;
+      border-radius: 8px;
+      transition: all 0.3s ease;
+      margin-top: 1rem;
+      width: 100%;
+    }
+
+    .btn-cancel:hover {
+      background-color: var(--light-bg);
+      border-color: var(--primary-color);
+      color: var(--primary-color);
+    }
+
+    .alert {
+      border-radius: 8px;
+      border: 1px solid;
+      margin-bottom: 1.5rem;
+    }
+
+    .alert-success {
+      background-color: #f0fdf4;
+      border-color: #86efac;
+      color: #166534;
+    }
+
+    .alert-danger {
+      background-color: #fef2f2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+
+    .alert-info {
+      background-color: #f0f9ff;
+      border-color: #7dd3fc;
+      color: #0c2340;
+    }
+
+    .alert-warning {
+      background-color: #fffbeb;
+      border-color: #fcd34d;
+      color: #78350f;
+    }
+
+    .loading-spinner {
+      display: none;
+      text-align: center;
+    }
+
+    .loading-spinner.active {
+      display: block;
+    }
+
+    .spinner-border {
+      color: var(--danger-color);
+      width: 2rem;
+      height: 2rem;
+    }
+
+    .error-message {
+      color: var(--danger-color);
+      font-size: 0.875rem;
+      margin-top: 0.5rem;
+    }
+
+    .back-link {
+      color: var(--primary-color);
+      text-decoration: none;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .back-link:hover {
+      color: var(--primary-dark);
+      text-decoration: underline;
+    }
+
+    @media (max-width: 576px) {
+      .report-container {
+        padding: 1.5rem;
+        margin: 1rem;
+      }
+
+      .warning-banner {
+        padding: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+    <div class="container">
+      <a class="navbar-brand" href="../HTML/Main.html">
+        <strong>🎓 Schooling</strong>
+      </a>
+    </div>
+  </nav>
+
+  <!-- Main Container -->
+  <div class="container mt-4">
+    <a href="javascript:history.back()" class="back-link">
+      ← Volver Atrás
+    </a>
+
+    <div class="report-container">
+      <h1 class="h3 mb-4">Reportar Usuario</h1>
+
+      <!-- Warning Banner -->
+      <div class="warning-banner">
+        <h5>⚠️ Reporte Importante</h5>
+        <p>Los reportes falsos o abusivos pueden resultar en acciones contra tu cuenta. Solo reporta conducta que viole nuestras políticas de comunidad.</p>
+      </div>
+
+      <!-- Alertas -->
+      <div id="alertContainer"></div>
+
+      <!-- User Info -->
+      <div class="user-info" id="userInfo" style="display: none;">
+        <h5>Usuario a Reportar</h5>
+        <div class="info-row">
+          <span class="label">Nombre:</span>
+          <span class="value" id="userName"></span>
+        </div>
+        <div class="info-row">
+          <span class="label">Email:</span>
+          <span class="value" id="userEmail"></span>
+        </div>
+        <div class="info-row">
+          <span class="label">Rol:</span>
+          <span class="value" id="userRole"></span>
+        </div>
+      </div>
+
+      <!-- Report Form -->
+      <form id="reportForm">
+        <!-- Reported User ID (hidden) -->
+        <input type="hidden" id="reportedUserId" name="reportedUserId">
+        <input type="hidden" id="sessionId" name="sessionId">
+
+        <!-- Reason -->
+        <div class="form-group">
+          <label for="reason">Razón del Reporte *</label>
+          <select id="reason" name="reason" class="form-select" required>
+            <option value="">-- Selecciona una razón --</option>
+            <option value="inappropriate_behavior">Comportamiento Inapropiado</option>
+            <option value="offensive_language">Lenguaje Ofensivo</option>
+            <option value="no_show">No Presentarse a la Sesión</option>
+            <option value="unqualified_tutor">Tutor no Calificado</option>
+            <option value="payment_issue">Problema de Pago</option>
+            <option value="scam_attempt">Intento de Estafa</option>
+            <option value="harassment">Acoso o Intimidación</option>
+            <option value="other">Otro</option>
+          </select>
+          <div id="reasonDescription" class="reason-description"></div>
+        </div>
+
+        <!-- Description -->
+        <div class="form-group">
+          <label for="description">Descripción Detallada *</label>
+          <p class="form-text">
+            Describe lo que sucedió. Sé específico e incluye fechas/horas si es posible.
+            Mínimo 20 caracteres, máximo 1000.
+          </p>
+          <textarea 
+            id="description" 
+            name="description" 
+            class="form-control" 
+            placeholder="Explica en detalle por qué estás reportando a este usuario..."
+            required
+            minlength="20"
+            maxlength="1000"
+          ></textarea>
+          <div class="char-count">
+            <span id="charCount">0</span>/1000
+          </div>
+          <div id="descriptionError" class="error-message"></div>
+        </div>
+
+        <!-- Buttons -->
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-submit" id="submitBtn">
+            Enviar Reporte
+          </button>
+        </div>
+        <button type="button" class="btn btn-cancel" onclick="history.back()">
+          Cancelar
+        </button>
+      </form>
+
+      <!-- Loading Spinner -->
+      <div class="loading-spinner" id="loadingSpinner">
+        <div class="spinner-border" role="status">
+          <span class="visually-hidden">Procesando...</span>
+        </div>
+        <p class="mt-2">Procesando reporte...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../js/ReportService.js"></script>
+  <script>
+    // Get parameters from URL
+    const reportedUserId = new URLSearchParams(window.location.search).get('reportedUserId');
+    const sessionId = new URLSearchParams(window.location.search).get('sessionId');
+
+    // Variables
+    const reportService = new ReportService();
+    const form = document.getElementById('reportForm');
+    const reasonSelect = document.getElementById('reason');
+    const descriptionInput = document.getElementById('description');
+    const charCount = document.getElementById('charCount');
+    const submitBtn = document.getElementById('submitBtn');
+    const alertContainer = document.getElementById('alertContainer');
+    const loadingSpinner = document.getElementById('loadingSpinner');
+    const userInfo = document.getElementById('userInfo');
+    const reasonDescription = document.getElementById('reasonDescription');
+
+    // Reason descriptions
+    const reasonDescriptions = {
+      'inappropriate_behavior': 'Este usuario ha tenido un comportamiento inapropiado o poco profesional.',
+      'offensive_language': 'Este usuario ha usado lenguaje ofensivo o insultos.',
+      'no_show': 'Este usuario no se presentó a la sesión programada sin aviso previo.',
+      'unqualified_tutor': 'Este tutor no parece estar calificado para enseñar la materia ofrecida.',
+      'payment_issue': 'Hay un problema relacionado con pagos o transacciones fraudulentas.',
+      'scam_attempt': 'Este usuario está intentando estafar o defraudar a otros usuarios.',
+      'harassment': 'Este usuario está acosando, intimidando u hostigando a otros.',
+      'other': 'Otro problema no listado arriba.'
+    };
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      validateParams();
+      loadUserInfo();
+      setupEventListeners();
+    });
+
+    // Validate required parameters
+    function validateParams() {
+      if (!reportedUserId) {
+        showAlert('Error: Usuario a reportar no especificado.', 'danger');
+        submitBtn.disabled = true;
+      }
+    }
+
+    // Load user information
+    async function loadUserInfo() {
+      try {
+        const response = await fetch(`http://localhost:5000/api/users/${reportedUserId}`, {
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+          }
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          const user = data.data;
+
+          document.getElementById('reportedUserId').value = reportedUserId;
+          if (sessionId) {
+            document.getElementById('sessionId').value = sessionId;
+          }
+
+          document.getElementById('userName').textContent = 
+            `${user.firstName} ${user.lastName}`;
+          document.getElementById('userEmail').textContent = user.email;
+          document.getElementById('userRole').textContent = 
+            user.role === 'tutor' ? 'Tutor' : 'Estudiante';
+
+          userInfo.style.display = 'block';
+        }
+      } catch (error) {
+        console.error('Error loading user info:', error);
+      }
+    }
+
+    // Setup event listeners
+    function setupEventListeners() {
+      // Reason selection with description
+      reasonSelect.addEventListener('change', () => {
+        const selectedReason = reasonSelect.value;
+        if (selectedReason && reasonDescriptions[selectedReason]) {
+          reasonDescription.textContent = reasonDescriptions[selectedReason];
+          reasonDescription.classList.add('active');
+        } else {
+          reasonDescription.classList.remove('active');
+        }
+      });
+
+      // Character counter
+      descriptionInput.addEventListener('input', () => {
+        charCount.textContent = descriptionInput.value.length;
+        updateCharCountWarning();
+      });
+
+      // Form submission
+      form.addEventListener('submit', handleFormSubmit);
+    }
+
+    // Update character count warning
+    function updateCharCountWarning() {
+      const count = descriptionInput.value.length;
+      const countElement = charCount.parentElement;
+      if (count < 20) {
+        countElement.classList.add('warning');
+      } else {
+        countElement.classList.remove('warning');
+      }
+    }
+
+    // Handle form submission
+    async function handleFormSubmit(e) {
+      e.preventDefault();
+
+      // Validate
+      if (!reasonSelect.value) {
+        showAlert('Por favor selecciona una razón', 'danger');
+        return;
+      }
+
+      const description = descriptionInput.value.trim();
+      if (description.length < 20) {
+        showAlert('La descripción debe tener al menos 20 caracteres', 'danger');
+        return;
+      }
+
+      // Prepare data
+      const reportData = {
+        reportedUserId,
+        reason: reasonSelect.value,
+        description
+      };
+
+      if (sessionId) {
+        reportData.sessionId = sessionId;
+      }
+
+      // Submit
+      await submitReport(reportData);
+    }
+
+    // Submit report
+    async function submitReport(data) {
+      try {
+        submitBtn.disabled = true;
+        loadingSpinner.classList.add('active');
+
+        const result = await reportService.createReport(data);
+
+        loadingSpinner.classList.remove('active');
+        showAlert(
+          'Reporte enviado exitosamente. Nuestro equipo lo revisará pronto.',
+          'success'
+        );
+
+        // Redirect after success
+        setTimeout(() => {
+          window.location.href = '../HTML/Main.html';
+        }, 1500);
+      } catch (error) {
+        submitBtn.disabled = false;
+        loadingSpinner.classList.remove('active');
+        showAlert(error.message || 'Error al enviar reporte', 'danger');
+      }
+    }
+
+    // Show alert
+    function showAlert(message, type = 'info') {
+      const alert = document.createElement('div');
+      alert.className = `alert alert-${type} alert-dismissible fade show`;
+      alert.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      `;
+      alertContainer.appendChild(alert);
+
+      // Auto-dismiss after 5 seconds (except errors)
+      if (type !== 'danger') {
+        setTimeout(() => {
+          alert.remove();
+        }, 5000);
+      }
+    }
+  </script>
+</body>
+</html>

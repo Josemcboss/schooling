@@ -1,0 +1,31 @@
+:root {
+    --system-colors-labels-primary: rgba(0, 0, 0, 1);
+    --system-colors-backgrounds-primary: rgba(255, 255, 255, 1);
+}
+
+/*
+
+To enable a theme in your HTML, simply add one of the following data attributes to an HTML element, like so:
+
+<body data-system-colors-mode="light">
+        <!-- the rest of your content -->
+</body>
+
+You can apply the theme on any DOM node, not just the `body`
+
+*/
+
+[data-system-colors-mode="light"] {
+    --system-colors-labels-primary: rgba(0, 0, 0, 1);
+    --system-colors-backgrounds-primary: rgba(255, 255, 255, 1);
+}
+
+[data-system-colors-mode="dark"] {
+    --system-colors-labels-primary: rgba(255, 255, 255, 1);
+    --system-colors-backgrounds-primary: rgba(0, 0, 0, 1);
+}
+
+[data-system-colors-mode="dark-elevated"] {
+    --system-colors-labels-primary: rgba(255, 255, 255, 1);
+    --system-colors-backgrounds-primary: rgba(28, 28, 30, 1);
+}

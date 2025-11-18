@@ -1,0 +1,103 @@
+
+/* Estilo para los contenedores y tarjetas */
+.card {
+    border-radius: 12px;
+    border: none;
+}
+
+.card-body {
+    padding: 15px;
+}
+
+.list-group-item {
+    border-radius: 12px;
+    border: 1px solid #ddd;
+}
+
+.shadow-sm {
+    box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+/* Navbar fijo inferior */
+.navbar {
+    border-top: 1px solid #ddd;
+}
+
+.navbar .nav-link {
+    color: #6c757d;
+}
+
+.navbar .nav-link.active,
+.navbar .nav-link:hover {
+    color: #007bff;
+}
+
+/* Estilo de la barra de búsqueda */
+.search-bar {
+    margin-bottom: 20px;
+    border-radius: 12px;
+    border: 1px solid #ddd;
+    padding: 10px 15px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background-color: #f8f9fa;
+}
+
+.search-bar input {
+    border: none;
+    background: none;
+    outline: none;
+    flex-grow: 1;
+}
+
+.search-bar .material-icons {
+    color: #757575;
+}
+
+/* Avatar del usuario */
+.user-avatar {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    object-fit: cover;
+    margin-bottom: 20px;
+}
+
+/* Lista de estudiantes */
+.student-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 15px;
+    background: #f8f9fa;
+    border-radius: 12px;
+    box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);
+    margin-bottom: 10px;
+}
+
+.student-item img {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.student-item .details {
+    flex-grow: 1;
+    margin-left: 15px;
+}
+
+.student-item .details h5 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.student-item .details small {
+    color: #757575;
+}
+
+.student-item .material-icons {
+    font-size: 1.5rem;
+    color: #757575;
+}

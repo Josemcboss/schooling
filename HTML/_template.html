@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Schooling - Plataforma de Tutorías</title>
+    
+    <!-- CSS -->
+    <link rel="stylesheet" href="/CSS/globals.css">
+    <link rel="stylesheet" href="/CSS/styleguide.css">
+    
+    <!-- Socket.io Client Library -->
+    <script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
+    
+    <!-- IMPORTANTE: Orden de carga de scripts -->
+    <!-- 1. Configuración (debe cargarse primero) -->
+    <script src="/JS/config.js"></script>
+    
+    <!-- 2. Servicio base de API -->
+    <script src="/JS/apiService.js"></script>
+    
+    <!-- 3. Servicios específicos -->
+    <script src="/JS/authService.js"></script>
+    <script src="/JS/services.js"></script>
+    <script src="/JS/paymentMessageServices.js"></script>
+    
+    <!-- 4. Cliente Socket.io -->
+    <script src="/JS/socketClient.js"></script>
+</head>
+<body>
+    <!-- Contenedor para mensajes de error/éxito -->
+    <div id="message-container" style="display: none;"></div>
+    
+    <!-- Tu contenido aquí -->
+    
+    <!-- Scripts específicos de cada página -->
+    <!-- <script src="/JS/tu-script-aqui.js"></script> -->
+</body>
+</html>

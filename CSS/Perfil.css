@@ -1,0 +1,44 @@
+body {
+    background-color: #f8f9fa;
+}
+
+.profile-header img {
+    border: 3px solid #007bff;
+}
+
+.rating {
+    font-size: 1.2em;
+}
+
+.info-section {
+    margin: 20px 0;
+}
+
+.nav-bar .nav-item {
+    font-size: 1.2em;
+}
+/* Navbar fijo inferior */
+.navbar {
+    border-top: 1px solid #ddd;
+}
+
+.navbar .nav-link {
+    color: #6c757d;
+}
+
+.navbar .nav-link.active,
+.navbar .nav-link:hover {
+    color: #007bff;
+}
+
+/* Estilo de la barra de búsqueda */
+.search-bar {
+    margin-bottom: 20px;
+}
+
+button.btn-outline-primary {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 14px;
+  }

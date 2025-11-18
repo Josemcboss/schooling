@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Socket.io Chat Guide - Schooling</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #667eea;
+            --secondary: #764ba2;
+        }
+        
+        body {
+            background: #f5f7fa;
+            color: #2d3748;
+        }
+        
+        .navbar {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+        }
+        
+        .card {
+            border: none;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            margin-bottom: 1.5rem;
+        }
+        
+        .card-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            font-weight: 600;
+        }
+        
+        .code-block {
+            background: #282c34;
+            color: #abb2bf;
+            padding: 1rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 1rem 0;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+        
+        .code-block pre {
+            margin: 0;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .example-section {
+            margin: 2rem 0;
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin: 2rem 0 1rem 0;
+            border-bottom: 3px solid var(--primary);
+            padding-bottom: 0.5rem;
+        }
+        
+        .subsection {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin: 1.5rem 0 1rem 0;
+            color: #2d3748;
+        }
+        
+        .feature-box {
+            border-left: 4px solid var(--primary);
+            padding: 1rem;
+            margin: 1rem 0;
+            background: #f7f9fc;
+            border-radius: 4px;
+        }
+        
+        .live-demo {
+            padding: 1.5rem;
+            background: white;
+            border-radius: 8px;
+            margin: 1.5rem 0;
+        }
+        
+        .chat-container {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            height: 300px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .messages-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            background: #f9fafb;
+        }
+        
+        .message {
+            margin-bottom: 1rem;
+            padding: 0.75rem;
+            border-radius: 8px;
+            max-width: 80%;
+        }
+        
+        .message.sent {
+            align-self: flex-end;
+            background: var(--primary);
+            color: white;
+            margin-left: auto;
+        }
+        
+        .message.received {
+            align-self: flex-start;
+            background: #e2e8f0;
+            color: #2d3748;
+        }
+        
+        .message-input {
+            border-top: 1px solid #e2e8f0;
+            padding: 1rem;
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            font-size: 0.9rem;
+            color: #718096;
+        }
+        
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #718096;
+            animation: typing 1.4s infinite;
+        }
+        
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        
+        @keyframes typing {
+            0%, 60%, 100% {
+                opacity: 0.3;
+                transform: translateY(0);
+            }
+            30% {
+                opacity: 1;
+                transform: translateY(-10px);
+            }
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-left: 0.5rem;
+        }
+        
+        .status-online {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        .status-offline {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .toc {
+            background: #f7f9fc;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+        }
+        
+        .toc h5 {
+            margin-bottom: 1rem;
+            font-weight: 700;
+        }
+        
+        .toc ul {
+            margin: 0;
+            padding-left: 1.5rem;
+        }
+        
+        .toc li {
+            margin-bottom: 0.5rem;
+        }
+        
+        .toc a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+        
+        .toc a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="#">🎓 Schooling - Socket.io Guide</a>
+    </div>
+</nav>
+
+<div class="container my-5">
+
+<!-- Table of Contents -->
+<div class="toc">
+    <h5>📋 Tabla de Contenidos</h5>
+    <ul>
+        <li><a href="#introduction">Introducción</a></li>
+        <li><a href="#setup">Configuración Inicial</a></li>
+        <li><a href="#connection">Conexión y Autenticación</a></li>
+        <li><a href="#chat-events">Eventos de Chat</a></li>
+        <li><a href="#presence">Presencia de Usuarios</a></li>
+        <li><a href="#typing">Indicador de Escritura</a></li>
+        <li><a href="#errors">Manejo de Errores</a></li>
+        <li><a href="#demo">Demo en Vivo</a></li>
+        <li><a href="#best-practices">Mejores Prácticas</a></li>
+    </ul>
+</div>
+
+<!-- Introduction -->
+<div class="section-title" id="introduction">
+    ✨ Introducción a Socket.io
+</div>
+
+<p>Socket.io permite comunicación bidireccional en tiempo real entre cliente y servidor. Es perfecto para:</p>
+
+<ul>
+    <li><strong>Chat en tiempo real</strong> - Mensajes instantáneos</li>
+    <li><strong>Notificaciones</strong> - Actualizaciones en vivo</li>
+    <li><strong>Presencia</strong> - Ver quién está en línea</li>
+    <li><strong>Indicadores de escritura</strong> - Saber cuándo alguien escribe</li>
+    <li><strong>Reacciones en tiempo real</strong> - Emojis y reacciones instantáneas</li>
+</ul>
+
+<div class="feature-box">
+    <strong>💡 Ventaja sobre HTTP:</strong>
+    <p>Mientras HTTP requiere que el cliente haga una solicitud para obtener datos nuevos (polling), Socket.io permite que el servidor envíe datos al cliente sin esperar (push).</p>
+</div>
+
+<!-- Setup -->
+<div class="section-title" id="setup">
+    🔧 Configuración Inicial
+</div>
+
+<p>Primero, debes incluir la librería Socket.io en tu HTML:</p>
+
+<div class="code-block">
+    <pre>&lt;!-- Socket.io Library --&gt;
+&lt;script src="https://cdn.socket.io/4.5.4/socket.io.min.js"&gt;&lt;/script&gt;
+
+&lt;!-- O si usas npm --&gt;
+&lt;!-- npm install socket.io-client --&gt;
+&lt;script type="module"&gt;
+    import io from 'socket.io-client';
+&lt;/script&gt;</pre>
+</div>
+
+<!-- Connection -->
+<div class="section-title" id="connection">
+    🔌 Conexión y Autenticación
+</div>
+
+<p>Socket.io en Schooling requiere autenticación con JWT:</p>
+
+<div class="code-block">
+    <pre>// Obtener token del localStorage
+const token = localStorage.getItem('accessToken');
+
+// Crear conexión con autenticación
+const socket = io('http://localhost:5000', {
+    auth: {
+        token: token
+    },
+    reconnection: true,
+    reconnectionDelay: 1000,
+    reconnectionDelayMax: 5000,
+    reconnectionAttempts: 5
+});
+
+// Eventos de conexión
+socket.on('connect', () => {
+    console.log('✅ Conectado al servidor');
+});
+
+socket.on('connect_error', (error) => {
+    console.error('❌ Error de conexión:', error);
+    if (error.data?.content?.message === 'Invalid token') {
+        // Token expirado, redirigir a login
+        window.location.href = '/HTML/auth-example.html';
+    }
+});
+
+socket.on('disconnect', (reason) => {
+    console.log('⚠️ Desconectado:', reason);
+});</pre>
+</div>
+
+<div class="feature-box">
+    <strong>🔐 Seguridad:</strong>
+    <p>El token JWT se valida en el servidor. Si es inválido o ha expirado, la conexión se rechaza. Socket.io intentará reconectarse automáticamente.</p>
+</div>
+
+<!-- Chat Events -->
+<div class="section-title" id="chat-events">
+    💬 Eventos de Chat
+</div>
+
+<div class="subsection">Enviar Mensaje</div>
+
+<p>Emite el evento <code>send-message</code> para enviar un mensaje en tiempo real:</p>
+
+<div class="code-block">
+    <pre>socket.emit('send-message', {
+    conversationId: 1,
+    content: 'Hola, ¿cómo estás?',
+    senderId: 1
+});</pre>
+</div>
+
+<div class="subsection">Recibir Mensaje</div>
+
+<p>Escucha el evento <code>receive-message</code> para obtener mensajes de otros usuarios:</p>
+
+<div class="code-block">
+    <pre>socket.on('receive-message', (data) => {
+    console.log('📬 Nuevo mensaje:', data);
+    
+    // data contiene:
+    // {
+    //   id: 1,
+    //   conversationId: 1,
+    //   senderId: 2,
+    //   content: "Hola, bien gracias",
+    //   createdAt: "2024-01-15T14:35:00Z",
+    //   sender: { id: 2, firstName: "María", ... }
+    // }
+    
+    // Agregar el mensaje a la UI
+    addMessageToChat(data);
+});</pre>
+</div>
+
+<div class="subsection">Crear Conversación</div>
+
+<p>Emite <code>start-conversation</code> para iniciar un chat:</p>
+
+<div class="code-block">
+    <pre>socket.emit('start-conversation', {
+    participantId: 3,
+    message: 'Hola, tengo una duda sobre la tarea'
+}, (response) => {
+    if (response.success) {
+        console.log('✅ Conversación iniciada:', response.conversationId);
+    } else {
+        console.error('❌ Error:', response.message);
+    }
+});</pre>
+</div>
+
+<!-- Presence -->
+<div class="section-title" id="presence">
+    🟢 Presencia de Usuarios
+</div>
+
+<p>Recibe notificaciones cuando usuarios entran y salen:</p>
+
+<div class="code-block">
+    <pre>// Usuario entra en línea
+socket.on('user-online', (data) => {
+    console.log(`🟢 ${data.firstName} está en línea`);
+    updateUserStatus(data.userId, 'online');
+});
+
+// Usuario se desconecta
+socket.on('user-offline', (data) => {
+    console.log(`⚫ ${data.firstName} está fuera de línea`);
+    updateUserStatus(data.userId, 'offline');
+});
+
+// Obtener lista de usuarios en línea
+socket.on('online-users', (users) => {
+    console.log('👥 Usuarios en línea:', users);
+    updateOnlineUsersList(users);
+});</pre>
+</div>
+
+<!-- Typing -->
+<div class="section-title" id="typing">
+    ⌨️ Indicador de Escritura
+</div>
+
+<p>Muestra cuando alguien está escribiendo:</p>
+
+<div class="code-block">
+    <pre>// Cuando el usuario empieza a escribir
+const messageInput = document.getElementById('messageInput');
+
+messageInput.addEventListener('input', () => {
+    socket.emit('typing', {
+        conversationId: 1,
+        isTyping: true
+    });
+});
+
+// Cuando termina de escribir (después de 1 segundo sin escribir)
+let typingTimeout;
+messageInput.addEventListener('input', () => {
+    clearTimeout(typingTimeout);
+    
+    typingTimeout = setTimeout(() => {
+        socket.emit('typing', {
+            conversationId: 1,
+            isTyping: false
+        });
+    }, 1000);
+});
+
+// Escuchar indicador de otro usuario
+socket.on('user-typing', (data) => {
+    if (data.isTyping) {
+        console.log(`✍️ ${data.firstName} está escribiendo...`);
+        showTypingIndicator();
+    } else {
+        hideTypingIndicator();
+    }
+});</pre>
+</div>
+
+<!-- Error Handling -->
+<div class="section-title" id="errors">
+    ⚠️ Manejo de Errores
+</div>
+
+<div class="code-block">
+    <pre>// Errores de conexión
+socket.on('connect_error', (error) => {
+    console.error('Error de conexión:', error);
+});
+
+// Errores de eventos
+socket.on('error', (error) => {
+    console.error('Error de Socket.io:', error);
+});
+
+// Timeout de reconexión
+socket.on('reconnect_failed', () => {
+    console.error('❌ Reconexión fallida');
+    showErrorMessage('No se pudo conectar al servidor');
+});
+
+// Reconexión exitosa
+socket.on('reconnect', () => {
+    console.log('✅ Reconectado exitosamente');
+    loadMessages(); // Recargar mensajes
+});</pre>
+</div>
+
+<div class="feature-box">
+    <strong>🔄 Reconexión Automática:</strong>
+    <p>Socket.io intentará reconectarse automáticamente hasta 5 veces. Puedes cambiar este comportamiento en las opciones de conexión.</p>
+</div>
+
+<!-- Live Demo -->
+<div class="section-title" id="demo">
+    🎮 Demo en Vivo
+</div>
+
+<div class="live-demo">
+    <h5>Chat de Demostración</h5>
+    <p class="text-muted">Esta es una representación visual de cómo funciona el chat en tiempo real:</p>
+    
+    <div class="chat-container">
+        <div class="messages-area" id="demoMessages">
+            <div class="message received">
+                <strong>María:</strong> Hola, ¿cómo estás?
+            </div>
+            <div class="message sent" style="margin-left: auto;">
+                Juan: Bien, ¿y tú?
+            </div>
+            <div class="message received">
+                <div class="typing-indicator">
+                    <span class="typing-dot"></span>
+                    <span class="typing-dot"></span>
+                    <span class="typing-dot"></span>
+                </div>
+            </div>
+        </div>
+        <div class="message-input">
+            <input type="text" class="form-control" placeholder="Escribe tu mensaje..." id="demoInput">
+            <button class="btn btn-primary" id="demoSendBtn">Enviar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Best Practices -->
+<div class="section-title" id="best-practices">
+    🎯 Mejores Prácticas
+</div>
+
+<div class="subsection">1. Limpieza de Listeners</div>
+
+<p>Siempre remueve los listeners cuando no los necesites:</p>
+
+<div class="code-block">
+    <pre>// Crear listener
+socket.on('receive-message', handleNewMessage);
+
+// Remover listener cuando ya no sea necesario
+socket.off('receive-message', handleNewMessage);
+
+// O remover todos los listeners de un evento
+socket.off('receive-message');</pre>
+</div>
+
+<div class="subsection">2. Validación de Datos</div>
+
+<p>Siempre valida los datos recibidos del servidor:</p>
+
+<div class="code-block">
+    <pre>socket.on('receive-message', (data) => {
+    // Validar que existan los campos necesarios
+    if (!data || !data.id || !data.content || !data.senderId) {
+        console.error('Datos inválidos:', data);
+        return;
+    }
+    
+    // Validar que el contenido no sea demasiado largo
+    if (data.content.length > 5000) {
+        console.error('Mensaje demasiado largo');
+        return;
+    }
+    
+    // Procesar el mensaje seguro
+    addMessageToChat(data);
+});</pre>
+</div>
+
+<div class="subsection">3. Manejo de Desconexiones</div>
+
+<p>Prepara tu app para desconexiones:</p>
+
+<div class="code-block">
+    <pre>// Estado de conexión
+let isConnected = false;
+
+socket.on('connect', () => {
+    isConnected = true;
+    showConnectionStatus('Conectado');
+});
+
+socket.on('disconnect', () => {
+    isConnected = false;
+    showConnectionStatus('Desconectado');
+});
+
+// Antes de enviar un mensaje
+function sendMessage(content) {
+    if (!isConnected) {
+        showError('No estás conectado. Esperando reconexión...');
+        return;
+    }
+    
+    socket.emit('send-message', {
+        content: content,
+        conversationId: 1
+    });
+}</pre>
+</div>
+
+<div class="subsection">4. Rate Limiting Local</div>
+
+<p>Evita enviar demasiados mensajes muy rápido:</p>
+
+<div class="code-block">
+    <pre>let lastMessageTime = 0;
+const MESSAGE_COOLDOWN = 500; // 500ms entre mensajes
+
+function sendMessage(content) {
+    const now = Date.now();
+    
+    if (now - lastMessageTime < MESSAGE_COOLDOWN) {
+        console.warn('Espera antes de enviar otro mensaje');
+        return;
+    }
+    
+    lastMessageTime = now;
+    socket.emit('send-message', { content, conversationId: 1 });
+}</pre>
+</div>
+
+<div class="subsection">5. Logging para Debugging</div>
+
+<p>Implementa logging para facilitar debugging:</p>
+
+<div class="code-block">
+    <pre>// Crear un logger de Socket.io
+const socketLogger = {
+    log: (event, data) => {
+        console.log(`📡 [Socket] ${event}:`, data);
+    },
+    
+    error: (event, error) => {
+        console.error(`❌ [Socket] ${event}:`, error);
+    }
+};
+
+// Usar en los eventos principales
+socket.on('send-message', (data) => {
+    socketLogger.log('send-message', data);
+});
+
+socket.on('error', (error) => {
+    socketLogger.error('connection', error);
+});</pre>
+</div>
+
+<!-- Exemplo Completo -->
+<div class="section-title">
+    📚 Ejemplo Completo
+</div>
+
+<div class="card">
+    <div class="card-header">
+        Implementación Completa de Chat Tiempo Real
+    </div>
+    <div class="card-body">
+        <div class="code-block">
+            <pre>class RealtimeChat {
+    constructor(conversationId, userId) {
+        this.conversationId = conversationId;
+        this.userId = userId;
+        this.socket = null;
+        this.isConnected = false;
+        this.init();
+    }
+
+    init() {
+        // Conectar a Socket.io
+        const token = localStorage.getItem('accessToken');
+        this.socket = io('http://localhost:5000', {
+            auth: { token },
+            reconnection: true
+        });
+
+        // Setup eventos de conexión
+        this.socket.on('connect', () => this.onConnect());
+        this.socket.on('disconnect', () => this.onDisconnect());
+        this.socket.on('connect_error', (error) => this.onError(error));
+
+        // Setup eventos de chat
+        this.socket.on('receive-message', (data) => this.onMessageReceived(data));
+        this.socket.on('user-typing', (data) => this.onUserTyping(data));
+    }
+
+    onConnect() {
+        this.isConnected = true;
+        console.log('✅ Conectado');
+        this.updateUI();
+    }
+
+    onDisconnect() {
+        this.isConnected = false;
+        console.log('⚠️ Desconectado');
+        this.updateUI();
+    }
+
+    onError(error) {
+        console.error('❌ Error:', error);
+    }
+
+    onMessageReceived(data) {
+        if (data.conversationId !== this.conversationId) return;
+        
+        const messageEl = this.createMessageElement(data);
+        document.getElementById('messages').appendChild(messageEl);
+    }
+
+    onUserTyping(data) {
+        if (data.isTyping) {
+            this.showTypingIndicator();
+        } else {
+            this.hideTypingIndicator();
+        }
+    }
+
+    sendMessage(content) {
+        if (!this.isConnected) {
+            alert('No estás conectado');
+            return;
+        }
+
+        this.socket.emit('send-message', {
+            conversationId: this.conversationId,
+            content: content
+        });
+    }
+
+    sendTypingIndicator(isTyping) {
+        this.socket.emit('typing', {
+            conversationId: this.conversationId,
+            isTyping: isTyping
+        });
+    }
+
+    createMessageElement(data) {
+        const div = document.createElement('div');
+        const isOwn = data.senderId === this.userId;
+        
+        div.className = `message ${isOwn ? 'sent' : 'received'}`;
+        div.innerHTML = `&lt;strong&gt;${escapeHtml(data.sender.firstName)}:&lt;/strong&gt; ${escapeHtml(data.content)}`;
+        
+        return div;
+    }
+
+    showTypingIndicator() {
+        // Mostrar puntos de escritura
+    }
+
+    hideTypingIndicator() {
+        // Ocultar puntos de escritura
+    }
+
+    updateUI() {
+        const status = this.isConnected ? 'Conectado' : 'Desconectado';
+        document.getElementById('status').textContent = status;
+    }
+
+    cleanup() {
+        if (this.socket) {
+            this.socket.disconnect();
+        }
+    }
+}
+
+// Uso
+const chat = new RealtimeChat(1, 1);
+
+document.getElementById('sendBtn').addEventListener('click', () => {
+    const message = document.getElementById('messageInput').value;
+    chat.sendMessage(message);
+    document.getElementById('messageInput').value = '';
+});
+
+document.getElementById('messageInput').addEventListener('input', () => {
+    chat.sendTypingIndicator(true);
+    clearTimeout(this.typingTimeout);
+    
+    this.typingTimeout = setTimeout(() => {
+        chat.sendTypingIndicator(false);
+    }, 1000);
+});</pre>
+        </div>
+    </div>
+</div>
+
+<!-- Resources -->
+<div class="section-title">
+    📖 Recursos Adicionales
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <ul>
+            <li><a href="https://socket.io/docs/v4/client-api/" target="_blank">Socket.io Documentación Oficial</a></li>
+            <li><a href="https://socket.io/docs/v4/emit-cheatsheet/" target="_blank">Emit Cheatsheet</a></li>
+            <li><a href="/API_REFERENCE.md">API Reference Completa</a></li>
+            <li><a href="/HTML/chat-example.html">Ejemplo Completo de Chat</a></li>
+        </ul>
+    </div>
+</div>
+
+</div>
+
+<script>
+    // Demo
+    document.getElementById('demoSendBtn').addEventListener('click', () => {
+        const input = document.getElementById('demoInput');
+        const content = input.value.trim();
+        
+        if (!content) return;
+        
+        const messagesArea = document.getElementById('demoMessages');
+        const message = document.createElement('div');
+        message.className = 'message sent';
+        message.style.marginLeft = 'auto';
+        message.textContent = 'Tú: ' + content;
+        
+        messagesArea.appendChild(message);
+        input.value = '';
+        messagesArea.scrollTop = messagesArea.scrollHeight;
+        
+        // Simular respuesta después de 1 segundo
+        setTimeout(() => {
+            const response = document.createElement('div');
+            response.className = 'message received';
+            response.innerHTML = '<strong>María:</strong> 😊';
+            messagesArea.appendChild(response);
+            messagesArea.scrollTop = messagesArea.scrollHeight;
+        }, 1000);
+    });
+
+    document.getElementById('demoInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            document.getElementById('demoSendBtn').click();
+        }
+    });
+</script>
+
+</body>
+</html>

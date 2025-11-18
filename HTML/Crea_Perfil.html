@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pantallas</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/CSS/Crear_perfil.css">
+</head>
+<body class="bg-light">
+
+    <!-- Crea Tu Perfil -->
+    <div class="container my-5" style="max-width: 600px;">
+        <h3 class="text-center mb-4">Crea Tu Perfil</h3>
+        <div class="mb-3">
+            <label for="linkedin" class="form-label">Enlace Al Perfil LinkedIn (Opcional)</label>
+            <input type="url" class="form-control" id="linkedin" placeholder="https://linkedin.com/in/usuario">
+        </div>
+        <div class="mb-3">
+            <label for="telefono" class="form-label">Número de Teléfono</label>
+            <input type="tel" class="form-control" id="telefono" placeholder="Ingresa tu teléfono">
+        </div>
+        <div class="mb-3">
+            <label for="foto-perfil" class="form-label">Agregar Foto de Perfil</label>
+            <input type="file" class="form-control" id="foto-perfil">
+        </div>
+        <h5 class="mt-4">Información Académica y Profesional</h5>
+        <div class="mb-3">
+            <label for="formacion" class="form-label">Formación Académica</label>
+            <input type="text" class="form-control" id="formacion" placeholder="Ingresa tu formación académica aquí">
+        </div>
+        <div class="mb-3">
+            <label for="certificaciones" class="form-label">Agregar Certificaciones</label>
+            <input type="file" class="form-control" id="certificaciones">
+        </div>
+        <div class="mb-3">
+            <label for="resumen" class="form-label">Resumen Profesional</label>
+            <textarea class="form-control" id="resumen" rows="3" placeholder="Describe tu experiencia profesional"></textarea>
+        </div>
+    </div>
+
+    <!-- ¿Qué Quieres Enseñar? -->
+    <div class="container my-5" style="max-width: 600px;">
+        <h3 class="text-center mb-4">¿Qué Quieres Enseñar?</h3>
+        <div class="mb-3">
+            <label for="asignatura" class="form-label">Seleccione La Asignatura</label>
+            <select class="form-select" id="asignatura">
+                <option>Matemáticas</option>
+                <option>Física</option>
+                <option>Literatura</option>
+                <option>Ciencias Naturales</option>
+                <option>Historia</option>
+                <option>Geografía</option>
+                <option>Arte</option>
+                <option>Música</option>
+                <option>Idiomas</option>
+            </select>
+        </div>
+        <div>
+            <label for="materias" class="form-label">Seleccione Las Materias</label>
+            <div id="materias" class="form-check-group">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="algebra">
+                    <label class="form-check-label" for="algebra">Álgebra</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="algebra-superior">
+                    <label class="form-check-label" for="algebra-superior">Álgebra Superior</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="calculo1">
+                    <label class="form-check-label" for="calculo1">Cálculo I</label>
+                </div>
+                <!-- Más materias -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Horario -->
+    <div class="container my-5" style="max-width: 600px;">
+        <h3 class="text-center mb-4">Horario</h3>
+        <div class="mb-3">
+            <label for="dias" class="form-label">Seleccione Los Días</label>
+            <div id="dias" class="form-check-group">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="lunes">
+                    <label class="form-check-label" for="lunes">Lunes</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="martes">
+                    <label class="form-check-label" for="martes">Martes</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="miercoles">
+                    <label class="form-check-label" for="miercoles">Miércoles</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="jueves">
+                    <label class="form-check-label" for="jueves">Jueves</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="viernes">
+                    <label class="form-check-label" for="viernes">Viernes</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="sabado">
+                    <label class="form-check-label" for="sabado">Sábado</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="domingo">
+                    <label class="form-check-label" for="domingo">Domingo</label>
+                </div>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Elija La Hora En Los Días Deseados</label>
+            <div class="d-flex align-items-center mb-2">
+                <span class="me-2">Viernes</span>
+                <input type="time" class="form-control me-2" style="width: auto;">
+                <span class="me-2">a</span>
+                <input type="time" class="form-control" style="width: auto;">
+            </div>
+            <div class="d-flex align-items-center">
+                <span class="me-2">Domingo</span>
+                <input type="time" class="form-control me-2" style="width: auto;">
+                <span class="me-2">a</span>
+                <input type="time" class="form-control" style="width: auto;">
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Precio</label>
+            <div class="d-flex align-items-center">
+                <span class="me-2">RD$</span>
+                <input type="number" class="form-control" value="1000" readonly style="width: auto;">
+                <span class="ms-2">x Hora</span>
+            </div>
+        </div>
+        <button class="btn btn-primary w-100">Continuar</button>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
