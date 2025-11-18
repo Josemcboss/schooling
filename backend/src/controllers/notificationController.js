@@ -16,8 +16,17 @@ const { Op } = require('sequelize');
 exports.getNotifications = async (req, res) => {
   try {
     const { read, type, limit = 50, offset = 0 } = req.query;
+    
+    // Verificar que el usuario esté autenticado
+    if (!req.user || !req.user.id) {
+      return res.status(401).json({
+        success: false,
+        message: 'Usuario no autenticado',
+        code: 'AUTH_001'
+      });
+    }
+    
     const userId = req.user.id;
-
     const whereClause = { userId };
 
     // Filtrar por estado de lectura
@@ -67,6 +76,14 @@ exports.getNotifications = async (req, res) => {
  */
 exports.getUnreadCount = async (req, res) => {
   try {
+    if (!req.user || !req.user.id) {
+      return res.status(401).json({
+        success: false,
+        message: 'Usuario no autenticado',
+        code: 'AUTH_001'
+      });
+    }
+    
     const userId = req.user.id;
 
     const count = await Notification.count({
