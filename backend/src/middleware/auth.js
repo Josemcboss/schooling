@@ -72,6 +72,7 @@ const authenticate = async (req, res, next) => {
 
     // Agregar información del usuario al request
     req.user = {
+      id: user.id,
       userId: user.id,
       email: user.email,
       role: user.role,
