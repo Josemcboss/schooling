@@ -6,10 +6,11 @@
 const express = require('express');
 const router = express.Router();
 const AdminController = require('../controllers/adminController');
-const auth = require('../middleware/auth');
+const { authenticate, authorize } = require('../middleware/auth');
 
 // Todas las rutas requieren autenticación y rol de admin
-router.use(auth);
+router.use(authenticate);
+router.use(authorize('admin'));
 
 /**
  * @route   GET /api/admin/reports/system

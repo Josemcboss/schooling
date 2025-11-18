@@ -4,8 +4,10 @@ const logger = require('../utils/logger');
 // ⭐ Whitelist de orígenes permitidos
 const ALLOWED_ORIGINS = [
   'http://localhost:3000',
+  'http://localhost:5500',
   'http://localhost:8000',
   'http://127.0.0.1:3000',
+  'http://127.0.0.1:5500',
   'http://127.0.0.1:8000',
   // Agregar dominios de producción aquí
   // 'https://yourdomain.com',
