@@ -115,7 +115,12 @@ app.get('/', (req, res) => {
   });
 });
 
-// Archivos estáticos (si los hay)
+// Archivos estáticos - Servir frontend
+const path = require('path');
+app.use('/HTML', express.static(path.join(__dirname, '..', 'HTML')));
+app.use('/CSS', express.static(path.join(__dirname, '..', 'CSS')));
+app.use('/JS', express.static(path.join(__dirname, '..', 'JS')));
+app.use('/Imagenes', express.static(path.join(__dirname, '..', 'Imagenes')));
 app.use('/uploads', express.static('uploads'));
 
 // Manejo de rutas no encontradas
