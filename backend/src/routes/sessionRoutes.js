@@ -131,6 +131,7 @@ router.get('/availability/:tutorId', ...uuidValidation('tutorId'), sessionContro
 router.post('/', authenticate, createSessionValidation, sessionController.createSession);
 router.get('/stats', authenticate, sessionController.getSessionStats);
 router.get('/student', authenticate, sessionController.getStudentSessions);
+router.get('/tutor/stats', authenticate, authorize('tutor'), sessionController.getTutorStats);
 router.get('/tutor', authenticate, authorize('tutor'), sessionController.getTutorSessions);
 router.get('/', authenticate, paginationValidation, sessionController.listSessions);
 router.get('/:id', authenticate, ...uuidValidation('id'), sessionController.getById);

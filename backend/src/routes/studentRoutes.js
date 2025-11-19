@@ -5,6 +5,7 @@ const { authenticate, authorize } = require('../middleware/auth');
 const { studentProfileValidation, paginationValidation, uuidValidation } = require('../middleware/validator');
 
 // Protected student routes (específicas primero)
+router.get('/search', authenticate, studentController.search);
 router.get('/me', authenticate, authorize('student'), studentController.getMe);
 router.get('/me/sessions', authenticate, authorize('student'), studentController.getMySessions);
 router.get('/me/assignments', authenticate, authorize('student'), studentController.getMyAssignments);

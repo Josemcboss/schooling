@@ -21,11 +21,41 @@ class PaymentService {
     }
 
     /**
+     * Crear un Payment Intent para procesar pago con Stripe Elements
+     */
+    async createPaymentIntent(sessionId, amount, description = '') {
+        try {
+            const response = await apiService.post('/payments/create-intent', {
+                sessionId,
+                amount,
+                description
+            });
+            return response;
+        } catch (error) {
+            console.error('Error creating payment intent:', error);
+            throw error;
+        }
+    }
+
+    /**
+     * Actualizar el pago de una sesión
+     */
+    async updateSessionPayment(sessionId, paymentData) {
+        try {
+            const response = await apiService.put(`/payments/session/${sessionId}`, paymentData);
+            return response;
+        } catch (error) {
+            console.error('Error updating session payment:', error);
+            throw error;
+        }
+    }
+
+    /**
      * Obtener historial de pagos del estudiante
      */
-    async getPaymentHistory(limit = 20, offset = 0) {
+    async getPaymentHistory(page = 1, limit = 20) {
         try {
-            const response = await apiService.get(`/payments/history?limit=${limit}&offset=${offset}`);
+            const response = await apiService.get(`/payments?page=${page}&limit=${limit}`);
             return response.data || [];
         } catch (error) {
             console.error('Error fetching payment history:', error);
@@ -55,9 +85,9 @@ class PaymentService {
     /**
      * Obtener lista de pagos del tutor (lo que ha recibido)
      */
-    async getTutorPayments(limit = 20, offset = 0) {
+    async getTutorPayments(page = 1, limit = 20) {
         try {
-            const response = await apiService.get(`/payments/tutor-payments?limit=${limit}&offset=${offset}`);
+            const response = await apiService.get(`/payments?page=${page}&limit=${limit}`);
             return response.data || [];
         } catch (error) {
             console.error('Error fetching tutor payments:', error);
@@ -79,12 +109,25 @@ class PaymentService {
     }
 
     /**
+     * Obtener métodos de pago guardados del usuario
+     */
+    async getSavedPaymentMethods() {
+        try {
+            const response = await apiService.get('/payments/methods');
+            return response.data || [];
+        } catch (error) {
+            console.error('Error fetching saved payment methods:', error);
+            return [];
+        }
+    }
+
+    /**
      * Descargar/obtener URL del recibo
      */
     async getReceiptUrl(paymentId) {
         try {
-            const response = await apiService.get(`/payments/${paymentId}/receipt`);
-            return response.data.receiptUrl;
+            const payment = await this.getPaymentStatus(paymentId);
+            return payment.receiptUrl;
         } catch (error) {
             console.error('Error getting receipt:', error);
             throw error;

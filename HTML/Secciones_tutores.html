@@ -275,10 +275,13 @@
                 </button>
             `;
         } else if (session.status === 'confirmed') {
-            // Sesión aceptada pero no iniciada aún
+            // Sesión aceptada - puede iniciarla o completarla directamente
             actionButtons = `
-                <button class="btn btn-sm btn-info btn-action" title="Inicia la sesión para poder completarla luego" onclick="startSession('${escapeAttr(session.id)}')">
-                    <span class="material-icons" style="font-size: 0.9rem; vertical-align: middle;">play_arrow</span> Iniciar Sesión
+                <button class="btn btn-sm btn-success btn-action" title="Marca la sesión como completada" onclick="completeSession('${escapeAttr(session.id)}')">
+                    <span class="material-icons" style="font-size: 0.9rem; vertical-align: middle;">check_circle</span> Completar Sesión
+                </button>
+                <button class="btn btn-sm btn-info btn-action" title="Inicia la sesión para control de tiempo" onclick="startSession('${escapeAttr(session.id)}')">
+                    <span class="material-icons" style="font-size: 0.9rem; vertical-align: middle;">play_arrow</span> Iniciar
                 </button>
                 <button class="btn btn-sm btn-outline-danger btn-action" onclick="cancelSession('${escapeAttr(session.id)}')">
                     Cancelar
@@ -562,8 +565,8 @@
             console.error('❌ Error completing session:', error);
             
             // Mensajes de error más claros
-            if (error.message.includes('in progreso')) {
-                showMessage('La sesión debe estar "En Progreso" para poder completarla. Primero hace click en "Iniciar Sesión".', 'error');
+            if (error.message.includes('confirmada') || error.message.includes('progreso')) {
+                showMessage('Error: ' + error.message, 'error');
             } else if (error.message.includes('No autorizado')) {
                 showMessage('No tienes permisos para completar esta sesión', 'error');
             } else {

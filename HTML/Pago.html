@@ -130,6 +130,33 @@
             font-size: 14px;
             margin-top: 5px;
         }
+        
+        /* Payment Amount Spans Styling */
+        .alert-info strong, .alert-info span {
+            padding: 4px 12px;
+            border-radius: 6px;
+            display: inline-block;
+        }
+        
+        .alert-info strong#modalAmount {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+        }
+        
+        .alert-info span#modalFee {
+            background-color: #f8f9fa;
+            color: #495057;
+            border: 1px solid #dee2e6;
+        }
+        
+        .alert-info strong#modalTotal {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            color: white !important;
+            font-weight: 700;
+            font-size: 1.1rem;
+            padding: 6px 14px;
+        }
     </style>
 </head>
 <body class="bg-light">
@@ -370,21 +397,21 @@
      * Crear tarjeta de pago pendiente
      */
     function createPendingPaymentCard(session) {
-        const sessionDate = new Date(session.sessionDate);
+        const sessionDate = new Date(session.scheduledStartTime || session.sessionDate);
         const formattedDate = sessionDate.toLocaleDateString('es-ES');
-        const formattedTime = `${session.startTime} - ${session.endTime}`;
+        const formattedTime = sessionDate.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
         
-        const amount = session.sessionPrice || 50;
+        const amount = parseFloat(session.price || session.sessionPrice || 50);
         const stripeFee = paymentService.calculateStripeFee(amount);
         const totalWithFee = amount + stripeFee;
 
         return `
             <div class="payment-card mb-3 p-3">
                 <div class="tutor-info">
-                    <img src="${session.tutorAvatar}" class="tutor-avatar" alt="Tutor">
+                    <img src="${session.tutorAvatar || 'https://via.placeholder.com/50'}" class="tutor-avatar" alt="Tutor">
                     <div>
-                        <h6 class="mb-0">${session.tutorName}</h6>
-                        <small class="text-muted">${session.subject}</small>
+                        <h6 class="mb-0">${session.tutorName || 'Tutor'}</h6>
+                        <small class="text-muted">${session.subject || 'Sesión'}</small>
                     </div>
                 </div>
 
@@ -542,7 +569,7 @@
             const pendingPayments = await paymentService.getPendingPaymentSessions();
             const paymentHistory = await paymentService.getPaymentHistory(20);
 
-            const completed = paymentHistory.filter(p => p.status === 'completed');
+            const completed = paymentHistory.filter(p => p.status === 'succeeded' || p.status === 'completed');
             const failed = paymentHistory.filter(p => p.status === 'failed');
 
             document.getElementById('pendingCount').textContent = pendingPayments.length;
@@ -552,11 +579,14 @@
             document.getElementById('count-failed').textContent = failed.length;
 
             const totalToPay = pendingPayments.reduce((sum, payment) => {
-                const amount = payment.sessionPrice || 50;
+                const amount = parseFloat(payment.sessionPrice || payment.price || 50);
                 const withFee = amount + paymentService.calculateStripeFee(amount);
                 return sum + withFee;
             }, 0);
-            document.getElementById('totalToPay').textContent = `$${totalToPay.toFixed(2)}`;
+            
+            // Ensure totalToPay is a valid number
+            const displayTotal = isNaN(totalToPay) ? 0 : totalToPay;
+            document.getElementById('totalToPay').textContent = `$${displayTotal.toFixed(2)}`;
 
             const pendingHtml = pendingPayments.length > 0
                 ? pendingPayments.map(p => createPendingPaymentCard(p)).join('')
@@ -597,43 +627,49 @@
      * Initialize Stripe and Card Element
      */
     function initializeStripeModal() {
-        // Initialize Stripe
-        stripe = Stripe('pk_test_51QoZlIA3eXRk0o4tYL4r0K1ZMlqL9j8hPCWGN4LPCLwWxAr3EtOe8xfaGHdN9vWCJQV4fJCZCvv19l3CxVxVoHzx00l9lJPrjD');
-        
-        // Create Stripe Elements instance
-        const elements = stripe.elements();
-        
-        // Create and mount Card Element
-        cardElement = elements.create('card', {
-            style: {
-                base: {
-                    fontSize: '16px',
-                    color: '#32325d',
-                    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-                    '::placeholder': {
-                        color: '#aab7c4'
+        try {
+            // Initialize Stripe
+            // Note: Replace with your own Publishable Key
+            stripe = Stripe('pk_test_51SAnEiFNChMsveQ7vdXK8T27T0jCcHTAZ7EZJVLoBdVbnQWdh5MSyx1n3Txg8uZ9laAVoalxhQnwOUmPoAtpsuJ200HLaL4BWR');
+            
+            // Create Stripe Elements instance
+            const elements = stripe.elements();
+            
+            // Create and mount Card Element
+            cardElement = elements.create('card', {
+                style: {
+                    base: {
+                        fontSize: '16px',
+                        color: '#32325d',
+                        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                        '::placeholder': {
+                            color: '#aab7c4'
+                        }
+                    },
+                    invalid: {
+                        color: '#fa755a',
+                        iconColor: '#fa755a'
                     }
-                },
-                invalid: {
-                    color: '#fa755a',
-                    iconColor: '#fa755a'
                 }
-            }
-        });
-        
-        cardElement.mount('#card-element');
-        
-        // Handle real-time validation errors
-        cardElement.on('change', (event) => {
-            const displayError = document.getElementById('card-errors');
-            if (event.error) {
-                displayError.textContent = event.error.message;
-                displayError.className = 'alert alert-danger mt-2';
-            } else {
-                displayError.textContent = '';
-                displayError.className = '';
-            }
-        });
+            });
+            
+            cardElement.mount('#card-element');
+            
+            // Handle real-time validation errors
+            cardElement.on('change', (event) => {
+                const displayError = document.getElementById('card-errors');
+                if (event.error) {
+                    displayError.textContent = event.error.message;
+                    displayError.className = 'alert alert-danger mt-2';
+                } else {
+                    displayError.textContent = '';
+                    displayError.className = '';
+                }
+            });
+        } catch (error) {
+            console.error('Error initializing Stripe:', error);
+            showMessage('Error al inicializar sistema de pagos', 'error');
+        }
         
         // Handle payment method toggle
         document.getElementById('newCard').addEventListener('change', () => {

@@ -114,12 +114,8 @@ app.get('/api-docs', swaggerUi.setup(swaggerSpec, {
 // Rutas principales con versionado
 app.use('/api/v1', routes);
 
-// Mantener /api para backward compatibility (redirigir a v1)
-app.use('/api', (req, res, next) => {
-  logger.warn(`Deprecated API endpoint accessed: ${req.method} ${req.originalUrl}`);
-  req.url = `/api/v1${req.url}`;
-  next();
-}, routes);
+// Mantener /api para backward compatibility
+app.use('/api', routes);
 
 // Ruta raíz
 app.get('/', (req, res) => {

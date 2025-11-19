@@ -13,10 +13,12 @@ const {
 router.post('/webhook', express.raw({ type: 'application/json' }), paymentController.handleWebhook);
 
 // Protected routes
-router.post('/create-intent', authenticate, createPaymentValidation, paymentController.createPaymentIntent);
+router.post('/create-intent', authenticate, paymentController.createPaymentIntent);
 router.post('/setup-intent', authenticate, paymentController.createSetupIntent);
 
 router.get('/pending-sessions', authenticate, paymentController.getPendingPaymentSessions);
+router.get('/tutor-earnings', authenticate, paymentController.getTutorEarnings);
+router.get('/withdrawals', authenticate, paymentController.getWithdrawalHistory);
 router.get('/', authenticate, paginationValidation, paymentController.listPayments);
 router.get('/stats', authenticate, paymentController.getPaymentStats);
 router.get('/methods', authenticate, paymentController.listPaymentMethods);

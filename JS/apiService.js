@@ -79,6 +79,12 @@ class ApiService {
       } else if (response.status >= 500) {
         throw new Error(CONFIG.ERROR_MESSAGES.SERVER_ERROR);
       } else {
+        // Log validation errors for debugging
+        if (data.errors && Array.isArray(data.errors)) {
+          console.error('Validation errors:', data.errors);
+          const errorMessages = data.errors.map(err => `${err.field}: ${err.message}`).join(', ');
+          throw new Error(errorMessages || data.message || CONFIG.ERROR_MESSAGES.VALIDATION_ERROR);
+        }
         throw new Error(data.message || CONFIG.ERROR_MESSAGES.VALIDATION_ERROR);
       }
     }

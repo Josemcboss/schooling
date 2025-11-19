@@ -90,6 +90,28 @@ class TutorController {
     }
   }
 
+  // GET /api/tutors/me - Get current tutor profile
+  async getMe(req, res) {
+    try {
+      const { userId } = req.user;
+      const tutor = await Tutor.findOne({ 
+        where: { userId },
+        include: [
+          { model: User, as: 'user', attributes: ['id', 'firstName', 'lastName', 'email', 'avatar', 'phoneNumber'] }
+        ]
+      });
+
+      if (!tutor) {
+        return res.status(404).json({ success: false, message: 'Perfil de tutor no encontrado' });
+      }
+
+      return res.json({ success: true, data: tutor });
+    } catch (err) {
+      logger.error('Error in TutorController.getMe', err);
+      return res.status(500).json({ success: false, message: 'Error obteniendo perfil' });
+    }
+  }
+
   // POST /api/tutors/profile - Create tutor profile (requires auth + tutor role)
   async createProfile(req, res) {
     try {

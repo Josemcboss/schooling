@@ -175,52 +175,58 @@
     let currentCategory = null;
 
     // Verificar autenticación y rol de tutor
-    document.addEventListener('DOMContentLoaded', () => {
-        const user = authService.getCurrentUser();
-        if (!user || user.role !== 'tutor') {
-            window.location.href = '/HTML/Login.html';
-            return;
-        }
-        
-        // Cargar info del tutor
-        const tutorName = document.getElementById('tutorName');
-        const tutorStats = document.getElementById('tutorStats');
-        const tutorProfilePic = document.getElementById('tutorProfilePic');
-
-        tutorName.textContent = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email;
-        tutorStats.textContent = user.specialization || 'Tutor';
-        tutorProfilePic.src = user.profilePicture || 'https://via.placeholder.com/40';
-
-        // Logout
-        document.getElementById('logoutBtn').addEventListener('click', async () => {
-            try {
-                showLoading('Cerrando sesión...');
-                await authService.logout();
-                // El logout redirige automáticamente, pero por si acaso:
-                setTimeout(() => {
-                    window.location.href = '/HTML/Login.html';
-                }, 500);
-            } catch (error) {
-                hideLoading();
-                console.error('Error al cerrar sesión:', error);
-                showMessage('Error al cerrar sesión', 'error');
-                // Forzar logout incluso si hay error
-                authService.clearAuthData();
+    document.addEventListener('DOMContentLoaded', async () => {
+        try {
+            const user = authService.getCurrentUser();
+            if (!user || user.role !== 'tutor') {
                 window.location.href = '/HTML/Login.html';
+                return;
             }
-        });
+            
+            // Cargar info del tutor
+            const tutorName = document.getElementById('tutorName');
+            const tutorStats = document.getElementById('tutorStats');
+            const tutorProfilePic = document.getElementById('tutorProfilePic');
 
-        // Cargar estadísticas del tutor
-        loadTutorStats();
-        
-        // Cargar categorías y estudiantes
-        initializeTutorDashboard();
+            tutorName.textContent = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email;
+            tutorStats.textContent = user.specialization || 'Tutor';
+            tutorProfilePic.src = user.profilePicture || 'https://via.placeholder.com/40';
+
+            // Logout
+            document.getElementById('logoutBtn').addEventListener('click', async () => {
+                try {
+                    showLoading('Cerrando sesión...');
+                    await authService.logout();
+                    // El logout redirige automáticamente, pero por si acaso:
+                    setTimeout(() => {
+                        window.location.href = '/HTML/Login.html';
+                    }, 500);
+                } catch (error) {
+                    hideLoading();
+                    console.error('Error al cerrar sesión:', error);
+                    showMessage('Error al cerrar sesión', 'error');
+                    // Forzar logout incluso si hay error
+                    authService.clearAuthData();
+                    window.location.href = '/HTML/Login.html';
+                }
+            });
+
+            // Cargar estadísticas del tutor
+            await loadTutorStats();
+            
+            // Cargar categorías y estudiantes
+            initializeTutorDashboard();
+        } catch (error) {
+            console.error('Error initializing dashboard:', error);
+        } finally {
+            hideLoading();
+        }
     });
 
     async function loadTutorStats() {
         try {
             // Cargar sesiones del tutor
-            const sessionsData = await apiService.get(`${config.API_BASE_URL}/sessions/tutor/stats`);
+            const sessionsData = await apiService.get('/sessions/tutor/stats');
             document.getElementById('totalSessions').textContent = sessionsData.totalSessions || 0;
             document.getElementById('totalEarnings').textContent = `$${(sessionsData.totalEarnings || 0).toFixed(2)}`;
         } catch (error) {

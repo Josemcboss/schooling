@@ -42,24 +42,44 @@ class NotificationService {
       return;
     }
 
-    this.socket = socketClient.socket;
-    
-    // Evento: Nueva notificación
-    this.socket.on('notification:new', (notification) => {
-      this.handleNewNotification(notification);
-    });
+    // Función para configurar listeners
+    const setupListeners = () => {
+      if (!window.socketClient.socket) return;
+      
+      this.socket = window.socketClient.socket;
+      
+      // Limpiar listeners previos si existen
+      this.socket.off('notification:new');
+      this.socket.off('notification:read');
+      this.socket.off('notification:deleted');
 
-    // Evento: Notificación marcada como leída
-    this.socket.on('notification:read', (notificationId) => {
-      this.markAsReadLocally(notificationId);
-    });
+      // Evento: Nueva notificación
+      this.socket.on('notification:new', (notification) => {
+        this.handleNewNotification(notification);
+      });
 
-    // Evento: Notificación eliminada
-    this.socket.on('notification:deleted', (notificationId) => {
-      this.removeNotificationLocally(notificationId);
-    });
+      // Evento: Notificación marcada como leída
+      this.socket.on('notification:read', (notificationId) => {
+        this.markAsReadLocally(notificationId);
+      });
 
-    this.isConnected = true;
+      // Evento: Notificación eliminada
+      this.socket.on('notification:deleted', (notificationId) => {
+        this.removeNotificationLocally(notificationId);
+      });
+
+      this.isConnected = true;
+      console.log('Notification service connected to socket');
+    };
+
+    // Si ya está conectado, configurar inmediatamente
+    if (window.socketClient.isConnected()) {
+      setupListeners();
+    }
+
+    // Escuchar eventos de conexión/reconexión del cliente socket
+    window.socketClient.on('socket:connected', setupListeners);
+    window.socketClient.on('socket:reconnected', setupListeners);
   }
 
   /**

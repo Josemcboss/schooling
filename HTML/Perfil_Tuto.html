@@ -276,7 +276,7 @@
             document.getElementById('fotoPerfil').src = user.profilePicture || 'https://via.placeholder.com/100';
 
             // Cargar perfil extendido del tutor
-            const response = await apiService.get(`${config.API_BASE_URL}/tutors/me`);
+            const response = await apiService.get('/tutors/me');
             
             if (response.success && response.data) {
                 const tutor = response.data;
@@ -376,7 +376,7 @@
 
     async function loadTutorStats(tutor) {
         try {
-            const statsResponse = await apiService.get(`${config.API_BASE_URL}/sessions/tutor/stats`);
+            const statsResponse = await apiService.get('/sessions/tutor/stats');
             
             if (statsResponse.success) {
                 document.getElementById('sesionesTotales').textContent = statsResponse.totalSessions || 0;

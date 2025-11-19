@@ -16,6 +16,14 @@ router.get(
   userController.getTutors
 );
 
+// Rutas protegidas - Usuario autenticado
+router.put(
+  '/me',
+  authenticate,
+  [...updateProfileValidation],
+  userController.updateMe
+);
+
 // Rutas protegidas - Admin
 router.get(
   '/',

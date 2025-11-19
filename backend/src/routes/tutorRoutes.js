@@ -41,6 +41,7 @@ router.get('/search', tutorListValidation, tutorController.search);
 router.get('/:id', ...uuidValidation('id'), tutorController.getById);
 
 // Protected tutor routes
+router.get('/me', authenticate, authorize('tutor'), tutorController.getMe);
 router.post('/init-profile', authenticate, authorize('tutor'), tutorController.initProfile);
 router.post('/profile', authenticate, authorize('tutor'), tutorProfileValidation, tutorController.createProfile);
 router.put('/profile', authenticate, authorize('tutor'), tutorProfileValidation, tutorController.updateProfile);

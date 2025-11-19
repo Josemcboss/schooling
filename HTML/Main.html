@@ -60,6 +60,9 @@
         </div>
     </nav>
 
+    <!-- Contenedor para mensajes de alerta -->
+    <div id="message-container" class="container mt-3"></div>
+
     <!-- Barra Superior con Info del Usuario -->
     <div class="bg-white border-bottom p-3 mb-3">
         <div class="container-fluid d-flex justify-content-between align-items-center">
@@ -243,7 +246,7 @@
                     subject: subject || undefined
                 };
 
-                const data = await apiService.get(`${config.API_BASE_URL}/tutors/search`, { params: filters });
+                const data = await apiService.get('/tutors/search', filters);
                 hideLoading();
 
                 if (!data.tutors || data.tutors.length === 0) {

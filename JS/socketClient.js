@@ -364,6 +364,7 @@ class SocketClient {
 
 // Instancia global del cliente Socket.io
 const socketClient = new SocketClient();
+window.socketClient = socketClient;
 
 // Auto-conectar cuando el usuario está autenticado
 document.addEventListener('DOMContentLoaded', () => {

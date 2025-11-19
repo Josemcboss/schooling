@@ -31,7 +31,7 @@ class PaymentController {
 
       // Check if payment already exists
       const existingPayment = await Payment.findOne({ 
-        where: { sessionId, status: { [Op.in]: ['pending', 'completed'] } } 
+        where: { sessionId, status: { [Op.in]: ['pending', 'succeeded'] } } 
       });
 
       if (existingPayment) {
@@ -58,6 +58,17 @@ class PaymentController {
 
       // Calculate platform fee
       const feeBreakdown = stripeService.calculatePlatformFee(parseFloat(session.price));
+
+      // Log the amount being sent to Stripe
+      const amountInDollars = parseFloat(session.price);
+      console.log('💰 PAYMENT DEBUG:', {
+        sessionId: session.id,
+        rawPrice: session.price,
+        amountInDollars, 
+        amountInCents: Math.round(amountInDollars * 100),
+        minimumRequired: 50, // cents for USD
+        willPass: Math.round(amountInDollars * 100) >= 50
+      });
 
       // Create payment intent
       const paymentIntent = await stripeService.createPaymentIntent({
@@ -178,7 +189,7 @@ class PaymentController {
 
       // Update payment status
       await payment.update({
-        status: 'completed',
+        status: 'succeeded',
         paidAt: new Date(),
         stripeChargeId: paymentIntent.charges?.data[0]?.id
       });
@@ -419,7 +430,7 @@ class PaymentController {
         return res.status(404).json({ success: false, message: 'Pago no encontrado' });
       }
 
-      if (payment.status !== 'completed') {
+      if (payment.status !== 'succeeded') {
         return res.status(400).json({ success: false, message: 'Solo se pueden reembolsar pagos completados' });
       }
 
@@ -567,7 +578,7 @@ class PaymentController {
       const user = req.user;
       const { startDate, endDate } = req.query;
 
-      const where = { status: 'completed' };
+      const where = { status: 'succeeded' };
 
       // Role-based filtering
       if (user.role === 'tutor') {
@@ -640,7 +651,7 @@ class PaymentController {
         const payment = await Payment.findOne({
           where: {
             sessionId: session.id,
-            status: 'completed'
+            status: 'succeeded'
           }
         });
 
@@ -665,6 +676,98 @@ class PaymentController {
     } catch (err) {
       logger.error('Error in PaymentController.getPendingPaymentSessions', err);
       return res.status(500).json({ success: false, message: 'Error obteniendo sesiones pendientes de pago' });
+    }
+  }
+
+  /**
+   * GET /api/payments/tutor-earnings - Get tutor earnings summary
+   */
+  async getTutorEarnings(req, res) {
+    try {
+      const user = req.user;
+
+      // Get tutor record
+      const tutor = await Tutor.findOne({ where: { userId: user.userId } });
+      if (!tutor) {
+        return res.status(404).json({ success: false, message: 'Perfil de tutor no encontrado' });
+      }
+
+      // Get all completed payments for this tutor
+      const completedPayments = await Payment.findAll({
+        where: {
+          tutorId: tutor.id,
+          status: 'succeeded'
+        }
+      });
+
+      // Get pending payments
+      const pendingPayments = await Payment.findAll({
+        where: {
+          tutorId: tutor.id,
+          status: 'pending'
+        }
+      });
+
+      // Get completed sessions count
+      const sessions = await Session.count({
+        where: {
+          tutorId: tutor.id,
+          status: 'completed'
+        }
+      });
+
+      // Calculate totals
+      const totalEarnings = completedPayments.reduce((sum, p) => {
+        const tutorPayout = parseFloat(p.tutorEarnings) || 0;
+        return sum + tutorPayout;
+      }, 0);
+
+      const pending = pendingPayments.reduce((sum, p) => {
+        const tutorPayout = parseFloat(p.tutorEarnings) || 0;
+        return sum + tutorPayout;
+      }, 0);
+
+      // Calculate this month earnings
+      const now = new Date();
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      const thisMonthPayments = completedPayments.filter(p => {
+        const paidAt = new Date(p.paidAt || p.createdAt);
+        return paidAt >= startOfMonth;
+      });
+
+      const thisMonth = thisMonthPayments.reduce((sum, p) => {
+        const tutorPayout = parseFloat(p.tutorEarnings) || 0;
+        return sum + tutorPayout;
+      }, 0);
+
+      // Convert to cents for frontend
+      const earnings = {
+        totalEarnings: Math.round(totalEarnings * 100),
+        thisMonth: Math.round(thisMonth * 100),
+        pending: Math.round(pending * 100),
+        completed: completedPayments.length,
+        sessions: sessions
+      };
+
+      return res.json({ success: true, data: earnings });
+    } catch (err) {
+      logger.error('Error in PaymentController.getTutorEarnings', err);
+      return res.status(500).json({ success: false, message: 'Error obteniendo ganancias del tutor' });
+    }
+  }
+
+  /**
+   * GET /api/payments/withdrawals - Get withdrawal history for tutor
+   * TODO: Implement proper withdrawal system with Stripe Connect
+   */
+  async getWithdrawalHistory(req, res) {
+    try {
+      // For now, return empty array as withdrawal system is not implemented
+      // In production, this would query a Withdrawal model/table
+      return res.json({ success: true, data: [] });
+    } catch (err) {
+      logger.error('Error in PaymentController.getWithdrawalHistory', err);
+      return res.status(500).json({ success: false, message: 'Error obteniendo historial de retiros' });
     }
   }
 }

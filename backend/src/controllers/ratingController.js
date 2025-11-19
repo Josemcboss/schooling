@@ -5,7 +5,7 @@
 
 const { Rating, Session, User } = require('../models');
 const logger = require('../utils/logger');
-const { Op } = require('sequelize');
+const { Op, fn, col } = require('sequelize');
 
 class RatingController {
   /**
@@ -14,12 +14,12 @@ class RatingController {
    */
   async createRating(req, res) {
     try {
-      const { sessionId, toUserId, score, comment } = req.body;
+      const { sessionId, toUserId, rating, comment } = req.body;
       const fromUserId = req.user.userId;
 
-      // Validar score
-      if (!score || score < 1 || score > 5) {
-        return res.status(400).json({ success: false, message: 'Score debe ser entre 1 y 5' });
+      // Validar rating
+      if (!rating || rating < 1 || rating > 5) {
+        return res.status(400).json({ success: false, message: 'Rating debe ser entre 1 y 5' });
       }
 
       // Validar que no se califique a sí mismo
@@ -63,15 +63,15 @@ class RatingController {
       }
 
       // Crear calificación
-      const rating = await Rating.create({
+      const ratingRecord = await Rating.create({
         sessionId,
         fromUserId,
         toUserId,
-        score,
+        score: rating,
         comment: comment || null
       });
 
-      logger.info(`Rating created: ${rating.id} by ${fromUserId} for ${toUserId}`);
+      logger.info(`Rating created: ${ratingRecord.id} by ${fromUserId} for ${toUserId}`);
 
       // Actualizar promedio del usuario calificado
       await updateUserAverageRating(toUserId);
@@ -162,8 +162,8 @@ class RatingController {
 
       const result = await Rating.findOne({
         attributes: [
-          [require('sequelize').fn('AVG', require('sequelize').col('score')), 'average'],
-          [require('sequelize').fn('COUNT', require('sequelize').col('id')), 'total']
+          [fn('AVG', col('score')), 'average'],
+          [fn('COUNT', col('id')), 'total']
         ],
         where: { toUserId: userId },
         raw: true
@@ -173,7 +173,7 @@ class RatingController {
       const breakdown = await Rating.findAll({
         attributes: [
           'score',
-          [require('sequelize').fn('COUNT', require('sequelize').col('id')), 'count']
+          [fn('COUNT', col('id')), 'count']
         ],
         where: { toUserId: userId },
         group: ['score'],

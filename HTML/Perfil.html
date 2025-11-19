@@ -218,7 +218,7 @@
             document.getElementById('fotoPerfil').src = user.profilePicture || 'https://via.placeholder.com/100';
 
             // Cargar perfil extendido del estudiante
-            const response = await apiService.get(`${config.API_BASE_URL}/students/me`);
+            const response = await apiService.get('/students/me');
             
             if (response.success && response.data) {
                 const student = response.data;
@@ -241,7 +241,7 @@
             const ratingsSection = document.getElementById('ratingsSection');
             
             // Obtener promedio de calificaciones
-            const averageRating = await window.ratingService.getUserAverageRating(userId);
+            const averageRating = await ratingService.getUserAverageRating(userId);
             
             if (averageRating && averageRating.average) {
                 const average = parseFloat(averageRating.average).toFixed(1);
@@ -255,7 +255,7 @@
                         </div>
                         <div class="ms-3">
                             <div class="text-warning" style="font-size: 1.5rem;">
-                                ${window.ratingService.renderStars(average)}
+                                ${ratingService.renderStars(average)}
                             </div>
                             <small class="text-muted">(${count} calificaciones)</small>
                         </div>
@@ -281,7 +281,7 @@
     }
 
     function goToEdit() {
-        window.location.href = '/HTML/Editar_perfil.html';
+        window.location.href = '/HTML/Edit_perfil_Estudiante.html';
     }
 
     async function goToLogout() {

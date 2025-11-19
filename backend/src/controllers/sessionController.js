@@ -426,12 +426,20 @@ class SessionController {
         return res.status(403).json({ success: false, message: 'Solo el tutor puede completar la sesión' });
       }
 
-      if (session.status !== 'in-progress') {
-        return res.status(400).json({ success: false, message: 'Solo se pueden completar sesiones en progreso' });
+      // Allow completing sessions that are confirmed or in-progress
+      if (!['confirmed', 'in-progress'].includes(session.status)) {
+        return res.status(400).json({ 
+          success: false, 
+          message: `No se puede completar una sesión con estado "${session.status}". La sesión debe estar confirmada o en progreso.` 
+        });
       }
 
+      // If session was confirmed (not started), set start time to now
+      const actualStartTime = session.actualStartTime || new Date();
+      
       await session.update({ 
         status: 'completed',
+        actualStartTime,
         actualEndTime: new Date(),
         notes: notes || session.notes,
         sessionSummary
@@ -872,6 +880,43 @@ class SessionController {
     } catch (error) {
       logger.error('Error getting session stats:', error);
       res.status(500).json({ success: false, message: 'Error al obtener estadísticas de sesiones' });
+    }
+  }
+
+  /**
+   * GET /api/sessions/tutor/stats - Get tutor session statistics
+   */
+  async getTutorStats(req, res) {
+    try {
+      const user = req.user;
+      const tutor = await Tutor.findOne({ where: { userId: user.userId } });
+
+      if (!tutor) {
+        return res.status(404).json({ success: false, message: 'Perfil de tutor no encontrado' });
+      }
+
+      const totalSessions = await Session.count({
+        where: { tutorId: tutor.id }
+      });
+
+      const completedSessions = await Session.count({
+        where: { tutorId: tutor.id, status: 'completed' }
+      });
+
+      // Calculate total earnings from completed sessions
+      const earnings = await Session.sum('price', {
+        where: { tutorId: tutor.id, status: 'completed' }
+      });
+
+      return res.json({
+        success: true,
+        totalSessions,
+        completedSessions,
+        totalEarnings: earnings || 0
+      });
+    } catch (err) {
+      logger.error('Error in SessionController.getTutorStats', err);
+      return res.status(500).json({ success: false, message: 'Error obteniendo estadísticas' });
     }
   }
 }

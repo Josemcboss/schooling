@@ -97,6 +97,32 @@ class UserController {
     }
   }
 
+  // Actualizar mi propio perfil
+  async updateMe(req, res) {
+    try {
+      const userId = req.user.userId;
+      const { firstName, lastName, phoneNumber, avatar } = req.body;
+
+      const user = await User.findByPk(userId);
+
+      if (!user) {
+        return errorResponse(res, 'Usuario no encontrado', 404);
+      }
+
+      await user.update({
+        firstName: firstName !== undefined ? firstName : user.firstName,
+        lastName: lastName !== undefined ? lastName : user.lastName,
+        phoneNumber: phoneNumber !== undefined ? phoneNumber : user.phoneNumber,
+        avatar: avatar !== undefined ? avatar : user.avatar
+      });
+
+      return successResponse(res, 'Perfil actualizado', user.toJSON());
+    } catch (error) {
+      console.error('Error in updateMe:', error);
+      return errorResponse(res, 'Error al actualizar perfil', 500);
+    }
+  }
+
   // Eliminar usuario (Admin)
   async deleteUser(req, res) {
     try {

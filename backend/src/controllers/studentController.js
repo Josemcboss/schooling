@@ -1,9 +1,11 @@
 const { User, Student, Session, Assignment } = require('../models');
+const { Op } = require('sequelize');
 const logger = require('../utils/logger');
 
 class StudentController {
   // GET /api/students/me - Get current authenticated student
   async getMe(req, res) {
+    logger.info('StudentController.getMe called', { user: req.user }); // Add this log
     try {
       const user = req.user;
       if (!user || user.role !== 'student') {
@@ -24,6 +26,7 @@ class StudentController {
 
       // If no student record exists, create one automatically
       if (!student) {
+        logger.info('Creating new student profile for user', { userId: user.userId }); // Add this log
         student = await Student.create({
           userId: user.userId
         });
@@ -43,7 +46,7 @@ class StudentController {
 
       res.json({ success: true, data: student });
     } catch (err) {
-      logger.error('Error in StudentController.getMe', err);
+      logger.error('CRITICAL Error in StudentController.getMe', err); // Enhance this log
       res.status(500).json({ success: false, message: 'Error obteniendo información del estudiante' });
     }
   }
@@ -250,6 +253,47 @@ class StudentController {
     } catch (err) {
       logger.error('Error in StudentController.getMyAssignments', err);
       return res.status(500).json({ success: false, message: 'Error obteniendo asignaciones' });
+    }
+  }
+
+  // GET /api/students/search - Search students
+  async search(req, res) {
+    try {
+      const { subject, topic } = req.query;
+      
+      const where = {};
+      
+      // If subject is provided, look in interests
+      // Note: This assumes 'interests' is an ARRAY column in Postgres
+      if (subject) {
+        where.interests = { [Op.contains]: [subject] };
+      }
+
+      const students = await Student.findAll({
+        where,
+        include: [
+          {
+            model: User,
+            as: 'user',
+            attributes: ['id', 'firstName', 'lastName', 'email', 'avatar']
+          }
+        ]
+      });
+
+      // Map to format expected by frontend
+      const results = students.map(s => ({
+        id: s.id,
+        firstName: s.user?.firstName || 'Estudiante',
+        lastName: s.user?.lastName || '',
+        profilePicture: s.user?.avatar,
+        rating: 5.0 // Mock rating for now
+      }));
+
+      return res.json({ success: true, students: results });
+    } catch (err) {
+      logger.error('Error in StudentController.search', err);
+      // Return empty list instead of error to avoid breaking UI
+      return res.json({ success: true, students: [] });
     }
   }
 }

@@ -1,117 +1,247 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Editar Perfil Tutor</title>
+    <title>Editar Perfil Tutor - Schooling</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <style>
-        body {
-            background-color: #f8f9fa;
-        }
-        .form-section {
-            margin-top: 20px;
-        }
-    </style>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+    <link href="/CSS/Main.css" rel="stylesheet">
 </head>
-<body>
+<body class="bg-light">
 
 <div class="container my-5">
-    <div class="card shadow-sm">
-        <div class="card-body">
-            <h4 class="card-title">Editar Perfil del Tutor</h4>
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h4 class="card-title text-center mb-4">Editar Perfil de Tutor</h4>
+                    
+                    <div id="loading" class="text-center my-5">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Cargando...</span>
+                        </div>
+                    </div>
 
-            <form id="formEditarPerfil">
-                <div class="form-section">
-                    <label for="nombre" class="form-label">Nombre</label>
-                    <input type="text" class="form-control" id="nombre" required>
-                </div>
-                <div class="form-section">
-                    <label for="ubicacion" class="form-label">Ubicación</label>
-                    <input type="text" class="form-control" id="ubicacion" required>
-                </div>
-                <div class="form-section">
-                    <label for="correo" class="form-label">Correo</label>
-                    <input type="email" class="form-control" id="correo" required>
-                </div>
-                <div class="form-section">
-                    <label for="telefono" class="form-label">Teléfono</label>
-                    <input type="tel" class="form-control" id="telefono" required>
-                </div>
-                <div class="form-section">
-                    <label for="formacion" class="form-label">Formación Académica</label>
-                    <input type="text" class="form-control" id="formacion" required>
-                </div>
+                    <form id="editForm" style="display: none;">
+                        <!-- Foto de Perfil -->
+                        <div class="mb-4 text-center">
+                            <div class="position-relative d-inline-block">
+                                <img id="previewFoto" src="https://via.placeholder.com/100" alt="Foto de perfil" class="rounded-circle object-fit-cover" style="width: 120px; height: 120px; border: 3px solid #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                                <label for="fotoPerfil" class="position-absolute bottom-0 end-0 bg-primary text-white rounded-circle p-2" style="cursor: pointer; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;">
+                                    <span class="material-icons" style="font-size: 20px;">edit</span>
+                                </label>
+                            </div>
+                            <input type="file" class="form-control d-none" id="fotoPerfil" accept="image/*">
+                            <div class="form-text mt-2">Haz clic en el icono para cambiar la foto</div>
+                        </div>
 
-                <!-- Sección para subir la foto -->
-                <div class="form-section">
-                    <label for="foto" class="form-label">Foto de Perfil</label>
-                    <input type="file" class="form-control" id="foto" accept="image/*">
-                </div>
+                        <div class="row">
+                            <!-- Información Personal -->
+                            <div class="col-md-6 mb-3">
+                                <label for="firstName" class="form-label">Nombre</label>
+                                <input type="text" class="form-control" id="firstName" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="lastName" class="form-label">Apellido</label>
+                                <input type="text" class="form-control" id="lastName" required>
+                            </div>
+                        </div>
 
-                <div class="form-section text-center">
-                    <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Correo Electrónico</label>
+                            <input type="email" class="form-control" id="email" disabled readonly>
+                            <div class="form-text">El correo electrónico no se puede cambiar.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="phoneNumber" class="form-label">Teléfono</label>
+                            <input type="tel" class="form-control" id="phoneNumber">
+                        </div>
+
+                        <hr class="my-4">
+                        <h5 class="mb-3">Información Profesional</h5>
+
+                        <div class="mb-3">
+                            <label for="location" class="form-label">Ubicación</label>
+                            <input type="text" class="form-control" id="location" placeholder="Ciudad, País">
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="education" class="form-label">Formación Académica</label>
+                            <textarea class="form-control" id="education" rows="2" placeholder="Títulos, certificaciones..."></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="bio" class="form-label">Biografía / Sobre mí</label>
+                            <textarea class="form-control" id="bio" rows="3" placeholder="Cuéntanos sobre tu experiencia y metodología..."></textarea>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="hourlyRate" class="form-label">Tarifa por Hora ($)</label>
+                                <input type="number" class="form-control" id="hourlyRate" min="0" step="0.01">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="specialties" class="form-label">Especialidades</label>
+                                <input type="text" class="form-control" id="specialties" placeholder="Matemáticas, Física, Inglés...">
+                                <div class="form-text">Separadas por comas</div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2 mt-4">
+                            <button type="submit" class="btn btn-primary btn-lg">Guardar Cambios</button>
+                            <a href="Perfil_Tuto.html" class="btn btn-outline-secondary">Cancelar</a>
+                        </div>
+                    </form>
                 </div>
-            </form>
+            </div>
         </div>
     </div>
 </div>
 
-<script>
-    // Cargar los datos actuales del tutor para editarlos
-    const perfilTutor = JSON.parse(localStorage.getItem("perfilTutor"));
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/JS/config.js"></script>
+<script src="/JS/apiService.js"></script>
+<script src="/JS/authService.js"></script>
+<script src="/JS/utils.js"></script>
 
-    if (perfilTutor) {
-        document.getElementById("nombre").value = perfilTutor.nombre || "";
-        document.getElementById("ubicacion").value = perfilTutor.ubicacion || "";
-        document.getElementById("correo").value = perfilTutor.correo || "";
-        document.getElementById("telefono").value = perfilTutor.telefono || "";
-        document.getElementById("formacion").value = perfilTutor.formacion || "";
+<script>
+    let currentUser = null;
+    let currentTutor = null;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        // Verificar autenticación
+        currentUser = await authService.checkAuth();
+        if (!currentUser) {
+            window.location.href = 'Log in.html';
+            return;
+        }
+
+        if (currentUser.role !== 'tutor') {
+            alert('Esta página es solo para tutores');
+            window.location.href = 'Main.html';
+            return;
+        }
+
+        await loadProfileData();
+    });
+
+    async function loadProfileData() {
+        try {
+            // Cargar datos del tutor
+            const response = await apiService.get('/tutors/me');
+            if (response.success) {
+                currentTutor = response.data;
+                populateForm(currentTutor);
+            }
+            
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('editForm').style.display = 'block';
+        } catch (error) {
+            console.error('Error loading profile:', error);
+            // Si falla porque no existe el perfil, intentamos inicializarlo o mostrar formulario vacío
+            if (error.status === 404) {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('editForm').style.display = 'block';
+                // Pre-llenar datos de usuario al menos
+                document.getElementById('firstName').value = currentUser.firstName || '';
+                document.getElementById('lastName').value = currentUser.lastName || '';
+                document.getElementById('email').value = currentUser.email || '';
+                document.getElementById('phoneNumber').value = currentUser.phoneNumber || '';
+            } else {
+                alert('Error al cargar el perfil');
+            }
+        }
     }
 
-    // Guardar los cambios en localStorage
-    document.getElementById("formEditarPerfil").addEventListener("submit", function (e) {
-        e.preventDefault();
+    function populateForm(tutor) {
+        const user = tutor.user || currentUser;
+        
+        // Datos de usuario
+        document.getElementById('firstName').value = user.firstName || '';
+        document.getElementById('lastName').value = user.lastName || '';
+        document.getElementById('email').value = user.email || '';
+        document.getElementById('phoneNumber').value = user.phoneNumber || '';
+        
+        if (user.avatar) {
+            document.getElementById('previewFoto').src = user.avatar;
+        }
 
-        // Obtener la imagen seleccionada
-        const fotoInput = document.getElementById("foto");
-        let fotoBase64 = null;
+        // Datos de tutor
+        document.getElementById('location').value = tutor.location || '';
+        document.getElementById('education').value = Array.isArray(tutor.education) ? tutor.education.join(', ') : (tutor.education || '');
+        document.getElementById('bio').value = tutor.bio || '';
+        document.getElementById('hourlyRate').value = tutor.hourlyRate || '';
+        document.getElementById('specialties').value = Array.isArray(tutor.specialties) ? tutor.specialties.join(', ') : (tutor.specialties || '');
+    }
 
-        if (fotoInput.files && fotoInput.files[0]) {
+    // Preview de imagen
+    document.getElementById('fotoPerfil').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
             const reader = new FileReader();
-            reader.onloadend = function () {
-                fotoBase64 = reader.result;
-                guardarPerfil(fotoBase64);
+            reader.onload = function(event) {
+                document.getElementById('previewFoto').src = event.target.result;
             };
-            reader.readAsDataURL(fotoInput.files[0]);
-        } else {
-            // Si no se seleccionó una imagen, mantén la imagen actual
-            fotoBase64 = perfilTutor ? perfilTutor.fotoPerfil : "https://via.placeholder.com/100";
-            guardarPerfil(fotoBase64);
+            reader.readAsDataURL(file);
         }
     });
 
-    function guardarPerfil(fotoBase64) {
-        // Crear un objeto con los nuevos datos
-        const perfilActualizado = {
-            nombre: document.getElementById("nombre").value,
-            ubicacion: document.getElementById("ubicacion").value,
-            correo: document.getElementById("correo").value,
-            telefono: document.getElementById("telefono").value,
-            formacion: document.getElementById("formacion").value,
-            fotoPerfil: fotoBase64
-        };
+    // Manejar envío del formulario
+    document.getElementById('editForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const submitBtn = this.querySelector('button[type="submit"]');
+        const originalText = submitBtn.textContent;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Guardando...';
 
-        // Guardar el objeto actualizado en localStorage
-        localStorage.setItem("perfilTutor", JSON.stringify(perfilActualizado));
+        try {
+            // 1. Actualizar datos de usuario
+            const userData = {
+                firstName: document.getElementById('firstName').value,
+                lastName: document.getElementById('lastName').value,
+                phoneNumber: document.getElementById('phoneNumber').value
+            };
+            
+            await apiService.put('/users/me', userData);
 
-        alert("Perfil actualizado con éxito");
+            // 2. Actualizar datos de tutor
+            const specialtiesStr = document.getElementById('specialties').value;
+            const educationStr = document.getElementById('education').value;
 
-        // Redirigir al perfil actualizado
-        window.location.href = "/HTML/Perfil_Tuto.html";  // Redirige a la página del perfil
-    }
+            const tutorData = {
+                location: document.getElementById('location').value,
+                bio: document.getElementById('bio').value,
+                hourlyRate: parseFloat(document.getElementById('hourlyRate').value) || 0,
+                specialties: specialtiesStr ? specialtiesStr.split(',').map(s => s.trim()) : [],
+                education: educationStr ? educationStr.split(',').map(s => s.trim()) : [],
+                isAvailable: true // Por defecto disponible al editar
+            };
+
+            // Si ya existe el perfil usamos PUT, si no POST (aunque el backend maneja init-profile, aquí asumimos que ya existe o usamos update)
+            // Para simplificar, intentaremos update. Si falla con 404, podríamos intentar create/init.
+            // Pero como cargamos /tutors/me al inicio, sabemos si existe.
+            
+            if (currentTutor) {
+                await apiService.put('/tutors/profile', tutorData);
+            } else {
+                // Si no existía (caso raro si pasó el check inicial), lo creamos
+                await apiService.post('/tutors/profile', tutorData);
+            }
+
+            alert('Perfil actualizado exitosamente');
+            window.location.href = 'Perfil_Tuto.html';
+
+        } catch (error) {
+            console.error('Error updating profile:', error);
+            alert('Error al actualizar el perfil: ' + (error.message || 'Error desconocido'));
+            submitBtn.disabled = false;
+            submitBtn.textContent = originalText;
+        }
+    });
 </script>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

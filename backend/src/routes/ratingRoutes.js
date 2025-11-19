@@ -30,6 +30,15 @@ router.get('/user/:userId', authenticate, paginationValidation, ...uuidValidatio
 });
 
 /**
+ * GET /api/ratings/user/:userId/average
+ * Obtener promedio de calificaciones de un usuario
+ * Público (no requiere autenticación)
+ */
+router.get('/user/:userId/average', ...uuidValidation('userId'), (req, res) => {
+  ratingController.getUserAverageRating(req, res);
+});
+
+/**
  * GET /api/ratings/session/:sessionId
  * Obtener calificación de una sesión específica
  * Requiere: autenticación

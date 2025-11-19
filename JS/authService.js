@@ -247,6 +247,28 @@ class AuthService {
   }
 
   /**
+   * Verificar autenticación y obtener usuario actual
+   * Compatible con llamadas legacy
+   */
+  async checkAuth() {
+    try {
+      if (!this.isAuthenticated()) {
+        return null;
+      }
+      // Intentar obtener del servidor para asegurar validez
+      try {
+        return await this.fetchCurrentUser();
+      } catch (e) {
+        // Si falla el servidor, intentar devolver local si existe
+        return this.getCurrentUser();
+      }
+    } catch (error) {
+      console.error('Check auth failed:', error);
+      return null;
+    }
+  }
+
+  /**
    * Verificar si el usuario está autenticado
    */
   isAuthenticated() {
