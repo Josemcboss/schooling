@@ -60,29 +60,118 @@ const upload = multer({
 router.use(authenticate);
 
 /**
- * @route   POST /api/assignments
- * @desc    Crear nueva asignación
- * @access  Private (Tutor)
- * @body    {string} titulo - Título de la asignación
- * @body    {string} descripcion - Descripción detallada
- * @body    {string} instrucciones - Instrucciones opcionales
- * @body    {string} estudianteId - ID del estudiante
- * @body    {string} sessionId - ID de sesión (opcional)
- * @body    {string} fechaVencimiento - Fecha de vencimiento (ISO)
- * @body    {string} prioridad - baja, media, alta, urgente
+ * @swagger
+ * /api/assignments:
+ *   post:
+ *     summary: Crear nueva asignación
+ *     description: Permite a un tutor crear una asignación para un estudiante
+ *     tags: [Assignments]
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - titulo
+ *               - descripcion
+ *               - estudianteId
+ *               - fechaVencimiento
+ *             properties:
+ *               titulo:
+ *                 type: string
+ *                 maxLength: 200
+ *                 description: Título de la asignación
+ *               descripcion:
+ *                 type: string
+ *                 description: Descripción detallada
+ *               instrucciones:
+ *                 type: string
+ *                 description: Instrucciones adicionales (opcional)
+ *               estudianteId:
+ *                 type: string
+ *                 format: uuid
+ *                 description: ID del estudiante
+ *               sessionId:
+ *                 type: string
+ *                 format: uuid
+ *                 description: ID de sesión relacionada (opcional)
+ *               fechaVencimiento:
+ *                 type: string
+ *                 format: date-time
+ *                 description: Fecha límite de entrega
+ *               prioridad:
+ *                 type: string
+ *                 enum: [baja, media, alta, urgente]
+ *                 default: media
+ *                 description: Nivel de prioridad
+ *     responses:
+ *       201:
+ *         description: Asignación creada exitosamente
+ *       400:
+ *         description: Datos inválidos
+ *       401:
+ *         description: No autenticado
+ *       403:
+ *         description: No autorizado (solo tutores)
  */
 router.post('/', authorize(['tutor']), createAssignmentValidation, assignmentController.create);
 
 /**
- * @route   GET /api/assignments
- * @desc    Obtener asignaciones con filtros
- * @access  Private
- * @query   {string} estado - Filtrar por estado
- * @query   {string} estudianteId - Filtrar por estudiante (admin)
- * @query   {string} tutorId - Filtrar por tutor (admin)
- * @query   {boolean} vencidas - Solo asignaciones vencidas
- * @query   {boolean} proximas - Solo próximas a vencer (7 días)
- * @query   {string} filtro - Búsqueda por texto
+ * @swagger
+ * /api/assignments:
+ *   get:
+ *     summary: Obtener asignaciones con filtros
+ *     description: Lista todas las asignaciones del usuario con opciones de filtrado
+ *     tags: [Assignments]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: estado
+ *         schema:
+ *           type: string
+ *           enum: [pendiente, entregada, calificada, vencida, cancelada]
+ *         description: Filtrar por estado
+ *       - in: query
+ *         name: estudianteId
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: Filtrar por estudiante (admin)
+ *       - in: query
+ *         name: tutorId
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: Filtrar por tutor (admin)
+ *       - in: query
+ *         name: vencidas
+ *         schema:
+ *           type: boolean
+ *         description: Solo asignaciones vencidas
+ *       - in: query
+ *         name: proximas
+ *         schema:
+ *           type: boolean
+ *         description: Solo próximas a vencer (7 días)
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 50
+ *       - in: query
+ *         name: offset
+ *         schema:
+ *           type: integer
+ *           default: 0
+ *     responses:
+ *       200:
+ *         description: Lista de asignaciones
+ *       401:
+ *         description: No autenticado
  */
 router.get('/', paginationValidation, assignmentController.list);
 
@@ -108,20 +197,99 @@ router.get('/:id', ...uuidValidation('id'), assignmentController.getById);
 router.put('/:id', authorize(['tutor', 'admin']), ...uuidValidation('id'), assignmentController.update);
 
 /**
- * @route   POST /api/assignments/:id/submit
- * @desc    Entregar asignación (estudiante envía archivos)
- * @access  Private (Estudiante)
- * @body    {string} comentarios - Comentarios del estudiante
+ * @swagger
+ * /api/assignments/{id}/submit:
+ *   post:
+ *     summary: Entregar asignación
+ *     description: Permite a un estudiante entregar archivos para una asignación
+ *     tags: [Assignments]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: ID de la asignación
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               comentarios:
+ *                 type: string
+ *                 description: Comentarios del estudiante
+ *               archivos:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                   format: binary
+ *                 maxItems: 5
+ *                 description: Archivos a entregar (máx 5, 10MB cada uno)
+ *     responses:
+ *       200:
+ *         description: Asignación entregada exitosamente
+ *       400:
+ *         description: Datos inválidos o archivo no permitido
+ *       401:
+ *         description: No autenticado
+ *       404:
+ *         description: Asignación no encontrada
  */
 router.post('/:id/submit', upload.array('archivos', 5), submitAssignmentValidation, assignmentController.submit);
 
 /**
- * @route   POST /api/assignments/:id/grade
- * @desc    Calificar asignación
- * @access  Private (Tutor)
- * @body    {number} calificacion - 0-100
- * @body    {string} comentario - Comentario de calificación
- * @body    {object} puntuacionRubrica - Puntuación por criterio
+ * @swagger
+ * /api/assignments/{id}/grade:
+ *   post:
+ *     summary: Calificar asignación
+ *     description: Permite a un tutor calificar la asignación entregada
+ *     tags: [Assignments]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: ID de la asignación
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - calificacion
+ *             properties:
+ *               calificacion:
+ *                 type: number
+ *                 minimum: 0
+ *                 maximum: 100
+ *                 description: Calificación numérica (0-100)
+ *               comentario:
+ *                 type: string
+ *                 description: Retroalimentación del tutor
+ *               puntuacionRubrica:
+ *                 type: object
+ *                 description: Puntuación por criterios de rúbrica
+ *     responses:
+ *       200:
+ *         description: Asignación calificada exitosamente
+ *       400:
+ *         description: Datos inválidos
+ *       401:
+ *         description: No autenticado
+ *       403:
+ *         description: No autorizado (solo tutores)
+ *       404:
+ *         description: Asignación no encontrada
  */
 router.post('/:id/grade', authorize(['tutor', 'admin']), gradeAssignmentValidation, assignmentController.grade);
 
