@@ -160,41 +160,53 @@ class RatingController {
     try {
       const { userId } = req.params;
 
+      // El usuario puede ser calificado como tutor o como estudiante
+      // Usamos OR para buscar en ambos campos
       const result = await Rating.findOne({
         attributes: [
-          [fn('AVG', col('score')), 'average'],
+          [fn('AVG', col('rating')), 'average'],
           [fn('COUNT', col('id')), 'total']
         ],
-        where: { toUserId: userId },
+        where: {
+          [Op.or]: [
+            { tutorId: userId },
+            { studentId: userId }
+          ]
+        },
         raw: true
       });
 
       // Obtener desglose por estrellas
       const breakdown = await Rating.findAll({
         attributes: [
-          'score',
+          'rating',
           [fn('COUNT', col('id')), 'count']
         ],
-        where: { toUserId: userId },
-        group: ['score'],
+        where: {
+          [Op.or]: [
+            { tutorId: userId },
+            { studentId: userId }
+          ]
+        },
+        group: ['rating'],
         raw: true,
-        order: [['score', 'DESC']]
+        order: [['rating', 'DESC']]
       });
 
       return res.status(200).json({
         success: true,
         data: {
-          average: result?.average ? parseFloat(result.average).toFixed(2) : 0,
-          total: result?.total || 0,
+          average: result?.average ? parseFloat(result.average).toFixed(2) : '0.00',
+          total: parseInt(result?.total) || 0,
           breakdown: breakdown.reduce((acc, item) => {
-            acc[item.score] = item.count;
+            acc[item.rating] = parseInt(item.count);
             return acc;
           }, {})
         }
       });
     } catch (error) {
-      logger.error('Error fetching average rating', { error: error.message });
-      return res.status(500).json({ success: false, message: 'Error al obtener promedio de calificación' });
+      logger.error('Error fetching average rating', { error: error.message, stack: error.stack });
+      return res.status(500).json({ success: false, message: 'Error al obtener promedio de calificación', error: error.message });
     }
   }
 

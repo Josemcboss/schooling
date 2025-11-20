@@ -251,9 +251,9 @@
         window.location.href = '/HTML/Login.html';
     }
 
-    // Verificar rol de estudiante
+    // Verificar rol de estudiante (admin puede acceder a todas las páginas)
     const user = authService.getCurrentUser();
-    if (user && user.role !== 'student') {
+    if (user && user.role !== 'student' && user.role !== 'admin') {
         window.location.href = '/HTML/Main_tuto.html';
     }
 

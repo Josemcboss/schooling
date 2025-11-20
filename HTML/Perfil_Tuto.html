@@ -255,8 +255,8 @@
             return;
         }
 
-        // Verificar que sea tutor
-        if (user.role !== 'tutor') {
+        // Verificar que sea tutor o admin
+        if (user.role !== 'tutor' && user.role !== 'admin') {
             window.location.href = '/HTML/Main_tuto.html';
             return;
         }

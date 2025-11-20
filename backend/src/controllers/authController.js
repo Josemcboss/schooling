@@ -604,6 +604,46 @@ class AuthController {
       return errorResponse(res, 'Error al reenviar email', 500);
     }
   }
+
+  /**
+   * @route GET /api/auth/profile
+   * @desc Obtener perfil del usuario actual
+   * @access Private
+   * 
+   * @returns {200} Datos del usuario con perfil relacionado
+   * @returns {404} Usuario no encontrado
+   * @returns {500} Error del servidor
+   */
+  async getProfile(req, res) {
+    try {
+      const userId = req.user.id;
+
+      const user = await User.findByPk(userId, {
+        attributes: { exclude: ['password', 'refreshToken', 'resetPasswordToken', 'emailVerificationToken'] },
+        include: [
+          {
+            model: Student,
+            as: 'studentProfile',
+            required: false
+          },
+          {
+            model: Tutor,
+            as: 'tutorProfile',
+            required: false
+          }
+        ]
+      });
+
+      if (!user) {
+        return errorResponse(res, 'Usuario no encontrado', 404);
+      }
+
+      return successResponse(res, 'Perfil obtenido exitosamente', user);
+    } catch (error) {
+      logger.error('Error in getProfile:', error);
+      return errorResponse(res, 'Error al obtener perfil', 500);
+    }
+  }
 }
 
 module.exports = new AuthController();

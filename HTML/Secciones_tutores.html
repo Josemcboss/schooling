@@ -620,9 +620,9 @@
             return;
         }
         
-        // Verificar que es tutor (el backend usa 'role', no 'userType')
-        if (user.role !== 'tutor') {
-            console.error('Usuario no es tutor, rol:', user.role);
+        // Verificar que es tutor o admin (el backend usa 'role', no 'userType')
+        if (user.role !== 'tutor' && user.role !== 'admin') {
+            console.error('Usuario no es tutor ni admin, rol:', user.role);
             showMessage('Esta página es solo para tutores', 'error');
             setTimeout(() => {
                 window.location.href = '/HTML/Main.html';

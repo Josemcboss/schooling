@@ -497,10 +497,13 @@ class SessionController {
         return res.status(400).json({ success: false, message: 'No se puede cancelar una sesión completada o ya cancelada' });
       }
 
+      // Determine who is cancelling (student or tutor)
+      const cancelledBy = session.student.userId === user.userId ? 'student' : 'tutor';
+
       await session.update({ 
         status: 'cancelled',
         cancellationReason: reason,
-        cancelledBy: user.userId,
+        cancelledBy: cancelledBy,
         cancelledAt: new Date()
       });
 

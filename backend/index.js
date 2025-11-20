@@ -156,10 +156,12 @@ const startServer = async () => {
     }
 
     // Sincronizar modelos (solo en desarrollo)
-    if (config.isDevelopment) {
-      logger.info('Sincronizando modelos de la base de datos...');
-      await db.sync({ alter: true });
-    }
+    // Desactivado temporalmente para Supabase debido a conflictos de enum types
+    // if (config.isDevelopment) {
+    //   logger.info('Sincronizando modelos de la base de datos...');
+    //   await db.sync({ alter: true });
+    // }
+    logger.info('Usando esquema de base de datos existente (sync desactivado)');
 
     // Iniciar servidor
     const PORT = config.port;

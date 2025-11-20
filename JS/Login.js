@@ -74,7 +74,7 @@ async function handleLogin(event) {
         } else if (user.role === 'tutor') {
           window.location.href = '/HTML/Main_tuto.html';
         } else if (user.role === 'admin') {
-          window.location.href = '/HTML/Admin.html';
+          window.location.href = '/HTML/Admin_Reportes.html';
         } else {
           window.location.href = '/HTML/Main.html';
         }

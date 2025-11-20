@@ -3,7 +3,7 @@
  * Gestiona reportes/denuncias de usuarios
  */
 
-const { Report, Session, User } = require('../models');
+const { UserReport, Session, User } = require('../models');
 const logger = require('../utils/logger');
 const { Op } = require('sequelize');
 
@@ -80,7 +80,7 @@ class ReportController {
       }
 
       // Crear reporte
-      const report = await Report.create({
+      const report = await UserReport.create({
         sessionId: sessionId || null,
         userId,
         reportedUserId,
@@ -117,27 +117,26 @@ class ReportController {
       const whereClause = {};
       if (status) whereClause.status = status;
 
-      const reports = await Report.findAll({
+      const reports = await UserReport.findAll({
         where: whereClause,
         include: [
           {
             model: User,
             as: 'reporter',
-            attributes: ['id', 'firstName', 'lastName', 'email', 'profilePicture']
+            attributes: ['id', 'firstName', 'lastName', 'email'],
+            required: false
           },
           {
             model: User,
             as: 'reportedUser',
-            attributes: ['id', 'firstName', 'lastName', 'email', 'profilePicture', 'role']
+            attributes: ['id', 'firstName', 'lastName', 'email', 'role'],
+            required: false
           },
           {
             model: Session,
             as: 'session',
             attributes: ['id', 'subject', 'createdAt'],
-            include: [
-              { model: User, as: 'student', attributes: ['id', 'firstName', 'lastName'] },
-              { model: User, as: 'tutor', attributes: ['id', 'firstName', 'lastName'] }
-            ]
+            required: false
           }
         ],
         order: [[sortBy, order]],
@@ -145,7 +144,7 @@ class ReportController {
         offset: parseInt(offset)
       });
 
-      const total = await Report.count({ where: whereClause });
+      const total = await UserReport.count({ where: whereClause });
 
       return res.status(200).json({
         success: true,
@@ -154,8 +153,9 @@ class ReportController {
         statuses: ['pending', 'investigating', 'resolved', 'dismissed']
       });
     } catch (error) {
-      logger.error('Error fetching reports', { error: error.message, userId: req.user?.userId });
-      return res.status(500).json({ success: false, message: 'Error al obtener reportes' });
+      logger.error('Error fetching reports', { error: error.message, stack: error.stack, userId: req.user?.userId });
+      console.error('Full error:', error);
+      return res.status(500).json({ success: false, message: 'Error al obtener reportes', error: error.message });
     }
   }
 
@@ -175,7 +175,7 @@ class ReportController {
 
       const { limit = 10, offset = 0 } = req.query;
 
-      const reports = await Report.findAll({
+      const reports = await UserReport.findAll({
         where: { userId },
         include: [
           {
@@ -189,7 +189,7 @@ class ReportController {
         offset: parseInt(offset)
       });
 
-      const total = await Report.count({ where: { userId } });
+      const total = await UserReport.count({ where: { userId } });
 
       return res.status(200).json({
         success: true,
@@ -197,8 +197,9 @@ class ReportController {
         pagination: { total, limit: parseInt(limit), offset: parseInt(offset) }
       });
     } catch (error) {
-      logger.error('Error fetching user reports', { error: error.message });
-      return res.status(500).json({ success: false, message: 'Error al obtener reportes del usuario' });
+      logger.error('Error fetching user reports', { error: error.message, stack: error.stack });
+      console.error('Full error:', error);
+      return res.status(500).json({ success: false, message: 'Error al obtener reportes del usuario', error: error.message });
     }
   }
 
@@ -223,7 +224,7 @@ class ReportController {
         });
       }
 
-      const report = await Report.findByPk(reportId);
+      const report = await UserReport.findByPk(reportId);
       if (!report) {
         return res.status(404).json({ success: false, message: 'Reporte no encontrado' });
       }
@@ -264,7 +265,7 @@ class ReportController {
       }
 
       // Total por estado
-      const statsByStatus = await Report.findAll({
+      const statsByStatus = await UserReport.findAll({
         attributes: [
           'status',
           [require('sequelize').fn('COUNT', require('sequelize').col('id')), 'count']
@@ -274,7 +275,7 @@ class ReportController {
       });
 
       // Total por razón
-      const statsByReason = await Report.findAll({
+      const statsByReason = await UserReport.findAll({
         attributes: [
           'reason',
           [require('sequelize').fn('COUNT', require('sequelize').col('id')), 'count']
@@ -284,22 +285,22 @@ class ReportController {
       });
 
       // Usuarios más reportados
-      const mostReportedUsers = await Report.findAll({
+      const mostReportedUsers = await UserReport.findAll({
         attributes: [
-          'reportedUserId',
-          [require('sequelize').fn('COUNT', require('sequelize').col('id')), 'reportCount']
+          [require('sequelize').col('UserReport.reported_user_id'), 'reportedUserId'],
+          [require('sequelize').fn('COUNT', require('sequelize').col('UserReport.id')), 'reportCount']
         ],
         include: [
           {
             model: User,
             as: 'reportedUser',
-            attributes: ['id', 'firstName', 'lastName', 'email']
+            attributes: ['id', 'firstName', 'lastName', 'email'],
+            required: false
           }
         ],
-        group: ['reportedUserId'],
-        order: [[require('sequelize').fn('COUNT', require('sequelize').col('id')), 'DESC']],
+        group: ['UserReport.reported_user_id', 'reportedUser.id'],
+        order: [[require('sequelize').fn('COUNT', require('sequelize').col('UserReport.id')), 'DESC']],
         limit: 10,
-        raw: true,
         subQuery: false
       });
 
@@ -312,8 +313,9 @@ class ReportController {
         }
       });
     } catch (error) {
-      logger.error('Error fetching report stats', { error: error.message });
-      return res.status(500).json({ success: false, message: 'Error al obtener estadísticas de reportes' });
+      logger.error('Error fetching report stats', { error: error.message, stack: error.stack });
+      console.error('Full error:', error);
+      return res.status(500).json({ success: false, message: 'Error al obtener estadísticas de reportes', error: error.message });
     }
   }
 }

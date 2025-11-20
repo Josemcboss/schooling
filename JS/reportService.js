@@ -345,6 +345,116 @@ class ReportService {
       end: now.toISOString().split('T')[0]
     };
   }
+
+  /**
+   * Obtener estadísticas de reportes (Admin)
+   */
+  async getReportStats() {
+    try {
+      const response = await apiService.get('/reports/stats');
+      return response;
+    } catch (error) {
+      console.error('Error fetching report stats:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Obtener lista de reportes (Admin)
+   * @param {Object} params - Parámetros de filtrado (status, limit, offset, sortBy, order)
+   */
+  async getReports(params = {}) {
+    try {
+      const { status = 'pending', limit = 20, offset = 0, sortBy = 'createdAt', order = 'DESC' } = params;
+      const queryString = new URLSearchParams({ status, limit, offset, sortBy, order }).toString();
+      const response = await apiService.get(`/reports?${queryString}`);
+      return response;
+    } catch (error) {
+      console.error('Error fetching reports:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Actualizar estado de un reporte (Admin)
+   * @param {string} reportId - ID del reporte
+   * @param {string} status - Nuevo estado (pending, investigating, resolved, dismissed)
+   * @param {string} notes - Notas del admin (opcional)
+   */
+  async updateReportStatus(reportId, status, notes = '') {
+    try {
+      const response = await apiService.put(`/reports/${reportId}`, { status, notes });
+      return response;
+    } catch (error) {
+      console.error('Error updating report status:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Crear un nuevo reporte
+   * @param {Object} reportData - Datos del reporte (sessionId, reportedUserId, reason, description)
+   */
+  async createReport(reportData) {
+    try {
+      const response = await apiService.post('/reports', reportData);
+      return response;
+    } catch (error) {
+      console.error('Error creating report:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Obtener reportes de un usuario
+   * @param {string} userId - ID del usuario
+   * @param {Object} params - Parámetros de paginación (limit, offset)
+   */
+  async getUserReports(userId, params = {}) {
+    try {
+      const { limit = 10, offset = 0 } = params;
+      const queryString = new URLSearchParams({ limit, offset }).toString();
+      const response = await apiService.get(`/reports/user/${userId}?${queryString}`);
+      return response;
+    } catch (error) {
+      console.error('Error fetching user reports:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Obtener badge HTML para estado de reporte
+   * @param {string} status - Estado del reporte
+   * @returns {string} HTML del badge
+   */
+  getStatusBadge(status) {
+    const badges = {
+      'pending': '<span class="badge bg-warning">Pendiente</span>',
+      'investigating': '<span class="badge bg-info">Investigando</span>',
+      'resolved': '<span class="badge bg-success">Resuelto</span>',
+      'dismissed': '<span class="badge bg-secondary">Descartado</span>'
+    };
+    return badges[status] || '<span class="badge bg-secondary">Desconocido</span>';
+  }
+
+  /**
+   * Obtener etiqueta legible para razón de reporte
+   * @param {string} reason - Razón del reporte
+   * @returns {string} Etiqueta legible
+   */
+  getReasonLabel(reason) {
+    const labels = {
+      'inappropriate_behavior': 'Comportamiento Inapropiado',
+      'offensive_language': 'Lenguaje Ofensivo',
+      'no_show': 'No Se Presentó',
+      'unqualified_tutor': 'Tutor No Calificado',
+      'payment_issue': 'Problema de Pago',
+      'scam_attempt': 'Intento de Estafa',
+      'harassment': 'Acoso',
+      'other': 'Otro'
+    };
+    return labels[reason] || reason;
+  }
 }
 
 // Crear instancia global

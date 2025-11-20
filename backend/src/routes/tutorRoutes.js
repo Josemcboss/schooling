@@ -38,10 +38,12 @@ const upload = multer({
 // Public routes
 router.get('/available', tutorListValidation, tutorController.search);
 router.get('/search', tutorListValidation, tutorController.search);
-router.get('/:id', ...uuidValidation('id'), tutorController.getById);
 
-// Protected tutor routes
+// Protected tutor routes (must be before /:id to avoid matching /me as an id)
 router.get('/me', authenticate, authorize('tutor'), tutorController.getMe);
+
+// Public route with param (must be after /me)
+router.get('/:id', ...uuidValidation('id'), tutorController.getById);
 router.post('/init-profile', authenticate, authorize('tutor'), tutorController.initProfile);
 router.post('/profile', authenticate, authorize('tutor'), tutorProfileValidation, tutorController.createProfile);
 router.put('/profile', authenticate, authorize('tutor'), tutorProfileValidation, tutorController.updateProfile);

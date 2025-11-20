@@ -72,7 +72,10 @@ function getSafeImageUrl(imgUrl, fallbackUrl = '/Imagenes/default-avatar.png') {
   const sanitized = sanitizeUrl(imgUrl);
   
   if (!sanitized) {
-    console.warn('Invalid image URL, using fallback:', imgUrl);
+    // Solo mostrar advertencia si se proporcionó una URL inválida (no null/undefined)
+    if (imgUrl && imgUrl !== null && imgUrl !== undefined) {
+      console.warn('Invalid image URL, using fallback:', imgUrl);
+    }
     return fallbackUrl;
   }
   

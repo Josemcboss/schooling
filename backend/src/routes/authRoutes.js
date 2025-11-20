@@ -236,6 +236,17 @@ router.get(
 // ===== RUTAS PROTEGIDAS (requieren autenticación) =====
 
 /**
+ * @route   GET /api/auth/profile
+ * @desc    Obtener perfil del usuario actual
+ * @access  Private
+ */
+router.get(
+  '/profile',
+  authenticate,
+  authController.getProfile
+);
+
+/**
  * @route   POST /api/auth/logout
  * @desc    Cerrar sesión (invalidar refresh token)
  * @access  Private

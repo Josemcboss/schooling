@@ -199,8 +199,8 @@
             return;
         }
 
-        // Verificar que sea estudiante
-        if (user.role !== 'student') {
+        // Verificar que sea estudiante o admin
+        if (user.role !== 'student' && user.role !== 'admin') {
             window.location.href = '/HTML/Main.html';
             return;
         }

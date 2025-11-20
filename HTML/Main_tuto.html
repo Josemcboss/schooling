@@ -178,7 +178,7 @@
     document.addEventListener('DOMContentLoaded', async () => {
         try {
             const user = authService.getCurrentUser();
-            if (!user || user.role !== 'tutor') {
+            if (!user || (user.role !== 'tutor' && user.role !== 'admin')) {
                 window.location.href = '/HTML/Login.html';
                 return;
             }
