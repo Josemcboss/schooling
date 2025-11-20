@@ -30,6 +30,21 @@ const options = {
         description: 'Production server'
       }
     ],
+    tags: [
+      { name: 'Auth', description: 'Autenticación y gestión de usuarios' },
+      { name: 'Users', description: 'Gestión de usuarios' },
+      { name: 'Tutors', description: 'Gestión de tutores' },
+      { name: 'Students', description: 'Gestión de estudiantes' },
+      { name: 'Sessions', description: 'Sesiones de tutoría' },
+      { name: 'Payments', description: 'Pagos y transacciones' },
+      { name: 'Messages', description: 'Mensajería' },
+      { name: 'Chat', description: 'Chat en tiempo real' },
+      { name: 'Assignments', description: 'Asignaciones y tareas' },
+      { name: 'Notifications', description: 'Notificaciones' },
+      { name: 'Ratings', description: 'Calificaciones y reseñas' },
+      { name: 'Reports', description: 'Reportes y denuncias' },
+      { name: 'Admin', description: 'Administración del sistema' }
+    ],
     components: {
       securitySchemes: {
         BearerAuth: {
@@ -201,7 +216,14 @@ const options = {
     './src/routes/sessionRoutes.js',
     './src/routes/paymentRoutes.js',
     './src/routes/assignmentRoutes.js',
-    './src/routes/chatRoutes.js'
+    './src/routes/chatRoutes.js',
+    './src/routes/ratingRoutes.js',
+    './src/routes/reportRoutes.js',
+    './src/routes/tutorRoutes.js',
+    './src/routes/studentRoutes.js',
+    './src/routes/messageRoutes.js',
+    './src/routes/userRoutes.js',
+    './src/routes/adminRoutes.js'
   ]
 };
 
