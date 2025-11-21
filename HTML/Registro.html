@@ -16,6 +16,7 @@
     
     <!-- Scripts del sistema (en orden) -->
     <script src="/JS/config.js"></script>
+    <script src="/JS/themeService.js"></script>
     <script src="/JS/apiService.js"></script>
     <script src="/JS/authService.js"></script>
     <script src="/JS/services.js"></script>
@@ -25,6 +26,9 @@
 </head>
 
 <body>
+
+    <!-- Theme Toggle Button -->
+    <div style="position: fixed; top: 20px; right: 20px; z-index: 1000;" id="theme-toggle-container"></div>
 
     <div class="iphone-pro-max">
         <div class="div">
@@ -113,6 +117,19 @@
     
     <!-- Script específico de registro (debe cargarse al final) -->
     <script src="/JS/Resgscript.js"></script>
+    
+    <!-- Initialize theme toggle -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.themeService) {
+                themeService.initThemeToggle('#theme-toggle-container', {
+                    className: 'btn btn-outline-secondary',
+                    showIcon: true,
+                    showText: false
+                });
+            }
+        });
+    </script>
 </body>
 
 </html>

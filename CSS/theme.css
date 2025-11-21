@@ -1,0 +1,475 @@
+/**
+ * Sistema de temas - Modo claro y oscuro
+ * Define variables CSS para colores y estilos según el tema
+ */
+
+:root {
+  /* Colores principales - Modo Claro */
+  --primary-color: #4a90e2;
+  --primary-hover: #357abd;
+  --primary-light: #e3f2fd;
+  --secondary-color: #6c757d;
+  --accent-color: #28a745;
+  --danger-color: #dc3545;
+  --warning-color: #ffc107;
+  --info-color: #17a2b8;
+  
+  /* Backgrounds */
+  --bg-primary: #ffffff;
+  --bg-secondary: #f8f9fa;
+  --bg-tertiary: #e9ecef;
+  --bg-overlay: rgba(0, 0, 0, 0.5);
+  
+  /* Textos */
+  --text-primary: #212529;
+  --text-secondary: #6c757d;
+  --text-muted: #adb5bd;
+  --text-inverse: #ffffff;
+  
+  /* Borders */
+  --border-color: #dee2e6;
+  --border-light: #e9ecef;
+  --border-dark: #ced4da;
+  
+  /* Sombras */
+  --shadow-sm: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+  --shadow-md: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+  --shadow-lg: 0 1rem 3rem rgba(0, 0, 0, 0.175);
+  
+  /* Cards y componentes */
+  --card-bg: #ffffff;
+  --card-border: #dee2e6;
+  --input-bg: #ffffff;
+  --input-border: #ced4da;
+  --input-focus-border: #80bdff;
+  --input-disabled-bg: #e9ecef;
+  
+  /* Navbar y sidebar */
+  --navbar-bg: #ffffff;
+  --navbar-text: #212529;
+  --sidebar-bg: #f8f9fa;
+  --sidebar-text: #495057;
+  --sidebar-hover: #e9ecef;
+  
+  /* Tablas */
+  --table-bg: #ffffff;
+  --table-border: #dee2e6;
+  --table-hover: #f8f9fa;
+  --table-striped: #f2f2f2;
+  
+  /* Modales */
+  --modal-bg: #ffffff;
+  --modal-header-bg: #f8f9fa;
+  
+  /* Badges y etiquetas */
+  --badge-success: #28a745;
+  --badge-danger: #dc3545;
+  --badge-warning: #ffc107;
+  --badge-info: #17a2b8;
+  
+  /* Scrollbar */
+  --scrollbar-track: #f1f1f1;
+  --scrollbar-thumb: #888;
+  --scrollbar-thumb-hover: #555;
+  
+  /* Transiciones */
+  --transition-speed: 0.3s;
+}
+
+/* Modo Oscuro */
+[data-theme="dark"] {
+  /* Colores principales - Modo Oscuro */
+  --primary-color: #5fa3e6;
+  --primary-hover: #7bb5eb;
+  --primary-light: #1a3a52;
+  --secondary-color: #8e9499;
+  --accent-color: #3dbd5d;
+  --danger-color: #e74c5c;
+  --warning-color: #ffce3a;
+  --info-color: #2ebdd1;
+  
+  /* Backgrounds */
+  --bg-primary: #1a1d23;
+  --bg-secondary: #22252d;
+  --bg-tertiary: #2a2e36;
+  --bg-overlay: rgba(0, 0, 0, 0.7);
+  
+  /* Textos */
+  --text-primary: #e4e6eb;
+  --text-secondary: #b0b3b8;
+  --text-muted: #8a8d91;
+  --text-inverse: #1a1d23;
+  
+  /* Borders */
+  --border-color: #3a3f47;
+  --border-light: #2e3239;
+  --border-dark: #4a4f57;
+  
+  /* Sombras */
+  --shadow-sm: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 0.5rem 1rem rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 1rem 3rem rgba(0, 0, 0, 0.5);
+  
+  /* Cards y componentes */
+  --card-bg: #22252d;
+  --card-border: #3a3f47;
+  --input-bg: #2a2e36;
+  --input-border: #3a3f47;
+  --input-focus-border: #5fa3e6;
+  --input-disabled-bg: #1a1d23;
+  
+  /* Navbar y sidebar */
+  --navbar-bg: #22252d;
+  --navbar-text: #e4e6eb;
+  --sidebar-bg: #1a1d23;
+  --sidebar-text: #b0b3b8;
+  --sidebar-hover: #2a2e36;
+  
+  /* Tablas */
+  --table-bg: #22252d;
+  --table-border: #3a3f47;
+  --table-hover: #2a2e36;
+  --table-striped: #262930;
+  
+  /* Modales */
+  --modal-bg: #22252d;
+  --modal-header-bg: #1a1d23;
+  
+  /* Badges y etiquetas */
+  --badge-success: #3dbd5d;
+  --badge-danger: #e74c5c;
+  --badge-warning: #ffce3a;
+  --badge-info: #2ebdd1;
+  
+  /* Scrollbar */
+  --scrollbar-track: #2a2e36;
+  --scrollbar-thumb: #4a4f57;
+  --scrollbar-thumb-hover: #5a5f67;
+}
+
+/* Aplicar variables a elementos globales */
+body {
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+  transition: background-color var(--transition-speed) ease, color var(--transition-speed) ease;
+}
+
+/* Cards */
+.card {
+  background-color: var(--card-bg);
+  border-color: var(--card-border);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.card-header {
+  background-color: var(--modal-header-bg);
+  border-bottom-color: var(--border-color);
+}
+
+/* Inputs y formularios */
+.form-control,
+.form-select {
+  background-color: var(--input-bg);
+  border-color: var(--input-border);
+  color: var(--text-primary);
+}
+
+.form-control:focus,
+.form-select:focus {
+  background-color: var(--input-bg);
+  border-color: var(--input-focus-border);
+  color: var(--text-primary);
+  box-shadow: 0 0 0 0.2rem rgba(95, 163, 230, 0.25);
+}
+
+.form-control:disabled,
+.form-select:disabled {
+  background-color: var(--input-disabled-bg);
+}
+
+.form-control::placeholder {
+  color: var(--text-muted);
+}
+
+/* Labels */
+.form-label {
+  color: var(--text-primary);
+}
+
+/* Buttons */
+.btn-primary {
+  background-color: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+.btn-primary:hover {
+  background-color: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+.btn-outline-primary {
+  color: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+.btn-outline-primary:hover {
+  background-color: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+/* Tablas */
+.table {
+  color: var(--text-primary);
+  background-color: var(--table-bg);
+  border-color: var(--table-border);
+}
+
+.table thead th {
+  border-bottom-color: var(--border-color);
+  background-color: var(--bg-tertiary);
+}
+
+.table tbody tr {
+  border-bottom-color: var(--table-border);
+}
+
+.table-hover tbody tr:hover {
+  background-color: var(--table-hover);
+}
+
+.table-striped tbody tr:nth-of-type(odd) {
+  background-color: var(--table-striped);
+}
+
+/* Modales */
+.modal-content {
+  background-color: var(--modal-bg);
+  border-color: var(--border-color);
+}
+
+.modal-header {
+  background-color: var(--modal-header-bg);
+  border-bottom-color: var(--border-color);
+}
+
+.modal-footer {
+  border-top-color: var(--border-color);
+}
+
+.modal-title {
+  color: var(--text-primary);
+}
+
+/* Navbar */
+.navbar {
+  background-color: var(--navbar-bg) !important;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.navbar-light .navbar-brand,
+.navbar-light .navbar-nav .nav-link {
+  color: var(--navbar-text);
+}
+
+.navbar-light .navbar-nav .nav-link:hover {
+  color: var(--primary-color);
+}
+
+/* Sidebar */
+.sidebar {
+  background-color: var(--sidebar-bg);
+  border-right: 1px solid var(--border-color);
+}
+
+.sidebar .nav-link {
+  color: var(--sidebar-text);
+}
+
+.sidebar .nav-link:hover,
+.sidebar .nav-link.active {
+  background-color: var(--sidebar-hover);
+  color: var(--primary-color);
+}
+
+/* Dropdown */
+.dropdown-menu {
+  background-color: var(--card-bg);
+  border-color: var(--border-color);
+}
+
+.dropdown-item {
+  color: var(--text-primary);
+}
+
+.dropdown-item:hover {
+  background-color: var(--sidebar-hover);
+}
+
+.dropdown-divider {
+  border-top-color: var(--border-color);
+}
+
+/* Alerts */
+.alert {
+  border-color: var(--border-color);
+}
+
+.alert-success {
+  background-color: rgba(61, 189, 93, 0.1);
+  color: var(--badge-success);
+  border-color: var(--badge-success);
+}
+
+.alert-danger {
+  background-color: rgba(231, 76, 92, 0.1);
+  color: var(--badge-danger);
+  border-color: var(--badge-danger);
+}
+
+.alert-warning {
+  background-color: rgba(255, 206, 58, 0.1);
+  color: var(--badge-warning);
+  border-color: var(--badge-warning);
+}
+
+.alert-info {
+  background-color: rgba(46, 189, 209, 0.1);
+  color: var(--badge-info);
+  border-color: var(--badge-info);
+}
+
+/* Badges */
+.badge {
+  color: var(--text-inverse);
+}
+
+/* List groups */
+.list-group-item {
+  background-color: var(--card-bg);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+
+.list-group-item:hover {
+  background-color: var(--sidebar-hover);
+}
+
+/* Breadcrumb */
+.breadcrumb {
+  background-color: var(--bg-tertiary);
+}
+
+.breadcrumb-item a {
+  color: var(--primary-color);
+}
+
+.breadcrumb-item.active {
+  color: var(--text-secondary);
+}
+
+/* Pagination */
+.pagination .page-link {
+  background-color: var(--card-bg);
+  border-color: var(--border-color);
+  color: var(--primary-color);
+}
+
+.pagination .page-link:hover {
+  background-color: var(--sidebar-hover);
+  border-color: var(--border-color);
+}
+
+.pagination .page-item.active .page-link {
+  background-color: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+/* Progress bars */
+.progress {
+  background-color: var(--bg-tertiary);
+}
+
+/* Tooltips */
+.tooltip-inner {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+
+/* Scrollbar personalizado */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+/* Text colors utilities */
+.text-primary {
+  color: var(--primary-color) !important;
+}
+
+.text-secondary {
+  color: var(--text-secondary) !important;
+}
+
+.text-muted {
+  color: var(--text-muted) !important;
+}
+
+/* Background utilities */
+.bg-light {
+  background-color: var(--bg-secondary) !important;
+}
+
+.bg-white {
+  background-color: var(--bg-primary) !important;
+}
+
+/* Border utilities */
+.border {
+  border-color: var(--border-color) !important;
+}
+
+.border-top {
+  border-top-color: var(--border-color) !important;
+}
+
+.border-bottom {
+  border-bottom-color: var(--border-color) !important;
+}
+
+.border-start {
+  border-left-color: var(--border-color) !important;
+}
+
+.border-end {
+  border-right-color: var(--border-color) !important;
+}
+
+/* Transiciones suaves para cambio de tema */
+* {
+  transition: background-color var(--transition-speed) ease, 
+              color var(--transition-speed) ease,
+              border-color var(--transition-speed) ease;
+}
+
+/* Desactivar transiciones en elementos interactivos */
+button, a, input, select, textarea {
+  transition: background-color 0.15s ease, 
+              color 0.15s ease,
+              border-color 0.15s ease,
+              box-shadow 0.15s ease;
+}
