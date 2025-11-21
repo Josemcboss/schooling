@@ -116,6 +116,7 @@
     </style>
 </head>
 <body>
+<div style="position: fixed; top: 20px; right: 20px; z-index: 1050;" id="theme-toggle-container"></div>
     <div class="container py-4">
         <a href="Pago.html" class="back-button">
             <span class="material-icons">arrow_back</span> Volver
@@ -325,5 +326,14 @@
             }
         });
     </script>
+
+<!-- Inicializar tema -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        if (window.themeService) {
+            themeService.initThemeToggle('theme-toggle-container');
+        }
+    });
+</script>
 </body>
 </html>

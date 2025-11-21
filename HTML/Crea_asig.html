@@ -59,6 +59,7 @@
     </style>
 </head>
 <body>
+<div style="position: fixed; top: 20px; right: 20px; z-index: 1050;" id="theme-toggle-container"></div>
     <div class="container">
         <div class="d-flex justify-content-between align-items-center my-3">
             <button class="btn btn-outline-secondary" onclick="history.back()">
@@ -310,5 +311,14 @@
 
         document.addEventListener('DOMContentLoaded', init);
     </script>
+
+<!-- Inicializar tema -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        if (window.themeService) {
+            themeService.initThemeToggle('theme-toggle-container');
+        }
+    });
+</script>
 </body>
 </html>

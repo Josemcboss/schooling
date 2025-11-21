@@ -86,5 +86,14 @@
     <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
     <!-- Archivo de Script -->
     <script src="/JS/Agregar_Cuen.js"></script>
+
+<!-- Inicializar tema -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        if (window.themeService) {
+            themeService.initThemeToggle('theme-toggle-container');
+        }
+    });
+</script>
 </body>
 </html>

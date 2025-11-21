@@ -256,6 +256,7 @@
   </style>
 </head>
 <body>
+<div style="position: fixed; top: 20px; right: 20px; z-index: 1050;" id="theme-toggle-container"></div>
   <!-- Navigation -->
   <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
     <div class="container">
@@ -551,5 +552,14 @@
       return div.innerHTML;
     }
   </script>
+
+<!-- Inicializar tema -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        if (window.themeService) {
+            themeService.initThemeToggle('theme-toggle-container');
+        }
+    });
+</script>
 </body>
 </html>

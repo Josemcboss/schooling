@@ -66,5 +66,14 @@
             
         </footer>
     </div>
+
+<!-- Inicializar tema -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        if (window.themeService) {
+            themeService.initThemeToggle('theme-toggle-container');
+        }
+    });
+</script>
 </body>
 </html>
