@@ -36,7 +36,7 @@
         </select>
 
         <!-- Input de ubicación (solo visible si es presencial) -->
-        <div id="ubicacion-container">
+        <div id="map-container" style="display: none;">
             <label for="location-input" class="form-label">Ubicación</label>
             <input id="location-input" type="text" class="form-control mb-3" placeholder="Ej. República Dominicana, Av. John F. Kennedy">
             <!-- Mapa -->
@@ -62,27 +62,73 @@
         // Variables del mapa
         let map;
         let marker;
+        let mapInitialized = false;
 
         // Inicializar mapa con Leaflet.js
         function initMap() {
-            map = L.map('map').setView([18.4861, -69.9312], 13); // Vista inicial en Santo Domingo
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '© OpenStreetMap contributors'
-            }).addTo(map);
-            marker = L.marker([18.4861, -69.9312]).addTo(map);
+            if (mapInitialized) {
+                // Si el mapa ya está inicializado, solo refrescamos el tamaño
+                map.invalidateSize();
+                return;
+            }
+
+            try {
+                map = L.map('map').setView([18.4861, -69.9312], 13); // Vista inicial en Santo Domingo
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap contributors'
+                }).addTo(map);
+                marker = L.marker([18.4861, -69.9312]).addTo(map);
+                mapInitialized = true;
+
+                // Intentar obtener la ubicación actual del usuario
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            const { latitude, longitude } = position.coords;
+                            map.setView([latitude, longitude], 15);
+                            marker.setLatLng([latitude, longitude]);
+                        },
+                        (error) => {
+                            console.log("No se pudo obtener la ubicación actual:", error.message);
+                        }
+                    );
+                }
+            } catch (error) {
+                console.error("Error inicializando el mapa:", error);
+            }
         }
 
         // Función para buscar ubicación (geocodificación con Nominatim)
         async function searchLocation(query) {
-            const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`;
-            const response = await fetch(url);
-            const data = await response.json();
-            if (data.length > 0) {
-                const { lat, lon } = data[0];
-                map.setView([lat, lon], 15);
-                marker.setLatLng([lat, lon]);
-            } else {
-                alert("No se encontró la ubicación. Por favor, inténtalo de nuevo.");
+            if (!mapInitialized) {
+                console.warn("El mapa no está inicializado aún");
+                return;
+            }
+
+            try {
+                const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`;
+                const response = await fetch(url);
+                const data = await response.json();
+                if (data.length > 0) {
+                    const { lat, lon } = data[0];
+                    map.setView([lat, lon], 15);
+                    marker.setLatLng([lat, lon]);
+                } else {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Ubicación no encontrada',
+                        text: 'No se pudo encontrar la ubicación. Por favor, intenta con otra dirección.',
+                        confirmButtonColor: '#3085d6'
+                    });
+                }
+            } catch (error) {
+                console.error("Error buscando ubicación:", error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Ocurrió un error al buscar la ubicación.',
+                    confirmButtonColor: '#d33'
+                });
             }
         }
 
@@ -135,24 +181,28 @@
         safeAddEventListener("hora-inicio", "change", updatePrice);
         safeAddEventListener("hora-fin", "change", updatePrice);
 
-        // Mostrar/Ocultar mapa según la modalidad
+        // Mostrar/Ocultar mapa según la modalidad con inicialización dinámica
         const modalidadDropdown = safeGetElement("modalidad");
-        const ubicacionContainer = safeGetElement("ubicacion-container");
+        const mapContainer = safeGetElement("map-container");
         
-        if (modalidadDropdown && ubicacionContainer) {
+        if (modalidadDropdown && mapContainer) {
             modalidadDropdown.addEventListener("change", () => {
                 if (modalidadDropdown.value === "presencial") {
-                    ubicacionContainer.style.display = "block";
+                    // Mostrar el contenedor del mapa
+                    mapContainer.style.display = "block";
+                    
+                    // Inicializar el mapa si no está inicializado, o refrescar su tamaño
+                    setTimeout(() => {
+                        initMap();
+                    }, 100); // Pequeño delay para asegurar que el contenedor esté visible
                 } else {
-                    ubicacionContainer.style.display = "none";
+                    // Ocultar el contenedor del mapa
+                    mapContainer.style.display = "none";
                 }
             });
 
-            // Inicializar todo
-            window.onload = () => {
-                initMap();
-                ubicacionContainer.style.display = "none"; // Ocultar por defecto
-            };
+            // Estado inicial: ocultar el mapa (por defecto es "Virtual")
+            mapContainer.style.display = "none";
         }
     </script>
 </body>
