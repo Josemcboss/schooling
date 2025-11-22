@@ -385,11 +385,8 @@
         let actionButtons = '';
         if (displayStatus === 'pending') {
             actionButtons = `
-                <button class="btn btn-sm btn-success btn-action" onclick="acceptSession('${session.id}')">
-                    Aceptar
-                </button>
                 <button class="btn btn-sm btn-danger btn-action" onclick="cancelSession('${session.id}')">
-                    Rechazar
+                    Cancelar Solicitud
                 </button>
             `;
         } else if (displayStatus === 'accepted') {
