@@ -96,7 +96,21 @@ db.createExtensions = async () => {
 // Función para ejecutar migraciones de schema
 db.runMigrations = async () => {
   try {
-    // Check if session_summary column exists
+    // Run standalone migrations
+    const migrationsPath = path.join(__dirname, '../../migrations');
+    if (fs.existsSync(migrationsPath)) {
+      const migrationFiles = fs.readdirSync(migrationsPath).filter(file => file.endsWith('.js'));
+      
+      for (const file of migrationFiles) {
+        console.log(`Running migration: ${file}`);
+        const migration = require(path.join(migrationsPath, file));
+        if (migration.up) {
+          await migration.up(sequelize.getQueryInterface(), Sequelize);
+        }
+      }
+    }
+
+    // Check if session_summary column exists (Legacy check, kept for safety)
     const [results] = await sequelize.query(`
       SELECT column_name 
       FROM information_schema.columns 
