@@ -3,12 +3,25 @@
  * Centraliza las URLs del backend y configuraciones de API
  */
 
+// Detectar automáticamente la URL base
+const getBaseUrl = () => {
+  const hostname = window.location.hostname;
+  // Si estamos en local (desarrollo), usamos localhost:5000
+  if (hostname === 'localhost' || hostname === '127.0.0.1') {
+    return 'http://localhost:5000';
+  }
+  // Si estamos en producción (Render), usamos la URL actual (mismo origen)
+  return window.location.origin;
+};
+
+const BASE_URL = getBaseUrl();
+
 const CONFIG = {
   // URL base del backend API (versión 1)
-  API_BASE_URL: 'http://localhost:5000/api/v1',
+  API_BASE_URL: `${BASE_URL}/api/v1`,
   
   // URL del Socket.io server
-  SOCKET_URL: 'http://localhost:5000',
+  SOCKET_URL: BASE_URL,
   
   // Endpoints de la API
   ENDPOINTS: {
