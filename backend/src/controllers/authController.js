@@ -40,7 +40,7 @@ class AuthController {
    */
   async register(req, res) {
     try {
-      const { email, password, firstName, lastName, role, phoneNumber } = req.body;
+      const { email, password, firstName, lastName, role, phoneNumber, avatar } = req.body;
 
       // Verificar si el usuario ya existe
       const existingUser = await User.findOne({ where: { email } });
@@ -78,6 +78,7 @@ class AuthController {
         lastName,
         phoneNumber,
         role: role || 'student',
+        avatar, // Guardar avatar (URL o Base64)
         stripeCustomerId,
         emailVerificationToken,
         emailVerificationExpires,

@@ -24,6 +24,27 @@ document.addEventListener('DOMContentLoaded', () => {
         rolSelect.addEventListener('change', handleRoleChange);
         handleRoleChange(); // Ejecutar al cargar
     }
+
+    // Vista previa de la imagen
+    const avatarInput = document.getElementById('avatar');
+    const avatarPreview = document.getElementById('avatar-preview');
+    
+    if (avatarInput && avatarPreview) {
+        avatarInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = avatarPreview.querySelector('img');
+                    img.src = e.target.result;
+                    avatarPreview.style.display = 'block';
+                }
+                reader.readAsDataURL(file);
+            } else {
+                avatarPreview.style.display = 'none';
+            }
+        });
+    }
 });
 
 async function handleRegister(event) {
@@ -37,6 +58,7 @@ async function handleRegister(event) {
         const password = document.getElementById('contraseña').value;
         const confirmPassword = document.getElementById('confirmar-contraseña').value;
         const role = document.getElementById('rol').value;
+        const avatarInput = document.getElementById('avatar');
 
         // Validar campos obligatorios
         if (!firstName || !lastName || !email || !password || !confirmPassword || !role) {
@@ -47,6 +69,89 @@ async function handleRegister(event) {
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
             throw new Error('El correo electrónico tiene un formato inválido.');
         }
+
+        // Validar contraseñas
+        if (password !== confirmPassword) {
+            throw new Error('Las contraseñas no coinciden.');
+        }
+
+        // Procesar imagen si existe
+        let avatar = null;
+        if (avatarInput && avatarInput.files[0]) {
+            const file = avatarInput.files[0];
+            // Validar tamaño (max 5MB)
+            if (file.size > 5 * 1024 * 1024) {
+                throw new Error('La imagen es demasiado grande. Máximo 5MB.');
+            }
+            avatar = await convertToBase64(file);
+        }
+
+        // Mostrar loading
+        const submitBtn = event.target.querySelector('button[type="submit"]');
+        const originalText = submitBtn.textContent;
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Registrando...';
+
+        try {
+            // Llamar al servicio de registro
+            const response = await authService.register({
+                firstName,
+                lastName,
+                email,
+                password,
+                role,
+                avatar, // Enviar avatar en base64
+                // Datos adicionales para estudiante
+                ...(role === 'student' && {
+                    tutorEmail: document.getElementById('reportes-tutoria').value.trim(),
+                    academicBackground: document.getElementById('formacion').value.trim()
+                }),
+                // Datos adicionales para tutor
+                ...(role === 'tutor' && {
+                    // Agregar campos específicos de tutor si existen
+                })
+            });
+
+            if (response.success) {
+                // Mostrar éxito y redirigir
+                await Swal.fire({
+                    icon: 'success',
+                    title: '¡Registro exitoso!',
+                    text: 'Tu cuenta ha sido creada correctamente.',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+                
+                // Redirigir al login
+                window.location.href = '/HTML/Log in.html';
+            }
+        } catch (error) {
+            throw error;
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = originalText;
+        }
+
+    } catch (error) {
+        console.error('Error en registro:', error);
+        Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: error.message || 'Ocurrió un error durante el registro'
+        });
+    }
+}
+
+// Función auxiliar para convertir File a Base64
+const convertToBase64 = (file) => {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = error => reject(error);
+    });
+};
+
 
         // Validar que las contraseñas coincidan
         if (password !== confirmPassword) {

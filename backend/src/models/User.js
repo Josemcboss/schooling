@@ -73,13 +73,9 @@ module.exports = (sequelize) => {
       }
     },
     avatar: {
-      type: DataTypes.STRING(500),
+      type: DataTypes.TEXT, // Cambiado a TEXT para soportar Base64
       allowNull: true,
-      validate: {
-        isUrl: {
-          msg: 'El avatar debe ser una URL válida'
-        }
-      }
+      // Eliminada validación isUrl para permitir Base64
     },
     phoneNumber: {
       type: DataTypes.STRING(20),
