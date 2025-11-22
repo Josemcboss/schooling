@@ -220,6 +220,12 @@ module.exports = (sequelize) => {
       allowNull: true,
       comment: 'Notas adicionales de la sesión'
     },
+    sessionSummary: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      field: 'session_summary',
+      comment: 'Resumen de lo visto en la sesión'
+    },
     recordingUrl: {
       type: DataTypes.STRING(500),
       allowNull: true,
