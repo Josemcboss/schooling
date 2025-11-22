@@ -148,6 +148,15 @@ const startServer = async () => {
       process.exit(1);
     }
 
+    // Ejecutar migraciones pendientes
+    logger.info('Verificando migraciones pendientes...');
+    try {
+      await db.runMigrations();
+      logger.info('Migraciones ejecutadas correctamente');
+    } catch (migrationError) {
+      logger.warn('Error ejecutando migraciones (no crítico):', migrationError.message);
+    }
+
     // Sincronizar modelos (solo en desarrollo)
     // Desactivado temporalmente para Supabase debido a conflictos de enum types
     // if (config.isDevelopment) {

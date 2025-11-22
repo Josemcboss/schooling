@@ -93,6 +93,30 @@ db.createExtensions = async () => {
   }
 };
 
+// Función para ejecutar migraciones de schema
+db.runMigrations = async () => {
+  try {
+    // Check if session_summary column exists
+    const [results] = await sequelize.query(`
+      SELECT column_name 
+      FROM information_schema.columns 
+      WHERE table_name='sessions' AND column_name='session_summary';
+    `);
+
+    if (results.length === 0) {
+      console.log('🔄 Running migration: Add session_summary column...');
+      await sequelize.query(`
+        ALTER TABLE sessions 
+        ADD COLUMN session_summary TEXT;
+      `);
+      console.log('✅ Migration completed: session_summary column added');
+    }
+  } catch (error) {
+    console.error('⚠️  Migration error:', error.message);
+    throw error;
+  }
+};
+
 // Función para ejecutar migraciones iniciales
 db.initialize = async (options = {}) => {
   try {
