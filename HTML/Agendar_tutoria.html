@@ -11,16 +11,20 @@
         body {
             font-family: Arial, sans-serif;
         }
+        #map-container {
+            margin-top: 10px;
+        }
         #map {
-            height: 200px;
+            height: 300px;
             width: 100%;
+            border-radius: 8px;
+            border: 2px solid #dee2e6;
+            z-index: 1;
         }
     </style>
     <!-- SweetAlert2 -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-
-    <script src="/JS/safeDOM.js"></script>
 </head>
 <body class="bg-light">
 
@@ -133,12 +137,15 @@
         }
 
         // Actualizar el mapa cuando se escribe en el input
-        safeAddEventListener("location-input", "change", (event) => {
-            const query = event.target.value;
-            if (query.trim()) {
-                searchLocation(query);
-            }
-        });
+        const locationInput = document.getElementById("location-input");
+        if (locationInput) {
+            locationInput.addEventListener("change", (event) => {
+                const query = event.target.value;
+                if (query.trim()) {
+                    searchLocation(query);
+                }
+            });
+        }
 
         // Generar opciones de tiempo en formato 12 horas (AM/PM)
         function generateTimeOptions(selectElement) {
@@ -154,9 +161,9 @@
             }
         }
 
-        // Generar opciones de tiempo - con protección
-        const horaInicio = safeGetElement("hora-inicio");
-        const horaFin = safeGetElement("hora-fin");
+        // Generar opciones de tiempo
+        const horaInicio = document.getElementById("hora-inicio");
+        const horaFin = document.getElementById("hora-fin");
         
         if (horaInicio) generateTimeOptions(horaInicio);
         if (horaFin) generateTimeOptions(horaFin);
@@ -177,24 +184,26 @@
             precioElement.textContent = precioTotal > 0 ? precioTotal : 0;
         }
 
-        // Escuchar cambios en las horas - con protección
-        safeAddEventListener("hora-inicio", "change", updatePrice);
-        safeAddEventListener("hora-fin", "change", updatePrice);
+        // Escuchar cambios en las horas
+        if (horaInicio) horaInicio.addEventListener("change", updatePrice);
+        if (horaFin) horaFin.addEventListener("change", updatePrice);
 
         // Mostrar/Ocultar mapa según la modalidad con inicialización dinámica
-        const modalidadDropdown = safeGetElement("modalidad");
-        const mapContainer = safeGetElement("map-container");
+        const modalidadDropdown = document.getElementById("modalidad");
+        const mapContainer = document.getElementById("map-container");
         
         if (modalidadDropdown && mapContainer) {
             modalidadDropdown.addEventListener("change", () => {
+                console.log("Modalidad seleccionada:", modalidadDropdown.value);
                 if (modalidadDropdown.value === "presencial") {
                     // Mostrar el contenedor del mapa
                     mapContainer.style.display = "block";
                     
                     // Inicializar el mapa si no está inicializado, o refrescar su tamaño
                     setTimeout(() => {
+                        console.log("Inicializando mapa...");
                         initMap();
-                    }, 100); // Pequeño delay para asegurar que el contenedor esté visible
+                    }, 150); // Delay para asegurar que el contenedor esté visible
                 } else {
                     // Ocultar el contenedor del mapa
                     mapContainer.style.display = "none";
@@ -203,6 +212,11 @@
 
             // Estado inicial: ocultar el mapa (por defecto es "Virtual")
             mapContainer.style.display = "none";
+        } else {
+            console.error("No se encontraron los elementos necesarios:", {
+                modalidadDropdown: !!modalidadDropdown,
+                mapContainer: !!mapContainer
+            });
         }
     </script>
 </body>
