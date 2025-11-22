@@ -152,64 +152,6 @@ const convertToBase64 = (file) => {
     });
 };
 
-
-        // Validar que las contraseñas coincidan
-        if (password !== confirmPassword) {
-            throw new Error('Las contraseñas no coinciden.');
-        }
-
-        // Validar fortaleza de contraseña
-        if (password.length < 6) {
-            throw new Error('La contraseña debe tener al menos 6 caracteres.');
-        }
-
-        if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(password)) {
-            throw new Error('La contraseña debe contener al menos una mayúscula, una minúscula y un número.');
-        }
-
-        // Deshabilitar botón y mostrar loading
-        const submitBtn = event.target.querySelector('button[type="submit"]');
-        const originalText = submitBtn.textContent;
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'Registrando...';
-
-        // Preparar datos para enviar al backend
-        const userData = {
-            firstName,
-            lastName,
-            email,
-            password,
-            role
-        };
-
-        // Registrar usuario en el backend
-        const response = await authService.register(userData);
-
-        if (response.success) {
-            // Limpiar datos temporales
-            localStorage.removeItem('formData');
-
-            // Mostrar mensaje de éxito
-            showSuccess('¡Registro exitoso! Revisa tu correo para verificar tu cuenta.');
-
-            // Redirigir al login después de 2 segundos
-            setTimeout(() => {
-                window.location.href = 'Login.html';
-            }, 2000);
-        }
-    } catch (error) {
-        console.error('Register error:', error);
-        showError(error.message || 'Error al registrar. Por favor intenta nuevamente.');
-
-        // Restaurar botón
-        const submitBtn = event.target.querySelector('button[type="submit"]');
-        if (submitBtn) {
-            submitBtn.disabled = false;
-            submitBtn.textContent = 'Registrarse';
-        }
-    }
-}
-
 /**
  * Manejar cambio de rol
  */
