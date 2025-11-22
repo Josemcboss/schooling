@@ -12,8 +12,7 @@ const ALLOWED_ORIGINS = [
   'http://127.0.0.1:5500',
   'http://127.0.0.1:8000',
   // Agregar dominios de producción aquí
-  // 'https://yourdomain.com',
-  // 'https://app.yourdomain.com'
+  'https://schooling-y0fo.onrender.com'
 ];
 
 const corsOptions = {
