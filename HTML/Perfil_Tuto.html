@@ -30,12 +30,12 @@
     <script src="/JS/notificationService.js"></script>
     
     <style>
-        body {
-            background-color: #f8f9fa;
-        }
+        /* body background removed to allow theme.css to handle it */
         .profile-card {
             border-radius: 15px;
             overflow: hidden;
+            background-color: var(--card-bg);
+            color: var(--text-primary);
         }
         .profile-header {
             background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
@@ -63,13 +63,13 @@
         }
         .profile-section {
             padding: 20px;
-            border-bottom: 1px solid #dee2e6;
+            border-bottom: 1px solid var(--border-color);
         }
         .profile-section:last-child {
             border-bottom: none;
         }
         .profile-section h6 {
-            color: #f5576c;
+            color: #f5576c; /* Mantener color de marca o usar var(--primary-color) */
             margin-bottom: 15px;
         }
         .info-item {
