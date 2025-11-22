@@ -117,16 +117,9 @@ app.use('/api/v1', routes);
 // Mantener /api para backward compatibility
 app.use('/api', routes);
 
-// Ruta raíz
+// Ruta raíz - Redirigir al Login
 app.get('/', (req, res) => {
-  res.json({
-    success: true,
-    message: 'Bienvenido a la API de Schooling',
-    version: '1.0.0',
-    status: 'running',
-    environment: config.env,
-    documentation: '/api-docs'
-  });
+  res.redirect('/HTML/Login.html');
 });
 
 // Archivos estáticos - Servir frontend
