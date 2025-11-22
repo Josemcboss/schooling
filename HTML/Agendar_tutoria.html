@@ -44,7 +44,7 @@
             <label for="location-input" class="form-label">Ubicación</label>
             <input id="location-input" type="text" class="form-control mb-3" placeholder="Ej. República Dominicana, Av. John F. Kennedy">
             <!-- Mapa -->
-            <div id="map" class="mb-3"></div>
+            <div id="map" class="mb-3" style="height: 300px; width: 100%;"></div>
         </div>
 
         <!-- Selector de tiempo -->
@@ -192,26 +192,41 @@
         const modalidadDropdown = document.getElementById("modalidad");
         const mapContainer = document.getElementById("map-container");
         
-        if (modalidadDropdown && mapContainer) {
-            modalidadDropdown.addEventListener("change", () => {
-                console.log("Modalidad seleccionada:", modalidadDropdown.value);
-                if (modalidadDropdown.value === "presencial") {
-                    // Mostrar el contenedor del mapa
-                    mapContainer.style.display = "block";
-                    
-                    // Inicializar el mapa si no está inicializado, o refrescar su tamaño
-                    setTimeout(() => {
-                        console.log("Inicializando mapa...");
-                        initMap();
-                    }, 150); // Delay para asegurar que el contenedor esté visible
-                } else {
-                    // Ocultar el contenedor del mapa
-                    mapContainer.style.display = "none";
-                }
-            });
+        function toggleMap() {
+            if (!modalidadDropdown || !mapContainer) return;
 
-            // Estado inicial: ocultar el mapa (por defecto es "Virtual")
-            mapContainer.style.display = "none";
+            console.log("Modalidad actual:", modalidadDropdown.value);
+            
+            if (modalidadDropdown.value === "presencial") {
+                // Mostrar el contenedor del mapa
+                mapContainer.style.display = "block";
+                
+                // Asegurar que el mapa tenga altura
+                const mapElement = document.getElementById('map');
+                if (mapElement) {
+                    mapElement.style.height = '300px';
+                }
+
+                // Inicializar el mapa con un pequeño retraso para permitir que el DOM se actualice
+                setTimeout(() => {
+                    console.log("Intentando inicializar/actualizar mapa...");
+                    initMap();
+                    if (map) {
+                        map.invalidateSize();
+                    }
+                }, 200);
+            } else {
+                // Ocultar el contenedor del mapa
+                mapContainer.style.display = "none";
+            }
+        }
+
+        if (modalidadDropdown && mapContainer) {
+            modalidadDropdown.addEventListener("change", toggleMap);
+            
+            // Ejecutar al cargar la página para verificar el estado inicial
+            // (por si el navegador recuerda la selección anterior)
+            toggleMap();
         } else {
             console.error("No se encontraron los elementos necesarios:", {
                 modalidadDropdown: !!modalidadDropdown,
