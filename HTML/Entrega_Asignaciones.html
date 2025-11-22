@@ -89,13 +89,15 @@
     </style>
 </head>
 <body>
-    <div style="position: fixed; bottom: 20px; right: 20px; z-index: 1050;" id="theme-toggle-container"></div>
 
 <div class="container py-4">
     <!-- Back Button -->
-    <div class="d-flex align-items-center mb-3">
-        <span class="material-icons icon-back" onclick="goBack()">arrow_back</span>
-        <h5 class="ms-3 mb-0">Asignaciones</h5>
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <div class="d-flex align-items-center">
+            <span class="material-icons icon-back" onclick="goBack()">arrow_back</span>
+            <h5 class="ms-3 mb-0">Asignaciones</h5>
+        </div>
+        <div id="theme-toggle-container"></div>
     </div>
 
     <!-- Assignment Details -->
@@ -199,7 +201,11 @@
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         if (window.themeService) {
-            themeService.initThemeToggle('#theme-toggle-container');
+            themeService.initThemeToggle('#theme-toggle-container', {
+                className: 'btn btn-outline-secondary btn-sm',
+                showIcon: true,
+                showText: false
+            });
         }
     });
 </script>

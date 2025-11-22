@@ -18,6 +18,11 @@
 </head>
 <body>
     <div class="container">
+        <!-- Theme Toggle -->
+        <div style="position: fixed; top: 20px; right: 20px; z-index: 1050;">
+            <div id="theme-toggle-container"></div>
+        </div>
+        
         <!-- Encabezado -->
         <header class="header">
             <h1>Términos y Condiciones</h1>
@@ -75,7 +80,11 @@
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         if (window.themeService) {
-            themeService.initThemeToggle('#theme-toggle-container');
+            themeService.initThemeToggle('#theme-toggle-container', {
+                className: 'btn btn-outline-secondary btn-sm',
+                showIcon: true,
+                showText: false
+            });
         }
     });
 </script>

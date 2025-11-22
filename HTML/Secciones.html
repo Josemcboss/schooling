@@ -785,7 +785,11 @@
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         if (window.themeService) {
-            themeService.initThemeToggle('#theme-toggle-container');
+            themeService.initThemeToggle('#theme-toggle-container', {
+                className: 'btn btn-outline-secondary btn-sm',
+                showIcon: true,
+                showText: false
+            });
         }
     });
 </script>

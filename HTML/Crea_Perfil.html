@@ -19,6 +19,11 @@
 
     <!-- Crea Tu Perfil -->
     <div class="container my-5" style="max-width: 600px;">
+        <!-- Theme Toggle -->
+        <div class="d-flex justify-content-end mb-3">
+            <div id="theme-toggle-container"></div>
+        </div>
+        
         <h3 class="text-center mb-4">Crea Tu Perfil</h3>
         <div class="mb-3">
             <label for="linkedin" class="form-label">Enlace Al Perfil LinkedIn (Opcional)</label>
@@ -152,7 +157,11 @@
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         if (window.themeService) {
-            themeService.initThemeToggle('#theme-toggle-container');
+            themeService.initThemeToggle('#theme-toggle-container', {
+                className: 'btn btn-outline-secondary btn-sm',
+                showIcon: true,
+                showText: false
+            });
         }
     });
 </script>

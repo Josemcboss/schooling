@@ -101,13 +101,14 @@
 </head>
 <body class="bg-light">
 
-<div style="position: fixed; bottom: 20px; right: 20px; z-index: 1050;" id="theme-toggle-container"></div>
-
 <div class="container py-3" style="padding-bottom: 150px;">
     <!-- Header -->
-    <div class="mb-4">
-        <h1 class="h3 mb-1">💰 Mis Ganancias</h1>
-        <p class="text-muted">Ve cuánto has ganado con tus sesiones</p>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1">💰 Mis Ganancias</h1>
+            <p class="text-muted mb-0">Ve cuánto has ganado con tus sesiones</p>
+        </div>
+        <div id="theme-toggle-container"></div>
     </div>
 
     <!-- Earnings Summary -->
@@ -405,7 +406,11 @@
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         if (window.themeService) {
-            themeService.initThemeToggle('#theme-toggle-container');
+            themeService.initThemeToggle('#theme-toggle-container', {
+                className: 'btn btn-outline-secondary btn-sm',
+                showIcon: true,
+                showText: false
+            });
         }
     });
 </script>

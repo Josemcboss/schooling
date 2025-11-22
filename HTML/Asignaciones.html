@@ -79,8 +79,6 @@
     </style>
 </head>
 <body>
-    <div style="position: fixed; bottom: 20px; right: 20px; z-index: 1050;" id="theme-toggle-container"></div>
-    
     <!-- Loading Spinner -->
     <div id="loading" class="text-center my-5">
         <div class="spinner-border text-primary" role="status">
@@ -95,10 +93,14 @@
         <!-- Header -->
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h4>Mis Asignaciones</h4>
-            <button class="btn btn-primary btn-sm" onclick="location.href='Crea_asig.html'" id="createBtn" style="display:none;">
-                <span class="material-icons" style="vertical-align: middle; font-size: 18px;">add</span>
-                Nueva
-            </button>
+            <div class="d-flex align-items-center gap-2">
+                <!-- Theme Toggle -->
+                <div id="theme-toggle-container"></div>
+                <button class="btn btn-primary btn-sm" onclick="location.href='Crea_asig.html'" id="createBtn" style="display:none;">
+                    <span class="material-icons" style="vertical-align: middle; font-size: 18px;">add</span>
+                    Nueva
+                </button>
+            </div>
         </div>
 
         <!-- Filtros -->
@@ -361,7 +363,11 @@
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             if (window.themeService) {
-                themeService.initThemeToggle('#theme-toggle-container');
+                themeService.initThemeToggle('#theme-toggle-container', {
+                    className: 'btn btn-outline-secondary btn-sm',
+                    showIcon: true,
+                    showText: false
+                });
             }
         });
     </script>

@@ -20,6 +20,11 @@
 
 </head>
 <body>
+    <!-- Theme Toggle -->
+    <div style="position: fixed; top: 20px; right: 20px; z-index: 1050;">
+        <div id="theme-toggle-container"></div>
+    </div>
+    
     <!-- Contenedor Principal -->
     <div class="center-container">
         <!-- Formulario -->
@@ -95,7 +100,11 @@
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         if (window.themeService) {
-            themeService.initThemeToggle('#theme-toggle-container');
+            themeService.initThemeToggle('#theme-toggle-container', {
+                className: 'btn btn-outline-secondary btn-sm',
+                showIcon: true,
+                showText: false
+            });
         }
     });
 </script>

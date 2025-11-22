@@ -120,11 +120,13 @@
     </style>
 </head>
 <body>
-<div style="position: fixed; bottom: 20px; right: 20px; z-index: 1050;" id="theme-toggle-container"></div>
     <div class="container py-4">
-        <a href="Pago.html" class="back-button">
-            <span class="material-icons">arrow_back</span> Volver
-        </a>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <a href="Pago.html" class="back-button">
+                <span class="material-icons">arrow_back</span> Volver
+            </a>
+            <div id="theme-toggle-container"></div>
+        </div>
         
         <div class="card-form-container">
             <h5 class="mb-3 text-center">
@@ -335,7 +337,11 @@
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         if (window.themeService) {
-            themeService.initThemeToggle('#theme-toggle-container');
+            themeService.initThemeToggle('#theme-toggle-container', {
+                className: 'btn btn-outline-secondary btn-sm',
+                showIcon: true,
+                showText: false
+            });
         }
     });
 </script>

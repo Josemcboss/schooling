@@ -120,9 +120,12 @@
 </head>
 <body>
 
-<div style="position: fixed; bottom: 20px; right: 20px; z-index: 1050;" id="theme-toggle-container"></div>
-
 <div class="container my-5">
+    <!-- Theme Toggle -->
+    <div class="d-flex justify-content-end mb-2">
+        <div id="theme-toggle-container"></div>
+    </div>
+    
     <div class="card profile-card shadow">
         <!-- Encabezado del perfil -->
         <div class="profile-header">
@@ -424,7 +427,11 @@
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         if (window.themeService) {
-            themeService.initThemeToggle('#theme-toggle-container');
+            themeService.initThemeToggle('#theme-toggle-container', {
+                className: 'btn btn-outline-secondary btn-sm',
+                showIcon: true,
+                showText: false
+            });
         }
     });
 </script>

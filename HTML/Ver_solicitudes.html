@@ -18,6 +18,11 @@
 </head>
 <body>
     <div class="container text-center">
+        <!-- Theme Toggle -->
+        <div style="position: fixed; top: 20px; right: 20px; z-index: 1050;">
+            <div id="theme-toggle-container"></div>
+        </div>
+        
         <!-- Imagen de perfil -->
         <img src="https://via.placeholder.com/100" alt="Perfil" class="profile-picture">
 
@@ -68,7 +73,11 @@
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         if (window.themeService) {
-            themeService.initThemeToggle('#theme-toggle-container');
+            themeService.initThemeToggle('#theme-toggle-container', {
+                className: 'btn btn-outline-secondary btn-sm',
+                showIcon: true,
+                showText: false
+            });
         }
     });
 </script>

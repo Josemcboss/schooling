@@ -21,6 +21,11 @@
 <div class="container my-5">
     <div class="row justify-content-center">
         <div class="col-md-8">
+            <!-- Theme Toggle -->
+            <div class="d-flex justify-content-end mb-2">
+                <div id="theme-toggle-container"></div>
+            </div>
+            
             <div class="card shadow-sm">
                 <div class="card-body p-4">
                     <h4 class="card-title text-center mb-4">Editar Perfil de Tutor</h4>
@@ -256,7 +261,11 @@
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         if (window.themeService) {
-            themeService.initThemeToggle('#theme-toggle-container');
+            themeService.initThemeToggle('#theme-toggle-container', {
+                className: 'btn btn-outline-secondary btn-sm',
+                showIcon: true,
+                showText: false
+            });
         }
     });
 </script>
