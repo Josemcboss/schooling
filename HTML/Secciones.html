@@ -16,6 +16,8 @@
     <!-- SweetAlert2 -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
     <!-- Service Scripts -->
     <script src="/JS/config.js"></script>
@@ -210,6 +212,14 @@
                             <option value="online">En línea (Jitsi)</option>
                             <option value="presencial">Presencial</option>
                         </select>
+                    </div>
+
+                    <!-- Input de ubicación (solo visible si es presencial) -->
+                    <div id="map-container" style="display: none;">
+                        <label for="location-input" class="form-label">Ubicación</label>
+                        <input id="location-input" type="text" class="form-control mb-3" placeholder="Ej. República Dominicana, Av. John F. Kennedy">
+                        <!-- Mapa -->
+                        <div id="map" class="mb-3" style="height: 300px; width: 100%; border-radius: 8px; border: 2px solid #dee2e6;"></div>
                     </div>
 
                     <div class="mb-3">
@@ -755,6 +765,20 @@
                 notes
             };
 
+            // Agregar ubicación si es presencial
+            if (modality === 'in-person') {
+                const locationInput = document.getElementById('location-input');
+                if (locationInput && locationInput.value) {
+                    sessionData.location = locationInput.value;
+                } else {
+                    // Si no escribió nada, intentar usar coordenadas del marcador si existe
+                    if (typeof marker !== 'undefined' && marker) {
+                        const latLng = marker.getLatLng();
+                        sessionData.location = `${latLng.lat}, ${latLng.lng}`;
+                    }
+                }
+            }
+
             showLoading('Enviando solicitud...');
             await sessionService.createSession(sessionData);
             
@@ -786,6 +810,110 @@
                 className: 'btn btn-outline-secondary btn-sm',
                 showIcon: true,
                 showText: false
+            });
+        }
+    });
+</script>
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    // Variables del mapa
+    let map;
+    let marker;
+    let mapInitialized = false;
+
+    // Inicializar mapa con Leaflet.js
+    function initMap() {
+        if (mapInitialized) {
+            if (map) map.invalidateSize();
+            return;
+        }
+
+        try {
+            const mapElement = document.getElementById('map');
+            if (!mapElement) return;
+
+            map = L.map('map').setView([18.4861, -69.9312], 13); // Vista inicial en Santo Domingo
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+            marker = L.marker([18.4861, -69.9312]).addTo(map);
+            mapInitialized = true;
+
+            // Intentar obtener la ubicación actual del usuario
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const { latitude, longitude } = position.coords;
+                        map.setView([latitude, longitude], 15);
+                        marker.setLatLng([latitude, longitude]);
+                    },
+                    (error) => {
+                        console.log("No se pudo obtener la ubicación actual:", error.message);
+                    }
+                );
+            }
+        } catch (error) {
+            console.error("Error inicializando el mapa:", error);
+        }
+    }
+
+    // Función para buscar ubicación
+    async function searchLocation(query) {
+        if (!mapInitialized) return;
+
+        try {
+            const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`;
+            const response = await fetch(url);
+            const data = await response.json();
+            if (data.length > 0) {
+                const { lat, lon } = data[0];
+                map.setView([lat, lon], 15);
+                marker.setLatLng([lat, lon]);
+            }
+        } catch (error) {
+            console.error("Error buscando ubicación:", error);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const modalitySelect = document.getElementById('modality');
+        const mapContainer = document.getElementById('map-container');
+        const locationInput = document.getElementById('location-input');
+        const newSessionModal = document.getElementById('newSessionModal');
+
+        // Manejar cambio de modalidad
+        if (modalitySelect && mapContainer) {
+            modalitySelect.addEventListener('change', function() {
+                if (this.value === 'presencial') {
+                    mapContainer.style.display = 'block';
+                    // Pequeño delay para asegurar que el contenedor es visible
+                    setTimeout(() => {
+                        initMap();
+                        if (map) map.invalidateSize();
+                    }, 200);
+                } else {
+                    mapContainer.style.display = 'none';
+                }
+            });
+        }
+
+        // Manejar búsqueda de ubicación
+        if (locationInput) {
+            locationInput.addEventListener('change', (e) => {
+                if (e.target.value.trim()) {
+                    searchLocation(e.target.value);
+                }
+            });
+        }
+
+        // Asegurar que el mapa se renderice bien cuando se abre el modal
+        if (newSessionModal) {
+            newSessionModal.addEventListener('shown.bs.modal', function () {
+                if (modalitySelect.value === 'presencial') {
+                    initMap();
+                    if (map) map.invalidateSize();
+                }
             });
         }
     });
