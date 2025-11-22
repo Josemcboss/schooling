@@ -220,6 +220,16 @@ class ThemeService {
       const icon = showIcon ? `<span>${this.getThemeIcon()}</span>` : '';
       const text = showText ? `<span>${this.getThemeLabel()}</span>` : '';
       button.innerHTML = icon + text;
+      
+      // Estilo para botón solo icono (redondo)
+      if (showIcon && !showText) {
+        button.style.borderRadius = '50%';
+        button.style.width = '40px';
+        button.style.height = '40px';
+        button.style.padding = '0';
+        button.style.justifyContent = 'center';
+        button.style.boxShadow = '0 2px 5px rgba(0,0,0,0.2)';
+      }
     };
 
     updateButton();
