@@ -26,8 +26,8 @@ class AssignmentController {
    */
   static async create(req, res) {
     try {
-      const { titulo, descripcion, instrucciones, estudianteId, sessionId, fechaVencimiento, prioridad, rubrica, metasAprendizaje, tiempoEstimado } = req.body;
-      const tutorId = req.user.id;
+      const { titulo, descripcion, instrucciones, studentId, sessionId, fechaVencimiento, prioridad, rubrica, metasAprendizaje, tiempoEstimado } = req.body;
+      const tutorId = req.user.id; // This is User ID. Wait, Assignment.tutorId references Tutors table?
 
       // Validaciones
       if (!titulo || titulo.trim().length < 3) {
@@ -36,7 +36,7 @@ class AssignmentController {
       if (!descripcion || descripcion.trim().length < 10) {
         return res.status(400).json({ success: false, message: 'La descripción es requerida (mín. 10 caracteres)' });
       }
-      if (!estudianteId) {
+      if (!studentId) {
         return res.status(400).json({ success: false, message: 'El ID del estudiante es requerido' });
       }
       if (!fechaVencimiento) {
@@ -48,10 +48,16 @@ class AssignmentController {
         return res.status(400).json({ success: false, message: 'La fecha de vencimiento debe ser futura' });
       }
 
-      // Verificar que el usuario existe
-      const estudiante = await User.findByPk(estudianteId);
-      if (!estudiante) {
+      // Verificar que el estudiante existe
+      const student = await Student.findByPk(studentId);
+      if (!student) {
         return res.status(404).json({ success: false, message: 'Estudiante no encontrado' });
+      }
+
+      // Obtener el ID del perfil de tutor del usuario actual
+      const tutor = await Tutor.findOne({ where: { userId: tutorId } });
+      if (!tutor) {
+        return res.status(404).json({ success: false, message: 'Perfil de tutor no encontrado' });
       }
 
       // Verificar sesión si se proporciona
@@ -67,8 +73,8 @@ class AssignmentController {
         titulo: escapeHtml(titulo.trim()),
         descripcion: escapeHtml(descripcion.trim()),
         instrucciones: instrucciones ? escapeHtml(instrucciones.trim()) : null,
-        tutorId,
-        estudianteId,
+        tutorId: tutor.id, // Usar el ID del perfil de tutor
+        studentId,
         sessionId: sessionId || null,
         estado: 'assigned',
         fechaVencimiento: vencimiento,
