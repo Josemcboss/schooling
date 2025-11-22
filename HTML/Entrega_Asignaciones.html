@@ -6,8 +6,17 @@
     <title>Asignaciones</title>
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/CSS/theme.css" rel="stylesheet">
     <!-- Material Icons -->
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    
+    <!-- Service Scripts -->
+    <script src="/JS/config.js"></script>
+    <script src="/JS/themeService.js"></script>
+    <script src="/JS/apiService.js"></script>
+    <script src="/JS/authService.js"></script>
+    <script src="/JS/utils.js"></script>
+    
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -76,6 +85,7 @@
     </style>
 </head>
 <body>
+    <div style="position: fixed; top: 20px; right: 20px; z-index: 1050;" id="theme-toggle-container"></div>
 
 <div class="container py-4">
     <!-- Back Button -->
@@ -179,6 +189,15 @@
     function triggerFileInput() {
         document.getElementById("fileUpload").click();
     }
+</script>
+
+<!-- Inicializar tema -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        if (window.themeService) {
+            themeService.initThemeToggle('#theme-toggle-container');
+        }
+    });
 </script>
 
 <!-- Bootstrap JS -->
