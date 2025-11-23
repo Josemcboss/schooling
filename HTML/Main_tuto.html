@@ -109,7 +109,7 @@
                         </div>
                     </div>
                 </div>
-                <img id="tutorProfilePic" src="https://via.placeholder.com/40" alt="Perfil" class="rounded-circle" style="width: 40px; height: 40px;">
+                <img id="tutorProfilePic" src="https://via.placeholder.com/40" alt="Perfil" class="rounded-circle" style="width: 40px; height: 40px; object-fit: cover;" onerror="this.src='https://via.placeholder.com/40'">
             </div>
         </div>
     </div>
@@ -199,7 +199,15 @@
 
             tutorName.textContent = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email;
             tutorStats.textContent = user.specialization || 'Tutor';
-            tutorProfilePic.src = user.avatar || 'https://via.placeholder.com/40';
+            
+            // Cargar foto de perfil
+            if (user.avatar && user.avatar.trim() !== '') {
+                // Agregar timestamp para evitar caché
+                const timestamp = new Date().getTime();
+                tutorProfilePic.src = user.avatar.includes('data:') ? user.avatar : `${user.avatar}?t=${timestamp}`;
+            } else {
+                tutorProfilePic.src = 'https://via.placeholder.com/40';
+            }
 
             // Logout
             document.getElementById('logoutBtn').addEventListener('click', async () => {

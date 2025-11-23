@@ -188,9 +188,14 @@
             // 1. Actualizar datos de usuario (nombre, teléfono, avatar)
             const userData = {
                 firstName: document.getElementById('firstName').value,
-                lastName: document.getElementById('lastName').value,
-                phoneNumber: document.getElementById('phoneNumber').value
+                lastName: document.getElementById('lastName').value
             };
+
+            // Solo agregar phoneNumber si tiene valor
+            const phoneValue = document.getElementById('phoneNumber').value.trim();
+            if (phoneValue) {
+                userData.phoneNumber = phoneValue;
+            }
 
             // Si hay nueva imagen, agregarla como base64
             const fotoInput = document.getElementById('fotoPerfil');
@@ -211,8 +216,15 @@
 
             await apiService.put('/students/profile', studentData);
 
+            // Actualizar localStorage con los nuevos datos
+            const updatedUser = await apiService.get('/auth/profile');
+            if (updatedUser.success && updatedUser.data) {
+                localStorage.setItem('user', JSON.stringify(updatedUser.data));
+            }
+
             alert('Perfil actualizado exitosamente');
-            window.location.href = 'Perfil.html';
+            // Redirigir con parámetro para forzar recarga
+            window.location.href = 'Perfil.html?updated=' + new Date().getTime();
 
         } catch (error) {
             console.error('Error updating profile:', error);

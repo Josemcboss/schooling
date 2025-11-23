@@ -112,7 +112,7 @@
                     </div>
                 </div>
                 <div class="avatar-enhanced">
-                    <img id="userProfilePic" src="https://via.placeholder.com/40" alt="Perfil" style="width: 40px; height: 40px;">
+                    <img id="userProfilePic" src="https://via.placeholder.com/40" alt="Perfil" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;" onerror="this.src='https://via.placeholder.com/40'">
                 </div>
             </div>
         </div>
@@ -190,7 +190,15 @@
 
             userName.textContent = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email;
             userRole.textContent = user.role === 'student' ? 'Estudiante' : user.role;
-            userProfilePic.src = user.avatar || 'https://via.placeholder.com/40';
+            
+            // Cargar foto de perfil
+            if (user.avatar && user.avatar.trim() !== '') {
+                // Agregar timestamp para evitar caché
+                const timestamp = new Date().getTime();
+                userProfilePic.src = user.avatar.includes('data:') ? user.avatar : `${user.avatar}?t=${timestamp}`;
+            } else {
+                userProfilePic.src = 'https://via.placeholder.com/40';
+            }
 
             // Logout
             document.getElementById('logoutBtn').addEventListener('click', async () => {

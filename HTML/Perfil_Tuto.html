@@ -49,6 +49,7 @@
             border-radius: 50%;
             border: 4px solid white;
             margin-bottom: 10px;
+            object-fit: cover;
         }
         .profile-header h5 {
             margin: 10px 0 5px 0;
@@ -129,7 +130,7 @@
     <div class="card profile-card shadow">
         <!-- Encabezado del perfil -->
         <div class="profile-header">
-            <img id="fotoPerfil" src="https://via.placeholder.com/100" alt="Foto de perfil">
+            <img id="fotoPerfil" src="https://via.placeholder.com/100" alt="Foto de perfil" onerror="this.src='https://via.placeholder.com/100'">
             <h5 id="nombrePerfil">Cargando...</h5>
             <small id="especializacionPerfil" class="text-light">Tutor</small>
             <div class="rating-badge">
@@ -284,7 +285,18 @@
             document.getElementById('nombrePerfil').textContent = `${user.firstName} ${user.lastName}`;
             document.getElementById('correoPerfil').textContent = user.email;
             document.getElementById('telefonoPerfil').textContent = user.phoneNumber || 'No especificado';
-            document.getElementById('fotoPerfil').src = user.avatar || 'https://via.placeholder.com/100';
+            
+            // Cargar foto de perfil
+            const fotoElement = document.getElementById('fotoPerfil');
+            if (user.avatar && user.avatar.trim() !== '') {
+                console.log('Avatar encontrado, longitud:', user.avatar.length);
+                // Agregar timestamp para evitar caché
+                const timestamp = new Date().getTime();
+                fotoElement.src = user.avatar.includes('data:') ? user.avatar : `${user.avatar}?t=${timestamp}`;
+            } else {
+                console.log('No hay avatar disponible');
+                fotoElement.src = 'https://via.placeholder.com/100';
+            }
 
             // Cargar perfil extendido del tutor
             const response = await apiService.get('/tutors/me');
