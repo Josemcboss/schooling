@@ -805,7 +805,7 @@
    RESPONSIVE UTILITIES
    ============================================ */
 
-@media (max-width: 768px) {
+@media (max-width: 48em) { /* 768px equivalent */
     .card-enhanced {
         border-radius: 12px;
     }

@@ -74,6 +74,9 @@
   
   /* Transiciones */
   --transition-speed: 0.3s;
+  
+  /* Ripple effect */
+  --ripple-size: 300px;
 }
 
 /* Modo Oscuro */

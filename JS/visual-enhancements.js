@@ -22,9 +22,10 @@
         circle.style.top = `${event.clientY - rect.top - radius}px`;
         circle.classList.add('ripple-effect');
 
-        const ripple = button.getElementsByClassName('ripple-effect')[0];
-        if (ripple) {
-            ripple.remove();
+        // Remove all existing ripple effects to prevent overlap
+        const existingRipples = button.getElementsByClassName('ripple-effect');
+        while (existingRipples.length > 0) {
+            existingRipples[0].remove();
         }
 
         button.appendChild(circle);
@@ -266,6 +267,11 @@
     // ============================================
     
     function setupCardTilt() {
+        // Only enable on desktop using matchMedia for better performance
+        const mediaQuery = window.matchMedia('(min-width: 48em)');
+        
+        if (!mediaQuery.matches) return;
+        
         const cards = document.querySelectorAll('.card-enhanced');
         
         cards.forEach(card => {
@@ -452,11 +458,7 @@
         setupLazyLoading();
         setupFormValidation();
         setupFloatingLabels();
-        
-        // Card tilt solo en desktop
-        if (window.innerWidth > 768) {
-            setupCardTilt();
-        }
+        setupCardTilt();
 
         // Agregar clase para animaciones iniciales
         document.body.classList.add('loaded');
