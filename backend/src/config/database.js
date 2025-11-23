@@ -1,20 +1,35 @@
 require('dotenv').config();
 
+// Configuración para Supabase con Session Pooler
+const useSSL = process.env.DB_SSL === 'require' || process.env.DB_SSL === 'true';
+
+const baseConfig = {
+  username: process.env.DB_USER || 'postgres',
+  password: process.env.DB_PASSWORD || 'postgres',
+  database: process.env.DB_NAME || 'schooling_db',
+  host: process.env.DB_HOST || 'localhost',
+  port: parseInt(process.env.DB_PORT) || 5432,
+  dialect: 'postgres',
+  dialectOptions: useSSL ? {
+    ssl: {
+      require: true,
+      rejectUnauthorized: false
+    }
+  } : {},
+  native: false,
+  // Configuración para pgBouncer (Session Pooler)
+  pool: {
+    max: 5,
+    min: 0,
+    acquire: 60000,
+    idle: 10000
+  }
+};
+
 module.exports = {
   development: {
-    username: process.env.DB_USER || 'postgres',
-    password: process.env.DB_PASSWORD || 'postgres',
-    database: process.env.DB_NAME || 'schooling_db',
-    host: process.env.DB_HOST || 'localhost',
-    port: process.env.DB_PORT || 5432,
-    dialect: 'postgres',
+    ...baseConfig,
     logging: false,
-    dialectOptions: {
-      ssl: process.env.DB_HOST && process.env.DB_HOST.includes('supabase') ? {
-        require: true,
-        rejectUnauthorized: false
-      } : false
-    },
     pool: {
       max: 5,
       min: 0,
@@ -34,19 +49,8 @@ module.exports = {
     logging: false
   },
   production: {
-    username: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
-    host: process.env.DB_HOST,
-    port: process.env.DB_PORT || 5432,
-    dialect: 'postgres',
+    ...baseConfig,
     logging: false,
-    dialectOptions: {
-      ssl: {
-        require: true,
-        rejectUnauthorized: false
-      }
-    },
     pool: {
       max: 10,
       min: 2,
