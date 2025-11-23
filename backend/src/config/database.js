@@ -17,12 +17,13 @@ const baseConfig = {
     }
   } : {},
   native: false,
-  // Configuración para pgBouncer (Session Pooler)
+  // Configuración optimizada para pgBouncer (Session Pooler)
   pool: {
-    max: 5,
+    max: 3,
     min: 0,
-    acquire: 60000,
-    idle: 10000
+    acquire: 30000,
+    idle: 5000,
+    evict: 5000
   }
 };
 
@@ -31,12 +32,11 @@ module.exports = {
     ...baseConfig,
     logging: false,
     pool: {
-      max: 5,
+      max: 3,
       min: 0,
-      acquire: 60000,
-      idle: 10000,
-      evict: 10000,
-      handleDisconnects: true
+      acquire: 30000,
+      idle: 5000,
+      evict: 5000
     }
   },
   test: {
@@ -52,10 +52,11 @@ module.exports = {
     ...baseConfig,
     logging: false,
     pool: {
-      max: 10,
-      min: 2,
+      max: 5,
+      min: 1,
       acquire: 30000,
-      idle: 10000
+      idle: 5000,
+      evict: 5000
     }
   },
   // Configuración para Supabase (desarrollo y producción)
