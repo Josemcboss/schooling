@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo - Visual Enhancements - Schooling</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/CSS/theme.css" rel="stylesheet">
+    <link href="/CSS/visual-enhancements.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Icons&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            padding: 80px 20px 20px;
+        }
+        .demo-section {
+            margin-bottom: 60px;
+        }
+        .demo-section h2 {
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid transparent;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .component-showcase {
+            padding: 30px;
+            background: var(--card-bg);
+            border-radius: 16px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow-sm);
+        }
+    </style>
+    <script src="/JS/themeService.js"></script>
+    <script src="/JS/visual-enhancements.js"></script>
+</head>
+<body>
+    <!-- Theme Toggle -->
+    <div style="position: fixed; top: 20px; right: 20px; z-index: 1000;" id="theme-toggle-container"></div>
+
+    <div class="container" style="max-width: 1200px;">
+        <!-- Header -->
+        <div class="text-center mb-5 animate-fade-in">
+            <h1 class="text-gradient display-4 fw-bold">🎨 Visual Enhancements Demo</h1>
+            <p class="lead text-muted">Guía visual de todas las mejoras implementadas</p>
+        </div>
+
+        <!-- Animations Section -->
+        <div class="demo-section animate-fade-in-up">
+            <h2>1. Animaciones</h2>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="component-showcase animate-fade-in">
+                        <h5>Fade In</h5>
+                        <code>.animate-fade-in</code>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="component-showcase animate-fade-in-up">
+                        <h5>Fade In Up</h5>
+                        <code>.animate-fade-in-up</code>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="component-showcase animate-scale-in">
+                        <h5>Scale In</h5>
+                        <code>.animate-scale-in</code>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cards Section -->
+        <div class="demo-section animate-fade-in-up animate-delay-100">
+            <h2>2. Cards Mejoradas</h2>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="card card-enhanced">
+                        <div class="card-body">
+                            <h5 class="card-title fw-bold">Card Enhanced</h5>
+                            <p class="card-text text-muted">Con hover effect, gradiente de fondo y barra superior al pasar el mouse.</p>
+                            <button class="btn btn-enhanced btn-gradient">Ver más</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card card-gradient">
+                        <div class="card-body">
+                            <h5 class="card-title text-white fw-bold">Card Gradient</h5>
+                            <p class="card-text text-white">Card con fondo gradiente completo y efecto hover mejorado.</p>
+                            <button class="btn btn-light">Ver más</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Buttons Section -->
+        <div class="demo-section animate-fade-in-up animate-delay-200">
+            <h2>3. Botones Modernos</h2>
+            <div class="component-showcase">
+                <div class="d-flex flex-wrap gap-3">
+                    <button class="btn btn-enhanced btn-gradient">
+                        <span class="material-icons" style="vertical-align: middle; font-size: 18px;">check_circle</span>
+                        Botón Gradient
+                    </button>
+                    <button class="btn btn-enhanced btn-primary">Botón Enhanced</button>
+                    <button class="btn btn-enhanced btn-success">Botón Success</button>
+                    <button class="btn btn-enhanced btn-warning">Botón Warning</button>
+                    <button class="btn btn-enhanced btn-danger">Botón Danger</button>
+                    <button class="btn btn-enhanced" disabled>Botón Disabled</button>
+                </div>
+                <p class="text-muted mt-3 mb-0"><small>Todos los botones incluyen efecto ripple automáticamente</small></p>
+            </div>
+        </div>
+
+        <!-- Avatars Section -->
+        <div class="demo-section animate-fade-in-up animate-delay-300">
+            <h2>4. Avatares Mejorados</h2>
+            <div class="component-showcase">
+                <div class="d-flex gap-4 align-items-center flex-wrap">
+                    <div class="avatar-enhanced">
+                        <img src="https://i.pravatar.cc/60?img=1" alt="Avatar" style="width: 60px; height: 60px;">
+                    </div>
+                    <div class="avatar-enhanced">
+                        <img src="https://i.pravatar.cc/80?img=2" alt="Avatar" style="width: 80px; height: 80px;">
+                    </div>
+                    <div class="avatar-enhanced">
+                        <img src="https://i.pravatar.cc/100?img=3" alt="Avatar" style="width: 100px; height: 100px;">
+                    </div>
+                </div>
+                <p class="text-muted mt-3 mb-0"><small>Con borde gradiente, indicador online y efecto hover</small></p>
+            </div>
+        </div>
+
+        <!-- Badges Section -->
+        <div class="demo-section animate-fade-in-up animate-delay-400">
+            <h2>5. Badges Modernos</h2>
+            <div class="component-showcase">
+                <div class="d-flex flex-wrap gap-2">
+                    <span class="badge badge-enhanced badge-verified">
+                        <span class="material-icons" style="font-size: 14px;">verified</span>
+                        Verificado
+                    </span>
+                    <span class="badge badge-enhanced badge-premium">
+                        <span class="material-icons" style="font-size: 14px;">star</span>
+                        Premium
+                    </span>
+                    <span class="badge badge-enhanced badge-featured">
+                        <span class="material-icons" style="font-size: 14px;">auto_awesome</span>
+                        Destacado
+                    </span>
+                    <span class="badge bg-success">Activo</span>
+                    <span class="badge bg-warning text-dark">Pendiente</span>
+                    <span class="badge bg-danger">Inactivo</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Skeleton Loaders Section -->
+        <div class="demo-section animate-fade-in-up animate-delay-500">
+            <h2>6. Skeleton Loaders</h2>
+            <div class="component-showcase">
+                <div class="card card-enhanced">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="skeleton skeleton-avatar me-3"></div>
+                        <div class="flex-grow-1">
+                            <div class="skeleton skeleton-title mb-2"></div>
+                            <div class="skeleton skeleton-text" style="width: 60%;"></div>
+                            <div class="skeleton skeleton-text" style="width: 40%;"></div>
+                        </div>
+                    </div>
+                </div>
+                <button class="btn btn-enhanced btn-gradient mt-3" onclick="demonstrateSkeleton()">
+                    Ver Demo en Acción
+                </button>
+            </div>
+        </div>
+
+        <!-- Input Forms Section -->
+        <div class="demo-section animate-fade-in-up">
+            <h2>7. Formularios Mejorados</h2>
+            <div class="component-showcase">
+                <form>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="input-enhanced">
+                                <label for="demo-name">Nombre Completo</label>
+                                <input type="text" id="demo-name" placeholder="Juan Pérez" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="input-enhanced">
+                                <label for="demo-email">Email</label>
+                                <input type="email" id="demo-email" placeholder="juan@example.com" required>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="input-enhanced">
+                                <label for="demo-message">Mensaje</label>
+                                <textarea id="demo-message" rows="3" placeholder="Escribe tu mensaje..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-enhanced btn-gradient" onclick="showDemoToast()">
+                        Enviar Formulario
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Empty States Section -->
+        <div class="demo-section animate-fade-in-up">
+            <h2>8. Empty States</h2>
+            <div class="component-showcase">
+                <div class="empty-state">
+                    <div class="empty-state-icon">
+                        <span class="material-icons" style="font-size: 80px;">inbox</span>
+                    </div>
+                    <h4 class="empty-state-title">No hay elementos</h4>
+                    <p class="empty-state-description">Todavía no tienes elementos aquí. Comienza agregando uno nuevo.</p>
+                    <button class="btn btn-enhanced btn-gradient">
+                        <span class="material-icons" style="vertical-align: middle; font-size: 18px;">add</span>
+                        Agregar Elemento
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tooltips Section -->
+        <div class="demo-section animate-fade-in-up">
+            <h2>9. Tooltips Personalizados</h2>
+            <div class="component-showcase text-center">
+                <p>Pasa el mouse sobre los elementos:</p>
+                <div class="d-flex gap-3 justify-content-center flex-wrap">
+                    <span class="tooltip-custom badge bg-primary" data-tooltip="Este es un tooltip">Hover aquí</span>
+                    <span class="tooltip-custom badge bg-success" data-tooltip="Información adicional">Info</span>
+                    <span class="tooltip-custom badge bg-warning text-dark" data-tooltip="¡Advertencia!">Advertencia</span>
+                    <span class="tooltip-custom badge bg-danger" data-tooltip="Error crítico">Error</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Utilities Section -->
+        <div class="demo-section animate-fade-in-up">
+            <h2>10. Utilidades</h2>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="component-showcase glass-effect">
+                        <h5>Glass Effect</h5>
+                        <code>.glass-effect</code>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="component-showcase bg-pattern-dots" style="padding: 50px;">
+                        <h5 class="text-center">Dots Pattern</h5>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="component-showcase bg-pattern-grid" style="padding: 50px;">
+                        <h5 class="text-center">Grid Pattern</h5>
+                    </div>
+                </div>
+            </div>
+            <div class="row g-3 mt-2">
+                <div class="col-md-4">
+                    <div class="component-showcase bg-gradient-primary text-white">
+                        <h5>Gradient Primary</h5>
+                        <code class="text-white">.bg-gradient-primary</code>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="component-showcase bg-gradient-secondary text-white">
+                        <h5>Gradient Secondary</h5>
+                        <code class="text-white">.bg-gradient-secondary</code>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="component-showcase bg-gradient-success text-white">
+                        <h5>Gradient Success</h5>
+                        <code class="text-white">.bg-gradient-success</code>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Bars -->
+        <div class="demo-section animate-fade-in-up">
+            <h2>11. Progress Bars</h2>
+            <div class="component-showcase">
+                <div class="progress-enhanced mb-3">
+                    <div class="progress-bar" style="width: 75%"></div>
+                </div>
+                <div class="progress-enhanced mb-3">
+                    <div class="progress-bar" style="width: 50%"></div>
+                </div>
+                <div class="progress-enhanced">
+                    <div class="progress-bar" style="width: 25%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Floating Action Button -->
+        <button class="fab" onclick="showDemoToast('success', 'FAB presionado!')">
+            <span class="material-icons">add</span>
+        </button>
+
+    </div>
+
+    <script>
+        // Initialize theme toggle
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.themeService) {
+                themeService.initThemeToggle('#theme-toggle-container', {
+                    className: 'btn btn-enhanced btn-outline-secondary',
+                    showIcon: true,
+                    showText: false
+                });
+            }
+        });
+
+        function showDemoToast(type = 'success', message = 'Formulario enviado correctamente') {
+            if (window.visualEnhancements) {
+                visualEnhancements.showToast(message, type, 3000);
+            } else {
+                alert(message);
+            }
+        }
+
+        function demonstrateSkeleton() {
+            const container = document.createElement('div');
+            container.id = 'demo-skeleton-container';
+            container.style.marginTop = '20px';
+            
+            const parent = event.target.parentElement;
+            const existingDemo = document.getElementById('demo-skeleton-container');
+            if (existingDemo) {
+                existingDemo.remove();
+            }
+            
+            parent.appendChild(container);
+            
+            if (window.visualEnhancements) {
+                visualEnhancements.showSkeletonLoader('demo-skeleton-container', 2);
+                
+                setTimeout(() => {
+                    container.innerHTML = `
+                        <div class="alert alert-success animate-fade-in">
+                            <strong>¡Éxito!</strong> Así se ven los skeleton loaders mientras se carga el contenido.
+                        </div>
+                    `;
+                }, 3000);
+            }
+        }
+    </script>
+</body>
+</html>

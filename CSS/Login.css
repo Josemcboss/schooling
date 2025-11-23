@@ -5,7 +5,28 @@ body {
     align-items: center;
     height: 100vh;
     margin: 0;
-    background-color: #f7f7f7;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    position: relative;
+    overflow: hidden;
+}
+
+/* Patrón de fondo animado */
+body::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: 
+        radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(255, 255, 255, 0.1) 0%, transparent 50%);
+    animation: float 20s ease-in-out infinite;
+}
+
+@keyframes float {
+    0%, 100% { transform: translate(0, 0); }
+    50% { transform: translate(30px, -30px); }
 }
 
 /* Contenedor principal de la página */
@@ -16,27 +37,69 @@ body {
     align-items: center;
     justify-content: center;
     width: 100%;
-    max-width: 430px; /* Máximo ancho de la pantalla */
-    padding: 20px;
-    border-radius: 15px;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    max-width: 430px;
+    padding: 40px 30px;
+    border-radius: 24px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    position: relative;
+    z-index: 1;
+    animation: slideIn 0.6s ease-out;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 /* Logo centrado */
 .logo {
     width: 263px;
     height: auto;
-    margin-bottom: -35px;
+    margin-bottom: -15px;
+    animation: fadeIn 0.8s ease-out;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.1));
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
 }
 
 /* Estilo para el texto "Iniciar sesión" */
 .text-wrapper {
-    font-family: "Inter-Medium", Helvetica;
-    font-weight: 500;
-    color: #000;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-weight: 700;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
     font-size: 32px;
     text-align: center;
     margin-bottom: 30px;
+    animation: fadeInUp 0.8s ease-out 0.2s both;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 /* Estilo general del formulario de login */
@@ -46,91 +109,158 @@ body {
     align-items: center;
     width: 100%;
     padding: 20px;
+    animation: fadeInUp 0.8s ease-out 0.3s both;
 }
 
 /* Estilo de los campos de texto */
 .campo {
     width: 100%;
-    margin-bottom: 20px;
+    margin-bottom: 24px;
+    position: relative;
 }
 
 /* Estilo de las etiquetas */
 .label {
-    font-family: "Inter-Regular", Helvetica;
-    font-weight: 400;
-    color: #000;
-    font-size: 16px;
-    margin-bottom: 5px;
+    font-family: "Inter", sans-serif;
+    font-weight: 600;
+    color: #333;
+    font-size: 14px;
+    margin-bottom: 8px;
     display: block;
 }
 
 /* Estilo para los inputs */
 input[type="text"],
+input[type="email"],
 input[type="password"] {
     width: 100%;
-    max-width: 347px; /* Limita el tamaño de los campos */
-    height: 43px;
-    padding: 10px;
+    max-width: 347px;
+    height: 50px;
+    padding: 14px 20px;
     font-size: 16px;
-    border-radius: 25px;
-    border: 1px solid #ccc;
+    border-radius: 12px;
+    border: 2px solid #e0e0e0;
     box-sizing: border-box;
+    transition: all 0.3s ease;
+    font-family: "Inter", sans-serif;
+    background: white;
+}
+
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+    transform: translateY(-2px);
+}
+
+input[type="text"]::placeholder,
+input[type="email"]::placeholder,
+input[type="password"]::placeholder {
+    color: #adb5bd;
 }
 
 /* Estilo del botón de iniciar sesión */
 .btn-login {
-    padding: 15px 30px;
-    background-color: #1396ce;
+    padding: 16px 30px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     color: white;
     font-size: 18px;
+    font-weight: 600;
     border: none;
-    border-radius: 25px;
+    border-radius: 12px;
     cursor: pointer;
     width: 100%;
     max-width: 347px;
     text-align: center;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    position: relative;
+    overflow: hidden;
 }
 
 /* Efecto hover del botón */
 .btn-login:hover {
-    background-color: white;
-    color: #1396ce;
-    border: 1px solid #1396ce;
+    background: linear-gradient(135deg, #5a6fd8 0%, #6a4290 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+}
+
+.btn-login:active {
+    transform: translateY(0);
 }
 
 /* Enlace de "Olvidaste tu contraseña" */
 .div-wrapper {
     margin-top: 15px;
     text-align: center;
+    animation: fadeInUp 0.8s ease-out 0.4s both;
 }
 
 .text-wrapper-2 {
-    font-family: "Inter-Regular", Helvetica;
-    font-weight: 400;
-    color: #1396ce;
+    font-family: "Inter", sans-serif;
+    font-weight: 500;
+    color: #667eea;
     font-size: 14px;
-    text-decoration: underline;
+    text-decoration: none;
     cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.text-wrapper-2::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    width: 0;
+    height: 2px;
+    background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+    transition: width 0.3s ease;
+}
+
+.text-wrapper-2:hover::after {
+    width: 100%;
 }
 
 /* Estilo para el enlace de registrarse */
 .no-tienes-una-cuenta {
     margin-top: 25px;
-    font-family: "Inter-Regular", Helvetica;
+    font-family: "Inter", sans-serif;
     font-weight: 400;
-    color: #000;
+    color: #6c757d;
     font-size: 14px;
     text-align: center;
+    animation: fadeInUp 0.8s ease-out 0.5s both;
 }
 
 .no-tienes-una-cuenta .span {
-    color: #000;
+    color: #6c757d;
 }
 
 .no-tienes-una-cuenta .text-wrapper-6 {
-    color: #007aff;
-    text-decoration: underline;
+    color: #667eea;
+    font-weight: 600;
+    text-decoration: none;
     cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.no-tienes-una-cuenta .text-wrapper-6::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    width: 0;
+    height: 2px;
+    background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+    transition: width 0.3s ease;
+}
+
+.no-tienes-una-cuenta .text-wrapper-6:hover::after {
+    width: 100%;
 }
 
 /* Barra de estado superior */
