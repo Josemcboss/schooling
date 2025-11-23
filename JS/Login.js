@@ -6,9 +6,15 @@
 document.addEventListener('DOMContentLoaded', () => {
   const form = document.querySelector('.formulario-login');
   const emailInput = document.getElementById('usuario');
+  const forgotPasswordLink = document.getElementById('forgot-password-link');
   
   if (form) {
     form.addEventListener('submit', handleLogin);
+  }
+
+  // Manejar clic en "Olvidé mi contraseña"
+  if (forgotPasswordLink) {
+    forgotPasswordLink.addEventListener('click', handleForgotPassword);
   }
 
   // Personalizar mensajes de validación de email
@@ -134,3 +140,77 @@ function showSuccess(message) {
   }
 }
 
+/**
+ * Manejar "Olvidé mi contraseña"
+ */
+async function handleForgotPassword(event) {
+  event.preventDefault();
+  
+  const { value: email } = await Swal.fire({
+    title: 'Recuperar contraseña',
+    text: 'Ingresa tu email para recibir instrucciones de recuperación',
+    input: 'email',
+    inputPlaceholder: 'tu@email.com',
+    showCancelButton: true,
+    confirmButtonText: 'Enviar',
+    cancelButtonText: 'Cancelar',
+    confirmButtonColor: '#667eea',
+    inputValidator: (value) => {
+      if (!value) {
+        return 'Debes ingresar un email';
+      }
+      if (!isValidEmail(value)) {
+        return 'Email no válido';
+      }
+    }
+  });
+
+  if (email) {
+    try {
+      // Mostrar loading
+      Swal.fire({
+        title: 'Enviando...',
+        text: 'Por favor espera',
+        allowOutsideClick: false,
+        didOpen: () => {
+          Swal.showLoading();
+        }
+      });
+
+      // Llamar al endpoint de recuperación de contraseña
+      const response = await fetch(`${CONFIG.API_BASE_URL}/auth/forgot-password`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ email })
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        await Swal.fire({
+          icon: 'success',
+          title: '¡Email enviado!',
+          text: 'Revisa tu correo para restablecer tu contraseña',
+          confirmButtonColor: '#667eea'
+        });
+      } else {
+        await Swal.fire({
+          icon: 'error',
+          title: 'Error',
+          text: data.message || 'No se pudo enviar el email. Intenta nuevamente.',
+          confirmButtonColor: '#667eea'
+        });
+      }
+    } catch (error) {
+      console.error('Forgot password error:', error);
+      await Swal.fire({
+        icon: 'error',
+        title: 'Error',
+        text: 'Ocurrió un error. Por favor intenta nuevamente.',
+        confirmButtonColor: '#667eea'
+      });
+    }
+  }
+}

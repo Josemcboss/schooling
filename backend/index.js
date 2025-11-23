@@ -129,6 +129,11 @@ app.get('/', (req, res) => {
   res.redirect('/HTML/Login.html');
 });
 
+// Ruta especial para reset-password con token
+app.get('/reset-password/:token', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'HTML', 'reset-password.html'));
+});
+
 // Archivos estáticos - Servir frontend
 const path = require('path');
 app.use('/HTML', express.static(path.join(__dirname, '..', 'HTML')));
