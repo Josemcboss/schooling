@@ -1,7 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
-const { User, Student, Tutor } = require('../models');
+const { User, Student, Tutor, Parent } = require('../models');
 const { stripeHelpers } = require('../config/stripe');
 const config = require('../config/environment');
 const logger = require('../utils/logger');
@@ -40,7 +40,7 @@ class AuthController {
    */
   async register(req, res) {
     try {
-      const { email, password, firstName, lastName, role, phoneNumber, avatar } = req.body;
+      const { email, password, firstName, lastName, role, phoneNumber, avatar, parentEmail } = req.body;
 
       // Verificar si el usuario ya existe
       const existingUser = await User.findOne({ where: { email } });
@@ -88,10 +88,32 @@ class AuthController {
 
       // Crear perfil extendido según el rol
       if (user.role === 'student') {
+        let parentId = null;
+        
+        // Si se proporcionó un email de padre, intentar vincular
+        if (parentEmail) {
+          try {
+            const parentUser = await User.findOne({ 
+              where: { email: parentEmail },
+              include: [{ model: Parent, as: 'parentProfile' }]
+            });
+            
+            if (parentUser && parentUser.parentProfile) {
+              parentId = parentUser.parentProfile.id;
+              logger.info(`Linking student ${user.id} to parent ${parentId}`);
+            } else {
+              logger.warn(`Parent email provided ${parentEmail} but no parent profile found`);
+            }
+          } catch (linkError) {
+            logger.error('Error linking parent:', linkError);
+          }
+        }
+
         await Student.create({
           userId: user.id,
           institution: null,
-          grade: null
+          grade: null,
+          parentId: parentId
         });
         logger.info(`Student profile created for user ${user.id}`);
       } else if (user.role === 'tutor') {
@@ -105,6 +127,11 @@ class AuthController {
           rating: 0
         });
         logger.info(`Tutor profile created for user ${user.id}`);
+      } else if (user.role === 'parent') {
+        await Parent.create({
+          userId: user.id
+        });
+        logger.info(`Parent profile created for user ${user.id}`);
       }
 
       // Enviar email de verificación

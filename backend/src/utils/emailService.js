@@ -359,10 +359,77 @@ El equipo de Schooling
   return await sendEmail({ to: email, subject, text, html });
 };
 
+/**
+ * Enviar email de finalización de sesión
+ * @param {string} email - Email del destinatario
+ * @param {string} name - Nombre del destinatario
+ * @param {string} studentName - Nombre del estudiante
+ * @param {string} sessionTopic - Tema de la sesión
+ * @param {string} tutorName - Nombre del tutor
+ * @returns {Promise<boolean>}
+ */
+const sendSessionCompletionEmail = async (email, name, studentName, sessionTopic, tutorName) => {
+  const subject = '✅ Sesión de tutoría completada';
+  
+  const text = `
+Hola ${name},
+
+La sesión de tutoría de ${studentName} sobre "${sessionTopic}" con el tutor ${tutorName} ha sido completada exitosamente.
+
+Puedes ver los detalles y el reporte en tu panel de control.
+
+Saludos,
+El equipo de Schooling
+  `.trim();
+
+  const html = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+        .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
+        .button { display: inline-block; padding: 12px 30px; background: #667eea; color: white; text-decoration: none; border-radius: 5px; margin: 20px 0; }
+        .footer { text-align: center; margin-top: 20px; font-size: 12px; color: #666; }
+      </style>
+    </head>
+    <body>
+      <div class="container">
+        <div class="header">
+          <h1>✅ Sesión Completada</h1>
+        </div>
+        <div class="content">
+          <h2>Hola ${name},</h2>
+          <p>Te informamos que la sesión de tutoría de <strong>${studentName}</strong> ha finalizado.</p>
+          <div style="background: white; padding: 15px; border-radius: 5px; margin: 15px 0;">
+            <p><strong>Tema:</strong> ${sessionTopic}</p>
+            <p><strong>Tutor:</strong> ${tutorName}</p>
+          </div>
+          <p>Puedes ver los detalles completos y el reporte de la sesión en tu panel de control.</p>
+          <center>
+            <a href="${config.frontendUrl}/HTML/Main_Parent.html" class="button">Ver Reporte</a>
+          </center>
+          <hr>
+          <p>Saludos,<br><strong>El equipo de Schooling</strong></p>
+        </div>
+        <div class="footer">
+          <p>© ${new Date().getFullYear()} Schooling. Todos los derechos reservados.</p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  return await sendEmail({ to: email, subject, text, html });
+};
+
 module.exports = {
   sendEmail,
   sendVerificationEmail,
   sendPasswordResetEmail,
   sendPasswordChangedEmail,
-  sendWelcomeEmail
+  sendWelcomeEmail,
+  sendSessionCompletionEmail
 };

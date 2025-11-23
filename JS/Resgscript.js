@@ -103,8 +103,9 @@ async function handleRegister(event) {
                 avatar, // Enviar avatar en base64
                 // Datos adicionales para estudiante
                 ...(role === 'student' && {
-                    tutorEmail: document.getElementById('reportes-tutoria').value.trim(),
-                    academicBackground: document.getElementById('formacion').value.trim()
+                    tutorEmail: document.getElementById('reportes-tutoria')?.value.trim(),
+                    academicBackground: document.getElementById('formacion')?.value.trim(),
+                    parentEmail: document.getElementById('parent-email')?.value.trim()
                 }),
                 // Datos adicionales para tutor
                 ...(role === 'tutor' && {
@@ -158,11 +159,21 @@ const convertToBase64 = (file) => {
 function handleRoleChange() {
     const role = document.getElementById('rol')?.value;
     const tutorFields = document.querySelectorAll('.tutor-only');
+    const studentFields = document.getElementById('opciones-estudiante');
+    const parentEmailContainer = document.getElementById('parent-email-container');
 
     if (tutorFields.length > 0) {
         tutorFields.forEach(field => {
             field.style.display = role === 'tutor' ? 'block' : 'none';
         });
+    }
+    
+    if (studentFields) {
+        studentFields.style.display = role === 'student' ? 'block' : 'none';
+    }
+
+    if (parentEmailContainer) {
+        parentEmailContainer.style.display = role === 'student' ? 'block' : 'none';
     }
 }
 
