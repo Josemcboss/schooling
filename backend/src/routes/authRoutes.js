@@ -215,9 +215,7 @@ router.post(
       .withMessage('Token de reseteo requerido'),
     body('password')
       .isLength({ min: 6 })
-      .withMessage('La contraseña debe tener al menos 6 caracteres')
-      .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/)
-      .withMessage('La contraseña debe contener al menos una mayúscula, una minúscula y un número'),
+      .withMessage('La contraseña debe tener al menos 6 caracteres'),
     handleValidationErrors
   ],
   authController.resetPassword

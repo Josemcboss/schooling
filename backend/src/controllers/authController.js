@@ -412,11 +412,15 @@ class AuthController {
         return errorResponse(res, 'Token y contraseña son requeridos', 400);
       }
 
+      logger.info(`Reset password attempt with token: ${token.substring(0, 10)}...`);
+
       // Hash del token para comparar
       const resetPasswordToken = crypto
         .createHash('sha256')
         .update(token)
         .digest('hex');
+
+      logger.info(`Hashed token for DB lookup: ${resetPasswordToken.substring(0, 10)}...`);
 
       // Buscar usuario con token válido y no expirado
       const user = await User.findOne({
@@ -429,7 +433,7 @@ class AuthController {
       });
 
       if (!user) {
-        logger.warn('Password reset attempt with invalid or expired token');
+        logger.warn(`Password reset attempt with invalid or expired token: ${token.substring(0, 10)}...`);
         return errorResponse(res, 'Token inválido o expirado', 400);
       }
 

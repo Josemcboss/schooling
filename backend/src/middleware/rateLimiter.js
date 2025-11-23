@@ -155,11 +155,11 @@ const uploadLimiter = rateLimit({
  * Previene abuso del sistema de recuperación
  */
 const passwordResetLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000, // 1 hora
-  max: 3, // 3 intentos por hora
+  windowMs: 15 * 60 * 1000, // 15 minutos
+  max: 10, // 10 intentos por 15 minutos (aumentado para desarrollo)
   message: {
     success: false,
-    message: 'Demasiadas solicitudes de recuperación de contraseña. Intenta en 1 hora.',
+    message: 'Demasiadas solicitudes de recuperación de contraseña. Intenta en 15 minutos.',
   },
   standardHeaders: true,
   legacyHeaders: false,
