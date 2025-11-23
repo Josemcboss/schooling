@@ -261,7 +261,7 @@ class NotificationService {
    */
   async markAsRead(notificationId) {
     try {
-      await apiService.put(`/notifications/${notificationId}/read`);
+      await apiService.patch(`/notifications/${notificationId}/read`);
       this.markAsReadLocally(notificationId);
     } catch (error) {
       console.error('Error marking notification as read:', error);
@@ -294,7 +294,7 @@ class NotificationService {
    */
   async markAllAsRead() {
     try {
-      await apiService.put('/notifications/read-all');
+      await apiService.patch('/notifications/mark-all-read');
       
       this.notifications.forEach(n => n.read = true);
       this.unreadCount = 0;

@@ -190,7 +190,7 @@
 
             userName.textContent = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email;
             userRole.textContent = user.role === 'student' ? 'Estudiante' : user.role;
-            userProfilePic.src = user.profilePicture || 'https://via.placeholder.com/40';
+            userProfilePic.src = user.avatar || 'https://via.placeholder.com/40';
 
             // Logout
             document.getElementById('logoutBtn').addEventListener('click', async () => {

@@ -185,16 +185,20 @@
         submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Guardando...';
 
         try {
-            // 1. Actualizar datos de usuario (nombre, teléfono)
+            // 1. Actualizar datos de usuario (nombre, teléfono, avatar)
             const userData = {
                 firstName: document.getElementById('firstName').value,
                 lastName: document.getElementById('lastName').value,
                 phoneNumber: document.getElementById('phoneNumber').value
             };
 
-            // Si hay nueva imagen, procesarla (esto requeriría un endpoint de upload separado o base64)
-            // Por ahora, asumiremos que el backend acepta base64 en el campo avatar si se implementa
-            // O simplemente actualizamos los datos de texto primero
+            // Si hay nueva imagen, agregarla como base64
+            const fotoInput = document.getElementById('fotoPerfil');
+            if (fotoInput && fotoInput.files && fotoInput.files[0]) {
+                const file = fotoInput.files[0];
+                const base64 = await fileToBase64(file);
+                userData.avatar = base64;
+            }
             
             await apiService.put('/users/me', userData);
 
@@ -217,6 +221,16 @@
             submitBtn.textContent = originalText;
         }
     });
+
+    // Función helper para convertir archivo a base64
+    function fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
+    }
 </script>
 
 <!-- Inicializar tema -->

@@ -284,7 +284,7 @@
             document.getElementById('nombrePerfil').textContent = `${user.firstName} ${user.lastName}`;
             document.getElementById('correoPerfil').textContent = user.email;
             document.getElementById('telefonoPerfil').textContent = user.phoneNumber || 'No especificado';
-            document.getElementById('fotoPerfil').src = user.profilePicture || 'https://via.placeholder.com/100';
+            document.getElementById('fotoPerfil').src = user.avatar || 'https://via.placeholder.com/100';
 
             // Cargar perfil extendido del tutor
             const response = await apiService.get('/tutors/me');

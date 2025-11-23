@@ -177,6 +177,29 @@ class ApiService {
   }
 
   /**
+   * Realizar petición PATCH
+   */
+  async patch(endpoint, data = {}, isMultipart = false) {
+    try {
+      const body = isMultipart ? data : JSON.stringify(data);
+      
+      const response = await fetch(this.baseURL + endpoint, {
+        method: 'PATCH',
+        headers: this.getHeaders(isMultipart),
+        body
+      });
+      
+      return await this.handleResponse(response);
+    } catch (error) {
+      if (error.message === CONFIG.ERROR_MESSAGES.UNAUTHORIZED) {
+        throw error;
+      }
+      console.error('PATCH request error:', error);
+      throw new Error(error.message || CONFIG.ERROR_MESSAGES.NETWORK_ERROR);
+    }
+  }
+
+  /**
    * Realizar petición DELETE
    */
   async delete(endpoint) {
