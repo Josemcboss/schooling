@@ -17,8 +17,8 @@ const getBaseUrl = () => {
 const BASE_URL = getBaseUrl();
 
 const CONFIG = {
-  // URL base del backend API (versión 1)
-  API_BASE_URL: `${BASE_URL}/api/v1`,
+  // URL base del backend API
+  API_BASE_URL: `${BASE_URL}/api`,
   
   // URL del Socket.io server
   SOCKET_URL: BASE_URL,
