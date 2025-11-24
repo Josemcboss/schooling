@@ -154,19 +154,25 @@ const startServer = async () => {
     // Verificar conexión a la base de datos
     logger.info('Verificando conexión a la base de datos...');
     const dbConnected = await db.testConnection();
-    
-    if (!dbConnected) {
-      logger.error('No se pudo conectar a la base de datos');
-      process.exit(1);
-    }
 
-    // Ejecutar migraciones pendientes
-    logger.info('Verificando migraciones pendientes...');
-    try {
-      await db.runMigrations();
-      logger.info('Migraciones ejecutadas correctamente');
-    } catch (migrationError) {
-      logger.warn('Error ejecutando migraciones (no crítico):', migrationError.message);
+    if (!dbConnected) {
+      // No abortamos el arranque del servidor para permitir que
+      // funcionalidades no dependientes de la DB (socket, rutas estáticas)
+      // sigan disponibles. Marcamos el estado para que otras partes
+      // de la app puedan reaccionar.
+      logger.warn('No se pudo conectar a la base de datos. Continuando sin DB (modo degradado).');
+      app.locals.dbConnected = false;
+    } else {
+      app.locals.dbConnected = true;
+      
+      // Ejecutar migraciones pendientes solo si hay conexión a la BD
+      logger.info('Verificando migraciones pendientes...');
+      try {
+        await db.runMigrations();
+        logger.info('Migraciones ejecutadas correctamente');
+      } catch (migrationError) {
+        logger.warn('Error ejecutando migraciones (no crítico):', migrationError.message);
+      }
     }
 
     // Sincronizar modelos (solo en desarrollo)
@@ -205,10 +211,16 @@ const startServer = async () => {
       }
       process.exit(1);
     });
-
+    
   } catch (error) {
     logger.error('Error al iniciar el servidor:', error);
-    process.exit(1);
+    // Si ocurre un error grave en el proceso de arranque, intentamos
+    // iniciar el servidor igualmente en modo degradado sólo si aún no
+    // se está escuchando. Sin embargo, para errores inesperados, salimos.
+    if (!server.listening) {
+      logger.error('Fallo crítico en inicio. Abortando.');
+      process.exit(1);
+    }
   }
 };
 
@@ -220,8 +232,12 @@ process.on('SIGTERM', async () => {
     logger.info('Servidor HTTP cerrado');
     
     try {
-      await db.sequelize.close();
-      logger.info('Conexión a la base de datos cerrada');
+      if (app.locals && app.locals.dbConnected && db && db.sequelize) {
+        await db.sequelize.close();
+        logger.info('Conexión a la base de datos cerrada');
+      } else {
+        logger.info('No hay conexión a la base de datos para cerrar (modo degradado)');
+      }
       process.exit(0);
     } catch (error) {
       logger.error('Error al cerrar conexión a la base de datos:', error);
@@ -237,8 +253,12 @@ process.on('SIGINT', async () => {
     logger.info('Servidor HTTP cerrado');
     
     try {
-      await db.sequelize.close();
-      logger.info('Conexión a la base de datos cerrada');
+      if (app.locals && app.locals.dbConnected && db && db.sequelize) {
+        await db.sequelize.close();
+        logger.info('Conexión a la base de datos cerrada');
+      } else {
+        logger.info('No hay conexión a la base de datos para cerrar (modo degradado)');
+      }
       process.exit(0);
     } catch (error) {
       logger.error('Error al cerrar conexión a la base de datos:', error);

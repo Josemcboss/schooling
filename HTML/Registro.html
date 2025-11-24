@@ -4,13 +4,15 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Regístrate en Schooling - Plataforma de tutorías en línea" />
     <link rel="stylesheet" href="/CSS/globals.css" />
     <link rel="stylesheet" href="/CSS/theme.css" />
     <link rel="stylesheet" href="/CSS/Registro.css" />
     <link rel="stylesheet" href="/CSS/alerts.css" />
     <link rel="stylesheet" href="/CSS/styleguide.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <title>Formulario de Registro - Schooling</title>
+    <title>Registro - Schooling</title>
     
     <!-- Socket.io Client -->
     <script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
@@ -33,14 +35,23 @@
 <body>
 
     <!-- Theme Toggle Button -->
-    <div style="position: fixed; bottom: 20px; right: 20px; z-index: 1000;" id="theme-toggle-container"></div>
+    <button id="theme-toggle" class="theme-toggle-fixed" aria-label="Cambiar tema">
+        <span class="theme-icon">🌙</span>
+    </button>
+
+    <!-- Back to Home Link -->
+    <a href="/HTML/index.html" class="back-home" aria-label="Volver al inicio">
+        ← Volver al inicio
+    </a>
 
     <div class="iphone-pro-max">
         <div class="div">
-            <img class="diseo-sin-ttulo" src="/Imagenes/schooling-logo.png" alt="Logo Schooling" />
+            <a href="/HTML/index.html">
+                <img class="diseo-sin-ttulo" src="/Imagenes/schooling-logo.png" alt="Logo Schooling" />
+            </a>
             <div class="group">
                 <div class="label">
-                    <div class="text-wrapper">Registro</div>
+                    <div class="text-wrapper">Crear cuenta</div>
                 </div>
             </div>
 
@@ -130,7 +141,17 @@
                 </div>
                 <!-- Botón de Enviar -->
                 <div class="campo">
-                    <button type="submit" class="btn-registro">Registrar</button>
+                    <button type="submit" class="btn-registro">Crear cuenta</button>
+                </div>
+
+                <!-- Login link -->
+                <div style="text-align: center; margin-top: 1.5rem;">
+                    <p style="color: var(--text-secondary); font-size: 0.95rem;">
+                        ¿Ya tienes cuenta? 
+                        <a href="/HTML/Login.html" style="color: var(--primary-color); font-weight: 600; text-decoration: none;">
+                            Inicia sesión
+                        </a>
+                    </p>
                 </div>
             </form>
 
@@ -142,15 +163,22 @@
     
     <!-- Initialize theme toggle -->
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            if (window.themeService) {
-                themeService.initThemeToggle('#theme-toggle-container', {
-                    className: 'btn btn-outline-secondary',
-                    showIcon: true,
-                    showText: false
-                });
-            }
+        // Theme toggle
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeIcon = themeToggle.querySelector('.theme-icon');
+        
+        themeToggle.addEventListener('click', () => {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            themeIcon.textContent = newTheme === 'dark' ? '☀️' : '🌙';
         });
+
+        // Initialize theme
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        themeIcon.textContent = savedTheme === 'dark' ? '☀️' : '🌙';
     </script>
 </body>
 

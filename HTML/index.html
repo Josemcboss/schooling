@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Schooling - Plataforma de tutorías en línea que conecta estudiantes con tutores expertos" />
+    <link rel="stylesheet" href="/CSS/globals.css" />
+    <link rel="stylesheet" href="/CSS/theme.css" />
+    <link rel="stylesheet" href="/CSS/homepage.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <title>Schooling - Tu plataforma de tutorías en línea</title>
+    
+    <!-- SweetAlert2 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <!-- Scripts del sistema -->
+    <script src="/JS/config.js"></script>
+    <script src="/JS/themeService.js"></script>
+</head>
+<body>
+    <!-- Header/Navigation -->
+    <header class="header">
+        <nav class="navbar">
+            <div class="container">
+                <div class="nav-content">
+                    <div class="logo">
+                        <img src="/Imagenes/schooling-logo.png" alt="Schooling Logo" class="logo-img" />
+                        <span class="logo-text">Schooling</span>
+                    </div>
+                    <div class="nav-links">
+                        <a href="#features" class="nav-link">Características</a>
+                        <a href="#how-it-works" class="nav-link">Cómo funciona</a>
+                        <a href="#subjects" class="nav-link">Materias</a>
+                        <a href="#pricing" class="nav-link">Precios</a>
+                    </div>
+                    <div class="nav-actions">
+                        <button id="theme-toggle" class="theme-toggle" aria-label="Cambiar tema">
+                            <span class="theme-icon">🌙</span>
+                        </button>
+                        <a href="/HTML/Login.html" class="btn-secondary">Iniciar sesión</a>
+                        <a href="/HTML/Registro.html" class="btn-primary">Registrarse</a>
+                    </div>
+                    <button class="mobile-menu-toggle" id="mobile-menu-toggle" aria-label="Menú">
+                        <span class="hamburger"></span>
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Mobile Menu -->
+        <div class="mobile-menu" id="mobile-menu">
+            <div class="mobile-menu-content">
+                <a href="#features" class="mobile-link">Características</a>
+                <a href="#how-it-works" class="mobile-link">Cómo funciona</a>
+                <a href="#subjects" class="mobile-link">Materias</a>
+                <a href="#pricing" class="mobile-link">Precios</a>
+                <hr class="mobile-divider" />
+                <a href="/HTML/Login.html" class="mobile-link">Iniciar sesión</a>
+                <a href="/HTML/Registro.html" class="mobile-link primary">Registrarse</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <div class="hero-content">
+                <div class="hero-text">
+                    <h1 class="hero-title">
+                        Aprende con los mejores <span class="highlight">tutores</span>
+                    </h1>
+                    <p class="hero-subtitle">
+                        Conecta con tutores expertos en matemáticas, física, química, biología y más. 
+                        Sesiones personalizadas en línea o presenciales adaptadas a tu ritmo de aprendizaje.
+                    </p>
+                    <div class="hero-cta">
+                        <a href="/HTML/Registro.html" class="btn-hero-primary">Comenzar ahora</a>
+                        <a href="#how-it-works" class="btn-hero-secondary">Ver cómo funciona</a>
+                    </div>
+                    <div class="hero-stats">
+                        <div class="stat">
+                            <div class="stat-number">500+</div>
+                            <div class="stat-label">Tutores verificados</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-number">10k+</div>
+                            <div class="stat-label">Estudiantes activos</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-number">4.9/5</div>
+                            <div class="stat-label">Calificación promedio</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="hero-image">
+                    <div class="hero-card">
+                        <div class="floating-card card-1">
+                            <div class="card-icon">📚</div>
+                            <div class="card-text">Matemáticas</div>
+                        </div>
+                        <div class="floating-card card-2">
+                            <div class="card-icon">🔬</div>
+                            <div class="card-text">Ciencias</div>
+                        </div>
+                        <div class="floating-card card-3">
+                            <div class="card-icon">💻</div>
+                            <div class="card-text">Programación</div>
+                        </div>
+                        <div class="hero-illustration">
+                            <svg viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="250" cy="250" r="200" fill="var(--primary-light)" opacity="0.3"/>
+                                <circle cx="250" cy="250" r="150" fill="var(--primary-color)" opacity="0.2"/>
+                                <circle cx="250" cy="250" r="100" fill="var(--primary-color)" opacity="0.4"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="features">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">¿Por qué elegir Schooling?</h2>
+                <p class="section-subtitle">Ofrecemos la mejor experiencia de aprendizaje personalizado</p>
+            </div>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">🎯</div>
+                    <h3 class="feature-title">Tutores verificados</h3>
+                    <p class="feature-description">
+                        Todos nuestros tutores pasan por un riguroso proceso de verificación y evaluación.
+                    </p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">⚡</div>
+                    <h3 class="feature-title">Sesiones flexibles</h3>
+                    <p class="feature-description">
+                        Elige entre sesiones en línea o presenciales según tu conveniencia y horario.
+                    </p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">💬</div>
+                    <h3 class="feature-title">Chat en tiempo real</h3>
+                    <p class="feature-description">
+                        Comunícate directamente con tus tutores antes y después de las sesiones.
+                    </p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">📊</div>
+                    <h3 class="feature-title">Seguimiento de progreso</h3>
+                    <p class="feature-description">
+                        Monitorea tu evolución con reportes detallados y calificaciones de sesiones.
+                    </p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">💳</div>
+                    <h3 class="feature-title">Pagos seguros</h3>
+                    <p class="feature-description">
+                        Integración con Stripe para transacciones 100% seguras y protegidas.
+                    </p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🌙</div>
+                    <h3 class="feature-title">Modo oscuro</h3>
+                    <p class="feature-description">
+                        Interfaz moderna con soporte para tema claro y oscuro según tu preferencia.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section id="how-it-works" class="how-it-works">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">Cómo funciona</h2>
+                <p class="section-subtitle">Comienza tu viaje de aprendizaje en 3 simples pasos</p>
+            </div>
+            <div class="steps">
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <h3 class="step-title">Crea tu cuenta</h3>
+                        <p class="step-description">
+                            Regístrate gratis como estudiante o tutor. Completa tu perfil con tus intereses y áreas de conocimiento.
+                        </p>
+                    </div>
+                </div>
+                <div class="step-connector"></div>
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <h3 class="step-title">Encuentra tu tutor ideal</h3>
+                        <p class="step-description">
+                            Explora perfiles de tutores, lee reseñas y elige el que mejor se adapte a tus necesidades académicas.
+                        </p>
+                    </div>
+                </div>
+                <div class="step-connector"></div>
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <h3 class="step-title">Agenda tu sesión</h3>
+                        <p class="step-description">
+                            Reserva una sesión en el horario que prefieras, realiza el pago seguro y comienza a aprender.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Subjects Section -->
+    <section id="subjects" class="subjects">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">Materias disponibles</h2>
+                <p class="section-subtitle">Tutorías en las áreas más demandadas</p>
+            </div>
+            <div class="subjects-grid">
+                <div class="subject-card">
+                    <div class="subject-icon">📐</div>
+                    <h3 class="subject-name">Matemáticas</h3>
+                    <p class="subject-topics">Álgebra, Geometría, Cálculo, Estadística</p>
+                </div>
+                <div class="subject-card">
+                    <div class="subject-icon">⚗️</div>
+                    <h3 class="subject-name">Química</h3>
+                    <p class="subject-topics">Orgánica, Inorgánica, Analítica</p>
+                </div>
+                <div class="subject-card">
+                    <div class="subject-icon">🔬</div>
+                    <h3 class="subject-name">Física</h3>
+                    <p class="subject-topics">Mecánica, Óptica, Termodinámica</p>
+                </div>
+                <div class="subject-card">
+                    <div class="subject-icon">🧬</div>
+                    <h3 class="subject-name">Biología</h3>
+                    <p class="subject-topics">Genética, Ecología, Anatomía</p>
+                </div>
+                <div class="subject-card">
+                    <div class="subject-icon">💻</div>
+                    <h3 class="subject-name">Programación</h3>
+                    <p class="subject-topics">Python, JavaScript, Java, C++</p>
+                </div>
+                <div class="subject-card">
+                    <div class="subject-icon">🌍</div>
+                    <h3 class="subject-name">Idiomas</h3>
+                    <p class="subject-topics">Inglés, Español, Francés</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pricing Section -->
+    <section id="pricing" class="pricing">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">Planes flexibles</h2>
+                <p class="section-subtitle">Elige el plan que mejor se adapte a tus necesidades</p>
+            </div>
+            <div class="pricing-grid">
+                <div class="pricing-card">
+                    <div class="pricing-header">
+                        <h3 class="pricing-plan">Básico</h3>
+                        <div class="pricing-price">
+                            <span class="price-currency">$</span>
+                            <span class="price-amount">15</span>
+                            <span class="price-period">/hora</span>
+                        </div>
+                    </div>
+                    <ul class="pricing-features">
+                        <li class="feature-item">✓ Tutores verificados</li>
+                        <li class="feature-item">✓ Sesiones en línea</li>
+                        <li class="feature-item">✓ Chat en tiempo real</li>
+                        <li class="feature-item">✓ Soporte por email</li>
+                    </ul>
+                    <a href="/HTML/Registro.html" class="btn-pricing">Empezar ahora</a>
+                </div>
+                <div class="pricing-card featured">
+                    <div class="pricing-badge">Más popular</div>
+                    <div class="pricing-header">
+                        <h3 class="pricing-plan">Premium</h3>
+                        <div class="pricing-price">
+                            <span class="price-currency">$</span>
+                            <span class="price-amount">25</span>
+                            <span class="price-period">/hora</span>
+                        </div>
+                    </div>
+                    <ul class="pricing-features">
+                        <li class="feature-item">✓ Tutores expertos</li>
+                        <li class="feature-item">✓ Sesiones presenciales u online</li>
+                        <li class="feature-item">✓ Chat y videollamadas</li>
+                        <li class="feature-item">✓ Material de estudio</li>
+                        <li class="feature-item">✓ Soporte prioritario</li>
+                    </ul>
+                    <a href="/HTML/Registro.html" class="btn-pricing">Empezar ahora</a>
+                </div>
+                <div class="pricing-card">
+                    <div class="pricing-header">
+                        <h3 class="pricing-plan">Empresarial</h3>
+                        <div class="pricing-price">
+                            <span class="price-text">Personalizado</span>
+                        </div>
+                    </div>
+                    <ul class="pricing-features">
+                        <li class="feature-item">✓ Para instituciones</li>
+                        <li class="feature-item">✓ Tutores especializados</li>
+                        <li class="feature-item">✓ Reportes avanzados</li>
+                        <li class="feature-item">✓ API personalizada</li>
+                        <li class="feature-item">✓ Gestor de cuenta dedicado</li>
+                    </ul>
+                    <a href="/HTML/Registro.html" class="btn-pricing">Contactar</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="cta">
+        <div class="container">
+            <div class="cta-content">
+                <h2 class="cta-title">¿Listo para mejorar tus calificaciones?</h2>
+                <p class="cta-subtitle">Únete a miles de estudiantes que ya están alcanzando sus metas académicas</p>
+                <div class="cta-buttons">
+                    <a href="/HTML/Registro.html" class="btn-cta-primary">Registrarse gratis</a>
+                    <a href="/HTML/Login.html" class="btn-cta-secondary">Ya tengo cuenta</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <div class="footer-logo">
+                        <img src="/Imagenes/schooling-logo.png" alt="Schooling" class="footer-logo-img" />
+                        <span class="footer-logo-text">Schooling</span>
+                    </div>
+                    <p class="footer-description">
+                        Tu plataforma de tutorías en línea que conecta estudiantes con tutores expertos.
+                    </p>
+                </div>
+                <div class="footer-section">
+                    <h4 class="footer-title">Plataforma</h4>
+                    <ul class="footer-links">
+                        <li><a href="#features">Características</a></li>
+                        <li><a href="#how-it-works">Cómo funciona</a></li>
+                        <li><a href="#subjects">Materias</a></li>
+                        <li><a href="#pricing">Precios</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4 class="footer-title">Recursos</h4>
+                    <ul class="footer-links">
+                        <li><a href="/HTML/Login.html">Iniciar sesión</a></li>
+                        <li><a href="/HTML/Registro.html">Registrarse</a></li>
+                        <li><a href="/api-docs">API Docs</a></li>
+                        <li><a href="/HTML/Terminos.html">Términos</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4 class="footer-title">Contacto</h4>
+                    <ul class="footer-links">
+                        <li>📧 soporte@schooling.com</li>
+                        <li>📱 +1 (809) 555-0123</li>
+                        <li>📍 Santo Domingo, RD</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p class="footer-copyright">
+                    © 2025 Schooling. Todos los derechos reservados.
+                </p>
+                <div class="footer-social">
+                    <a href="#" class="social-link" aria-label="Facebook">FB</a>
+                    <a href="#" class="social-link" aria-label="Twitter">TW</a>
+                    <a href="#" class="social-link" aria-label="Instagram">IG</a>
+                    <a href="#" class="social-link" aria-label="LinkedIn">LI</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Theme toggle
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeIcon = themeToggle.querySelector('.theme-icon');
+        
+        themeToggle.addEventListener('click', () => {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            themeIcon.textContent = newTheme === 'dark' ? '☀️' : '🌙';
+        });
+
+        // Initialize theme
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        themeIcon.textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+
+        // Mobile menu toggle
+        const mobileMenuToggle = document.getElementById('mobile-menu-toggle');
+        const mobileMenu = document.getElementById('mobile-menu');
+        
+        mobileMenuToggle.addEventListener('click', () => {
+            mobileMenu.classList.toggle('active');
+            mobileMenuToggle.classList.toggle('active');
+        });
+
+        // Close mobile menu when clicking a link
+        document.querySelectorAll('.mobile-link').forEach(link => {
+            link.addEventListener('click', () => {
+                mobileMenu.classList.remove('active');
+                mobileMenuToggle.classList.remove('active');
+            });
+        });
+
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                const href = this.getAttribute('href');
+                if (href !== '#' && href.length > 1) {
+                    e.preventDefault();
+                    const target = document.querySelector(href);
+                    if (target) {
+                        target.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'start'
+                        });
+                    }
+                }
+            });
+        });
+
+        // Navbar scroll effect
+        let lastScroll = 0;
+        const navbar = document.querySelector('.navbar');
+        
+        window.addEventListener('scroll', () => {
+            const currentScroll = window.pageYOffset;
+            
+            if (currentScroll > 100) {
+                navbar.classList.add('scrolled');
+            } else {
+                navbar.classList.remove('scrolled');
+            }
+            
+            lastScroll = currentScroll;
+        });
+
+        // Animate elements on scroll
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('animate-in');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.feature-card, .step, .subject-card, .pricing-card').forEach(el => {
+            observer.observe(el);
+        });
+    </script>
+</body>
+</html>
