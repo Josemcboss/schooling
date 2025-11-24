@@ -415,8 +415,11 @@
             const isStudent = currentUser && currentUser.role === 'student';
             
             if (isStudent) {
-                // Student view: only show Join button and Cancel option
+                // Student view: only show Chat, Join button and Cancel option
                 actionButtons = `
+                    <button class="btn btn-sm btn-primary btn-action" title="Abrir chat con el tutor" onclick="openSessionChat('${session.id}')">
+                        <span class="material-icons" style="font-size: 0.9rem; vertical-align: middle;">chat</span> Chat
+                    </button>
                     ${joinButton}
                     <button class="btn btn-sm btn-outline-danger btn-action" onclick="cancelSession('${session.id}')">
                         Cancelar
@@ -635,6 +638,13 @@
             showMessage('Error al cancelar sesión', 'error');
         }
         hideLoading();
+    }
+
+    /**
+     * Abrir chat de la sesión
+     */
+    function openSessionChat(sessionId) {
+        window.location.href = `/HTML/Session_Detail.html?id=${sessionId}`;
     }
 
     /**

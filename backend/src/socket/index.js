@@ -3,7 +3,6 @@ const jwt = require('jsonwebtoken');
 const config = require('../config/environment');
 const logger = require('../utils/logger');
 const { Message, User } = require('../models');
-const ChatSocket = require('./chatSocket');
 const { initializeNotificationHandlers } = require('./notificationSocket');
 
 let io;
@@ -322,8 +321,8 @@ const initSocket = (server) => {
 
   logger.info('Socket.io initialized successfully');
   
-  // Inicializar handlers de chat en tiempo real
-  ChatSocket.initialize(io);
+  // Note: Chat handlers are already initialized in the connection event above
+  // ChatSocket.initialize(io) was causing duplicate handlers and undefined values
   
   // Inicializar handlers de notificaciones en tiempo real
   // Los handlers se instancian para cada conexión nueva

@@ -286,8 +286,11 @@
         } else if (session.status === 'confirmed') {
             // Sesión aceptada - puede iniciarla o completarla directamente
             actionButtons = `
+                <button class="btn btn-sm btn-primary btn-action" title="Abrir chat con el estudiante" onclick="openSessionChat('${escapeAttr(session.id)}')">
+                    <span class="material-icons" style="font-size: 0.9rem; vertical-align: middle;">chat</span> Chat
+                </button>
                 <button class="btn btn-sm btn-success btn-action" title="Marca la sesión como completada" onclick="completeSession('${escapeAttr(session.id)}')">
-                    <span class="material-icons" style="font-size: 0.9rem; vertical-align: middle;">check_circle</span> Completar Sesión
+                    <span class="material-icons" style="font-size: 0.9rem; vertical-align: middle;">check_circle</span> Completar
                 </button>
                 <button class="btn btn-sm btn-info btn-action" title="Inicia la sesión para control de tiempo" onclick="startSession('${escapeAttr(session.id)}')">
                     <span class="material-icons" style="font-size: 0.9rem; vertical-align: middle;">play_arrow</span> Iniciar
@@ -299,8 +302,11 @@
         } else if (session.status === 'in-progress') {
             // Sesión en progreso - puede completarse
             actionButtons = `
+                <button class="btn btn-sm btn-primary btn-action" title="Abrir chat con el estudiante" onclick="openSessionChat('${escapeAttr(session.id)}')">
+                    <span class="material-icons" style="font-size: 0.9rem; vertical-align: middle;">chat</span> Chat
+                </button>
                 <button class="btn btn-sm btn-success btn-action" title="Marca la sesión como completada" onclick="completeSession('${escapeAttr(session.id)}')">
-                    <span class="material-icons" style="font-size: 0.9rem; vertical-align: middle;">check_circle</span> Completar Sesión
+                    <span class="material-icons" style="font-size: 0.9rem; vertical-align: middle;">check_circle</span> Completar
                 </button>
                 <button class="btn btn-sm btn-outline-danger btn-action" onclick="cancelSession('${escapeAttr(session.id)}')">
                     Cancelar
@@ -602,6 +608,13 @@
             showMessage('Error al cancelar sesión', 'error');
         }
         hideLoading();
+    }
+
+    /**
+     * Abrir chat de la sesión
+     */
+    function openSessionChat(sessionId) {
+        window.location.href = `/HTML/Session_Detail.html?id=${sessionId}`;
     }
 
     // Inicializar cuando DOM esté listo

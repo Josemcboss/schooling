@@ -229,7 +229,7 @@ class NotificationService {
       <div class="notification-content">
         <h6>${notification.title}</h6>
         <p>${notification.message}</p>
-        <span class="notification-time">${formatRelativeTime(notification.created_at)}</span>
+        <span class="notification-time">${formatRelativeTime(notification.createdAt || notification.created_at)}</span>
       </div>
       <div class="notification-actions">
         ${!notification.read ? `

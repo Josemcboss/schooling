@@ -14,7 +14,7 @@ module.exports = (sequelize) => {
     },
     userId1: {
       type: DataTypes.UUID,
-      allowNull: false,
+      allowNull: true,
       references: {
         model: 'users',
         key: 'id'
@@ -22,11 +22,47 @@ module.exports = (sequelize) => {
     },
     userId2: {
       type: DataTypes.UUID,
-      allowNull: false,
+      allowNull: true,
       references: {
         model: 'users',
         key: 'id'
       }
+    },
+    // Campos para chat de sesión
+    sessionId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: 'session_id',
+      references: {
+        model: 'sessions',
+        key: 'id'
+      }
+    },
+    studentUserId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: 'student_user_id',
+      references: {
+        model: 'users',
+        key: 'id'
+      }
+    },
+    tutorUserId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: 'tutor_user_id',
+      references: {
+        model: 'users',
+        key: 'id'
+      }
+    },
+    subject: {
+      type: DataTypes.STRING,
+      allowNull: true
+    },
+    status: {
+      type: DataTypes.ENUM('active', 'archived', 'blocked'),
+      defaultValue: 'active'
     },
     lastMessage: {
       type: DataTypes.TEXT,
@@ -90,6 +126,21 @@ module.exports = (sequelize) => {
     Conversation.belongsTo(models.User, {
       foreignKey: 'userId2',
       as: 'user2'
+    });
+
+    Conversation.belongsTo(models.Session, {
+      foreignKey: 'sessionId',
+      as: 'session'
+    });
+
+    Conversation.belongsTo(models.User, {
+      foreignKey: 'studentUserId',
+      as: 'studentUser'
+    });
+
+    Conversation.belongsTo(models.User, {
+      foreignKey: 'tutorUserId',
+      as: 'tutorUser'
     });
 
     Conversation.hasMany(models.Message, {

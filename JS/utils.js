@@ -131,7 +131,15 @@ function formatDate(dateString) {
  * Formatear fecha relativa (hace X minutos/horas/días)
  */
 function formatRelativeTime(dateString) {
+  if (!dateString) return 'Fecha desconocida';
+  
   const date = new Date(dateString);
+  
+  // Validar fecha
+  if (isNaN(date.getTime())) {
+    return 'Fecha inválida';
+  }
+
   const now = new Date();
   const diffMs = now - date;
   const diffSecs = Math.floor(diffMs / 1000);

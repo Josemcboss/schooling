@@ -39,6 +39,16 @@ module.exports = (sequelize) => {
       onDelete: 'CASCADE',
       comment: 'Sesión asociada (para chat de grupo de sesión)'
     },
+    conversationId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: 'conversation_id',
+      references: {
+        model: 'conversations',
+        key: 'id'
+      },
+      onDelete: 'CASCADE'
+    },
     content: {
       type: DataTypes.TEXT,
       allowNull: false,
@@ -175,6 +185,13 @@ module.exports = (sequelize) => {
     Message.belongsTo(models.Session, {
       foreignKey: 'sessionId',
       as: 'session',
+      onDelete: 'CASCADE'
+    });
+
+    // Relación N:1 con Conversation
+    Message.belongsTo(models.Conversation, {
+      foreignKey: 'conversationId',
+      as: 'conversation',
       onDelete: 'CASCADE'
     });
   };

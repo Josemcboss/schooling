@@ -320,6 +320,36 @@ class SessionController {
 
       await session.update({ status: 'confirmed', confirmedAt: new Date() });
 
+      // Create conversation for the session
+      try {
+        const { Conversation } = require('../models');
+        
+        // Check if conversation already exists
+        let conversation = await Conversation.findOne({
+          where: {
+            sessionId: session.id
+          }
+        });
+
+        if (!conversation) {
+          conversation = await Conversation.create({
+            studentUserId: session.student.userId,
+            tutorUserId: session.tutor.userId,
+            sessionId: session.id,
+            subject: `Chat de sesión: ${session.subject}`,
+            status: 'active'
+          });
+          
+          logger.info('Conversation created for session', { 
+            conversationId: conversation.id, 
+            sessionId: session.id 
+          });
+        }
+      } catch (convError) {
+        logger.error('Failed to create conversation for session', convError);
+        // No detener el flujo si falla la creación del chat
+      }
+
       // Send confirmation email to student
       try {
         await emailService.sendEmail({
@@ -960,6 +990,114 @@ class SessionController {
     } catch (err) {
       logger.error('Error in SessionController.getTutorStats', err);
       return res.status(500).json({ success: false, message: 'Error obteniendo estadísticas' });
+    }
+  }
+
+  /**
+   * GET /api/sessions/:id/conversation - Get conversation for a session
+   */
+  async getSessionConversation(req, res) {
+    try {
+      const { id } = req.params;
+      const user = req.user;
+      const { Conversation, Message, User } = require('../models');
+
+      // Verify session exists and user has access
+      const session = await Session.findByPk(id, {
+        include: [
+          { 
+            model: Tutor, 
+            as: 'tutor',
+            include: [{ model: User, as: 'user' }]
+          },
+          { 
+            model: Student, 
+            as: 'student',
+            include: [{ model: User, as: 'user' }]
+          }
+        ]
+      });
+
+      if (!session) {
+        return res.status(404).json({ success: false, message: 'Sesión no encontrada' });
+      }
+
+      // Check authorization
+      const isStudent = session.student && session.student.userId === user.userId;
+      const isTutor = session.tutor && session.tutor.userId === user.userId;
+      
+      if (!isStudent && !isTutor && user.role !== 'admin') {
+        return res.status(403).json({ 
+          success: false, 
+          message: 'No tienes acceso a esta conversación' 
+        });
+      }
+
+      // Get or create conversation
+      let conversation = await Conversation.findOne({
+        where: { sessionId: id },
+        include: [
+          { model: User, as: 'studentUser', attributes: ['id', 'firstName', 'lastName', 'email', 'avatar'] },
+          { model: User, as: 'tutorUser', attributes: ['id', 'firstName', 'lastName', 'email', 'avatar'] }
+        ]
+      });
+
+      if (!conversation) {
+        // Create conversation if it doesn't exist
+        conversation = await Conversation.create({
+          studentUserId: session.student.userId,
+          tutorUserId: session.tutor.userId,
+          sessionId: session.id,
+          subject: `Chat de sesión: ${session.subject}`,
+          status: 'active'
+        });
+
+        // Reload with users
+        conversation = await Conversation.findByPk(conversation.id, {
+          include: [
+            { model: User, as: 'studentUser', attributes: ['id', 'firstName', 'lastName', 'email', 'avatar'] },
+            { model: User, as: 'tutorUser', attributes: ['id', 'firstName', 'lastName', 'email', 'avatar'] }
+          ]
+        });
+
+        logger.info('Conversation created on demand', { 
+          conversationId: conversation.id, 
+          sessionId: session.id 
+        });
+      }
+
+      // Fetch messages separately to avoid join issues
+      console.log('Fetching messages for conversation:', conversation.id);
+      const messages = await Message.findAll({
+        where: { conversationId: conversation.id },
+        order: [['createdAt', 'ASC']],
+        limit: 50,
+        include: [
+          {
+            model: User,
+            as: 'sender',
+            attributes: ['id', 'firstName', 'lastName', 'email']
+          }
+        ],
+        logging: console.log
+      });
+      console.log('Messages fetched:', messages.length);
+
+      // Attach messages to conversation object
+      const conversationData = conversation.toJSON();
+      conversationData.messages = messages;
+
+      return res.json({
+        success: true,
+        data: conversationData
+      });
+    } catch (err) {
+      logger.error('Error in SessionController.getSessionConversation', err);
+      return res.status(500).json({ 
+        success: false, 
+        message: 'Error obteniendo conversación',
+        error: process.env.NODE_ENV === 'development' ? err.message : undefined
+      });
     }
   }
 }

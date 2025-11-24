@@ -134,6 +134,7 @@ router.get('/student', authenticate, sessionController.getStudentSessions);
 router.get('/tutor/stats', authenticate, authorize('tutor'), sessionController.getTutorStats);
 router.get('/tutor', authenticate, authorize('tutor'), sessionController.getTutorSessions);
 router.get('/', authenticate, paginationValidation, sessionController.listSessions);
+router.get('/:id/conversation', authenticate, ...uuidValidation('id'), sessionController.getSessionConversation);
 router.get('/:id', authenticate, ...uuidValidation('id'), sessionController.getById);
 
 // Session state transitions

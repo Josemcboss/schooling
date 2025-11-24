@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sesión de Tutoría - Schooling</title>
+    
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.1/font/bootstrap-icons.min.css" rel="stylesheet">
+    
+    <!-- SweetAlert2 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/CSS/theme.css">
+    <link rel="stylesheet" href="/CSS/sessionChat.css">
+    
+    <style>
+        :root {
+            --primary: #667eea;
+            --secondary: #764ba2;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --info: #3b82f6;
+        }
+
+        body {
+            background: #f5f7fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .session-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .session-status {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+        }
+
+        .status-pending { background: #fef3c7; color: #92400e; }
+        .status-confirmed { background: #dbeafe; color: #1e40af; }
+        .status-in-progress { background: #d1fae5; color: #065f46; }
+        .status-completed { background: #e0e7ff; color: #3730a3; }
+        .status-cancelled { background: #fee2e2; color: #991b1b; }
+
+        .info-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .info-card h5 {
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: #1f2937;
+        }
+
+        .info-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .info-item i {
+            width: 24px;
+            margin-right: 0.75rem;
+            color: var(--primary);
+        }
+
+        .participant-card {
+            display: flex;
+            align-items: center;
+            padding: 1rem;
+            background: #f9fafb;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .participant-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-right: 1rem;
+        }
+
+        .participant-info h6 {
+            margin: 0;
+            font-weight: 600;
+        }
+
+        .participant-info p {
+            margin: 0;
+            font-size: 0.875rem;
+            color: #6b7280;
+        }
+
+        .session-actions {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .btn-action {
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .back-button {
+            position: absolute;
+            top: 1rem;
+            left: 1rem;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: background 0.3s;
+        }
+
+        .back-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        @media (max-width: 768px) {
+            .session-actions {
+                flex-direction: column;
+            }
+            
+            .btn-action {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Session Header -->
+    <div class="session-header position-relative">
+        <button class="back-button" onclick="history.back()">
+            <i class="bi bi-arrow-left"></i> Volver
+        </button>
+        <div class="container">
+            <h1 class="h3 mb-2" id="sessionTitle">Cargando...</h1>
+            <span class="session-status" id="sessionStatus">Pendiente</span>
+        </div>
+    </div>
+
+    <div class="container pb-5">
+        <div class="row">
+            <!-- Session Info Column -->
+            <div class="col-lg-5 mb-4">
+                <!-- Session Details -->
+                <div class="info-card">
+                    <h5><i class="bi bi-info-circle"></i> Detalles de la Sesión</h5>
+                    
+                    <div class="info-item">
+                        <i class="bi bi-calendar"></i>
+                        <div>
+                            <strong>Fecha:</strong>
+                            <span id="sessionDate">--</span>
+                        </div>
+                    </div>
+
+                    <div class="info-item">
+                        <i class="bi bi-clock"></i>
+                        <div>
+                            <strong>Hora:</strong>
+                            <span id="sessionTime">--</span>
+                        </div>
+                    </div>
+
+                    <div class="info-item">
+                        <i class="bi bi-hourglass"></i>
+                        <div>
+                            <strong>Duración:</strong>
+                            <span id="sessionDuration">--</span>
+                        </div>
+                    </div>
+
+                    <div class="info-item">
+                        <i class="bi bi-book"></i>
+                        <div>
+                            <strong>Materia:</strong>
+                            <span id="sessionSubject">--</span>
+                        </div>
+                    </div>
+
+                    <div class="info-item">
+                        <i class="bi bi-display"></i>
+                        <div>
+                            <strong>Modalidad:</strong>
+                            <span id="sessionModality">--</span>
+                        </div>
+                    </div>
+
+                    <div class="info-item" id="locationContainer" style="display: none;">
+                        <i class="bi bi-geo-alt"></i>
+                        <div>
+                            <strong>Ubicación:</strong>
+                            <span id="sessionLocation">--</span>
+                        </div>
+                    </div>
+
+                    <div class="info-item" id="meetingUrlContainer" style="display: none;">
+                        <i class="bi bi-camera-video"></i>
+                        <div>
+                            <strong>Link de reunión:</strong>
+                            <a href="#" id="sessionMeetingUrl" target="_blank" class="text-primary">Abrir reunión</a>
+                        </div>
+                    </div>
+
+                    <div class="info-item" id="notesContainer" style="display: none;">
+                        <i class="bi bi-card-text"></i>
+                        <div>
+                            <strong>Notas:</strong>
+                            <p id="sessionNotes" class="mb-0 mt-1">--</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Participants -->
+                <div class="info-card">
+                    <h5><i class="bi bi-people"></i> Participantes</h5>
+                    
+                    <div class="participant-card" id="studentCard">
+                        <img src="https://via.placeholder.com/50" alt="Estudiante" class="participant-avatar" id="studentAvatar">
+                        <div class="participant-info">
+                            <h6 id="studentName">Estudiante</h6>
+                            <p id="studentEmail">email@example.com</p>
+                        </div>
+                    </div>
+
+                    <div class="participant-card" id="tutorCard">
+                        <img src="https://via.placeholder.com/50" alt="Tutor" class="participant-avatar" id="tutorAvatar">
+                        <div class="participant-info">
+                            <h6 id="tutorName">Tutor</h6>
+                            <p id="tutorEmail">email@example.com</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="info-card" id="actionsCard">
+                    <h5><i class="bi bi-gear"></i> Acciones</h5>
+                    <div class="session-actions" id="sessionActions">
+                        <!-- Actions will be dynamically added based on role and status -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat Column -->
+            <div class="col-lg-7">
+                <div class="info-card" style="height: calc(100vh - 250px); display: flex; flex-direction: column;">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0"><i class="bi bi-chat-dots"></i> Chat de la Sesión</h5>
+                        <span id="chatConnectionStatus" class="connection-status status-offline">
+                            <i class="bi bi-circle-fill"></i> Desconectado
+                        </span>
+                    </div>
+
+                    <!-- Chat Messages Area -->
+                    <div id="chatMessages" class="chat-messages flex-grow-1">
+                        <div class="text-center text-muted py-5">
+                            <i class="bi bi-chat-square-text" style="font-size: 3rem; opacity: 0.3;"></i>
+                            <p class="mt-2">Cargando mensajes...</p>
+                        </div>
+                    </div>
+
+                    <!-- Chat Input -->
+                    <div class="chat-input-container">
+                        <div class="input-group">
+                            <textarea 
+                                id="chatMessageInput" 
+                                class="form-control chat-input" 
+                                placeholder="Escribe tu mensaje..."
+                                rows="1"
+                                maxlength="5000"
+                            ></textarea>
+                            <button class="btn btn-primary" id="chatSendButton">
+                                <i class="bi bi-send-fill"></i>
+                            </button>
+                        </div>
+                        <small class="text-muted">Presiona Enter para enviar</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    
+    <!-- Custom Scripts -->
+    <script src="/JS/config.js"></script>
+    <script src="/JS/authService.js"></script>
+    <script src="/JS/sessionChat.js"></script>
+
+    <script>
+        let sessionChat;
+        let currentSession;
+        let currentUser;
+
+        // Inicializar cuando carga la página
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                // DEBUG: Verificar tokens en localStorage
+                console.log('=== DEBUG AUTENTICACIÓN ===');
+                console.log('Token (schooling_token):', localStorage.getItem('schooling_token') ? 'EXISTS' : 'NOT FOUND');
+                console.log('User (schooling_user):', localStorage.getItem('schooling_user') ? 'EXISTS' : 'NOT FOUND');
+                console.log('authService disponible:', typeof authService !== 'undefined');
+                
+                if (typeof authService !== 'undefined') {
+                    console.log('authService.isAuthenticated():', authService.isAuthenticated());
+                    console.log('authService.getCurrentUser():', authService.getCurrentUser());
+                    console.log('authService.getToken():', authService.getToken() ? 'EXISTS' : 'NULL');
+                }
+                console.log('========================');
+                
+                // Verificar autenticación usando authService
+                if (!authService || !authService.isAuthenticated()) {
+                    console.error('No hay autenticación válida');
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Sesión Requerida',
+                        text: 'Debes iniciar sesión para ver esta sesión',
+                        confirmButtonText: 'Ir al Login'
+                    }).then(() => {
+                        window.location.href = '/HTML/Login.html';
+                    });
+                    return;
+                }
+
+                // Obtener usuario actual desde authService
+                currentUser = authService.getCurrentUser();
+                
+                if (!currentUser) {
+                    throw new Error('No se pudo obtener el usuario actual');
+                }
+                
+                console.log('Usuario autenticado:', currentUser);
+                
+                // Obtener ID de sesión de la URL
+                const urlParams = new URLSearchParams(window.location.search);
+                const sessionId = urlParams.get('id');
+
+                if (!sessionId) {
+                    throw new Error('No se especificó el ID de la sesión');
+                }
+
+                // Cargar datos de la sesión
+                await loadSessionData(sessionId);
+
+                // Inicializar chat si la sesión está confirmada
+                if (currentSession.status === 'confirmed' || 
+                    currentSession.status === 'in-progress' || 
+                    currentSession.status === 'completed') {
+                    
+                    sessionChat = new SessionChat(
+                        sessionId,
+                        currentUser.id,
+                        currentUser.role
+                    );
+                    
+                    const chatInitialized = await sessionChat.init();
+                    
+                    if (!chatInitialized) {
+                        showChatUnavailable();
+                    }
+                } else {
+                    showChatUnavailable('El chat estará disponible cuando la sesión sea confirmada.');
+                }
+
+            } catch (error) {
+                console.error('Error al inicializar:', error);
+                
+                // Si es error de autenticación, redirigir al login
+                if (error.message.includes('Sesión expirada') || 
+                    error.message.includes('token') ||
+                    error.message.includes('autenticación')) {
+                    
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Sesión Expirada',
+                        text: 'Tu sesión ha expirado. Por favor, inicia sesión nuevamente.',
+                        confirmButtonText: 'Ir al Login'
+                    }).then(() => {
+                        window.location.href = '/HTML/Login.html';
+                    });
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: error.message || 'No se pudo cargar la sesión',
+                        confirmButtonText: 'Volver'
+                    }).then(() => {
+                        history.back();
+                    });
+                }
+            }
+        });
+
+        /**
+         * Obtiene el usuario actual desde el servidor
+         */
+        async function getCurrentUser() {
+            const token = authService.getToken();
+            
+            if (!token) {
+                throw new Error('No hay token de autenticación');
+            }
+            
+            const response = await fetch(`${CONFIG.API_BASE_URL}/auth/me`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (response.status === 401 || response.status === 403) {
+                // Token inválido o expirado
+                authService.clearAuthData();
+                throw new Error('Sesión expirada. Por favor, inicia sesión nuevamente.');
+            }
+
+            if (!response.ok) {
+                throw new Error('No se pudo obtener el usuario actual');
+            }
+
+            const data = await response.json();
+            return data.data;
+        }
+
+        /**
+         * Carga los datos de la sesión
+         */
+        async function loadSessionData(sessionId) {
+            const token = authService.getToken();
+            
+            if (!token) {
+                throw new Error('No hay token de autenticación');
+            }
+            
+            const response = await fetch(`${CONFIG.API_BASE_URL}/sessions/${sessionId}`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (response.status === 401 || response.status === 403) {
+                // Token inválido o expirado
+                authService.clearAuthData();
+                throw new Error('Sesión expirada. Por favor, inicia sesión nuevamente.');
+            }
+
+            if (!response.ok) {
+                throw new Error('No se pudo cargar la sesión');
+            }
+
+            const data = await response.json();
+            currentSession = data.data;
+
+            // Renderizar información de la sesión
+            renderSessionInfo();
+        }
+
+        /**
+         * Renderiza la información de la sesión en la UI
+         */
+        function renderSessionInfo() {
+            // Título y estado
+            document.getElementById('sessionTitle').textContent = currentSession.subject;
+            
+            const statusEl = document.getElementById('sessionStatus');
+            statusEl.textContent = getStatusText(currentSession.status);
+            statusEl.className = `session-status status-${currentSession.status}`;
+
+            // Detalles
+            const startDate = new Date(currentSession.scheduledStartTime);
+            document.getElementById('sessionDate').textContent = startDate.toLocaleDateString('es-ES', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+
+            document.getElementById('sessionTime').textContent = startDate.toLocaleTimeString('es-ES', {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            document.getElementById('sessionDuration').textContent = `${currentSession.duration} minutos`;
+            document.getElementById('sessionSubject').textContent = currentSession.subject;
+            document.getElementById('sessionModality').textContent = getModalityText(currentSession.modality);
+
+            // Ubicación o link de reunión
+            if (currentSession.location) {
+                document.getElementById('locationContainer').style.display = 'flex';
+                document.getElementById('sessionLocation').textContent = currentSession.location;
+            }
+
+            if (currentSession.meetingUrl) {
+                document.getElementById('meetingUrlContainer').style.display = 'flex';
+                document.getElementById('sessionMeetingUrl').href = currentSession.meetingUrl;
+            }
+
+            if (currentSession.notes) {
+                document.getElementById('notesContainer').style.display = 'flex';
+                document.getElementById('sessionNotes').textContent = currentSession.notes;
+            }
+
+            // Participantes
+            if (currentSession.student) {
+                const studentUser = currentSession.student.user || currentSession.student;
+                document.getElementById('studentName').textContent = 
+                    `${studentUser.firstName || ''} ${studentUser.lastName || ''}`;
+                document.getElementById('studentEmail').textContent = studentUser.email || '';
+            }
+
+            if (currentSession.tutor) {
+                const tutorUser = currentSession.tutor.user || currentSession.tutor;
+                document.getElementById('tutorName').textContent = 
+                    `${tutorUser.firstName || ''} ${tutorUser.lastName || ''}`;
+                document.getElementById('tutorEmail').textContent = tutorUser.email || '';
+            }
+
+            // Acciones según rol y estado
+            renderActions();
+        }
+
+        /**
+         * Renderiza las acciones disponibles
+         */
+        function renderActions() {
+            const actionsContainer = document.getElementById('sessionActions');
+            actionsContainer.innerHTML = '';
+
+            const isTutor = currentUser.role === 'tutor';
+            const isStudent = currentUser.role === 'student';
+
+            // Acciones según estado
+            if (currentSession.status === 'pending' && isTutor) {
+                actionsContainer.innerHTML += `
+                    <button class="btn btn-success btn-action" onclick="confirmSession()">
+                        <i class="bi bi-check-circle"></i> Confirmar Sesión
+                    </button>
+                    <button class="btn btn-danger btn-action" onclick="cancelSession()">
+                        <i class="bi bi-x-circle"></i> Rechazar
+                    </button>
+                `;
+            }
+
+            if (currentSession.status === 'confirmed' && isTutor) {
+                actionsContainer.innerHTML += `
+                    <button class="btn btn-primary btn-action" onclick="startSession()">
+                        <i class="bi bi-play-circle"></i> Iniciar Sesión
+                    </button>
+                `;
+            }
+
+            if (currentSession.status === 'in-progress' && isTutor) {
+                actionsContainer.innerHTML += `
+                    <button class="btn btn-success btn-action" onclick="completeSession()">
+                        <i class="bi bi-check2-circle"></i> Completar Sesión
+                    </button>
+                `;
+            }
+
+            if ((currentSession.status === 'pending' || currentSession.status === 'confirmed') && !isTutor) {
+                actionsContainer.innerHTML += `
+                    <button class="btn btn-warning btn-action" onclick="rescheduleSession()">
+                        <i class="bi bi-calendar-event"></i> Reprogramar
+                    </button>
+                    <button class="btn btn-danger btn-action" onclick="cancelSession()">
+                        <i class="bi bi-x-circle"></i> Cancelar
+                    </button>
+                `;
+            }
+
+            if (currentSession.status === 'completed' && !currentSession.hasRating) {
+                actionsContainer.innerHTML += `
+                    <button class="btn btn-primary btn-action" onclick="rateSession()">
+                        <i class="bi bi-star"></i> Calificar Sesión
+                    </button>
+                `;
+            }
+        }
+
+        /**
+         * Muestra mensaje cuando el chat no está disponible
+         */
+        function showChatUnavailable(message = 'El chat no está disponible para esta sesión.') {
+            const chatMessages = document.getElementById('chatMessages');
+            chatMessages.innerHTML = `
+                <div class="text-center text-muted py-5">
+                    <i class="bi bi-chat-square-text-fill" style="font-size: 3rem; opacity: 0.3;"></i>
+                    <p class="mt-2">${message}</p>
+                </div>
+            `;
+            document.getElementById('chatMessageInput').disabled = true;
+            document.getElementById('chatSendButton').disabled = true;
+        }
+
+        // Funciones de acciones
+        async function confirmSession() {
+            const result = await Swal.fire({
+                title: '¿Confirmar sesión?',
+                text: 'Se creará un chat con el estudiante',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Confirmar',
+                cancelButtonText: 'Cancelar'
+            });
+
+            if (result.isConfirmed) {
+                try {
+                    const token = authService.getToken();
+                    const response = await fetch(`${CONFIG.API_BASE_URL}/sessions/${currentSession.id}/confirm`, {
+                        method: 'PUT',
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json'
+                        }
+                    });
+
+                    if (!response.ok) throw new Error('Error al confirmar');
+
+                    await Swal.fire('¡Confirmado!', 'La sesión ha sido confirmada', 'success');
+                    location.reload();
+                } catch (error) {
+                    Swal.fire('Error', error.message, 'error');
+                }
+            }
+        }
+
+        async function startSession() {
+            try {
+                const token = authService.getToken();
+                const response = await fetch(`${CONFIG.API_BASE_URL}/sessions/${currentSession.id}/start`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) throw new Error('Error al iniciar');
+
+                await Swal.fire('¡Iniciado!', 'La sesión ha comenzado', 'success');
+                location.reload();
+            } catch (error) {
+                Swal.fire('Error', error.message, 'error');
+            }
+        }
+
+        async function completeSession() {
+            try {
+                const token = authService.getToken();
+                const response = await fetch(`${CONFIG.API_BASE_URL}/sessions/${currentSession.id}/complete`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) throw new Error('Error al completar');
+
+                await Swal.fire('¡Completado!', 'La sesión ha sido completada', 'success');
+                location.reload();
+            } catch (error) {
+                Swal.fire('Error', error.message, 'error');
+            }
+        }
+
+        async function cancelSession() {
+            const { value: reason } = await Swal.fire({
+                title: 'Cancelar sesión',
+                input: 'textarea',
+                inputLabel: 'Motivo de cancelación',
+                inputPlaceholder: 'Explica por qué cancelas...',
+                showCancelButton: true,
+                confirmButtonText: 'Cancelar Sesión',
+                cancelButtonText: 'Volver'
+            });
+
+            if (reason) {
+                try {
+                    const token = authService.getToken();
+                    const response = await fetch(`${CONFIG.API_BASE_URL}/sessions/${currentSession.id}/cancel`, {
+                        method: 'PUT',
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ reason })
+                    });
+
+                    if (!response.ok) throw new Error('Error al cancelar');
+
+                    await Swal.fire('Cancelado', 'La sesión ha sido cancelada', 'success');
+                    location.reload();
+                } catch (error) {
+                    Swal.fire('Error', error.message, 'error');
+                }
+            }
+        }
+
+        function rescheduleSession() {
+            Swal.fire('Próximamente', 'Esta función estará disponible pronto', 'info');
+        }
+
+        function rateSession() {
+            window.location.href = `/HTML/Calificar_Sesion.html?sessionId=${currentSession.id}`;
+        }
+
+        function getStatusText(status) {
+            const statusMap = {
+                'pending': 'Pendiente',
+                'confirmed': 'Confirmada',
+                'in-progress': 'En Curso',
+                'completed': 'Completada',
+                'cancelled': 'Cancelada'
+            };
+            return statusMap[status] || status;
+        }
+
+        function getModalityText(modality) {
+            const modalityMap = {
+                'online': 'En línea',
+                'in-person': 'Presencial',
+                'hybrid': 'Híbrida'
+            };
+            return modalityMap[modality] || modality;
+        }
+
+        // Cleanup al salir
+        window.addEventListener('beforeunload', () => {
+            if (sessionChat) {
+                sessionChat.cleanup();
+            }
+        });
+    </script>
+</body>
+</html>
