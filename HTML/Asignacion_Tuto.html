@@ -84,7 +84,13 @@
         <!-- Header with Theme Toggle -->
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h4>Asignaciones</h4>
-            <div id="theme-toggle-container"></div>
+            <div class="d-flex gap-2">
+                <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newAssignmentModal">
+                    <span class="material-icons" style="vertical-align: middle; font-size: 18px;">add</span>
+                    Nueva Asignación
+                </button>
+                <div id="theme-toggle-container"></div>
+            </div>
         </div>
         
         <!-- Barra de búsqueda -->
@@ -99,6 +105,76 @@
         <h5>Asignaciones Asignadas</h5>
         <div id="assignments-container" class="list-group">
             <!-- Las asignaciones se insertarán aquí dinámicamente -->
+        </div>
+    </div>
+
+    <!-- Modal para crear nueva asignación -->
+    <div class="modal fade" id="newAssignmentModal" tabindex="-1" aria-labelledby="newAssignmentModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="newAssignmentModalLabel">Nueva Asignación</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="newAssignmentForm">
+                        <div class="mb-3">
+                            <label for="studentSelect" class="form-label">Estudiante *</label>
+                            <select class="form-select" id="studentSelect" required>
+                                <option value="">-- Seleccionar estudiante --</option>
+                            </select>
+                            <small class="text-muted">Selecciona el estudiante que recibirá esta asignación</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="titulo" class="form-label">Título *</label>
+                            <input type="text" class="form-control" id="titulo" placeholder="Ej: Tarea de Matemáticas - Álgebra" required maxlength="200">
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="descripcion" class="form-label">Descripción *</label>
+                            <textarea class="form-control" id="descripcion" rows="3" placeholder="Describe la asignación..." required></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="instrucciones" class="form-label">Instrucciones</label>
+                            <textarea class="form-control" id="instrucciones" rows="2" placeholder="Instrucciones adicionales (opcional)..."></textarea>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="fechaVencimiento" class="form-label">Fecha de Vencimiento *</label>
+                                <input type="datetime-local" class="form-control" id="fechaVencimiento" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="prioridad" class="form-label">Prioridad</label>
+                                <select class="form-select" id="prioridad">
+                                    <option value="baja">Baja</option>
+                                    <option value="media" selected>Media</option>
+                                    <option value="alta">Alta</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="tiempoEstimado" class="form-label">Tiempo Estimado (minutos)</label>
+                            <input type="number" class="form-control" id="tiempoEstimado" placeholder="60" min="5" max="600">
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="sessionSelect" class="form-label">Sesión Relacionada (Opcional)</label>
+                            <select class="form-select" id="sessionSelect">
+                                <option value="">-- Sin sesión --</option>
+                            </select>
+                            <small class="text-muted">Puedes vincular esta asignación a una sesión específica</small>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" id="submitAssignmentBtn">Crear Asignación</button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -145,6 +221,18 @@
 
             // Cargar asignaciones desde el backend
             await loadAssignments();
+            
+            // Cargar estudiantes para el formulario
+            await loadStudents();
+            
+            // Cargar sesiones para el formulario
+            await loadSessions();
+            
+            // Event listener para el botón de crear
+            const submitBtn = document.getElementById('submitAssignmentBtn');
+            if (submitBtn) {
+                submitBtn.addEventListener('click', createAssignment);
+            }
         });
 
         // Función para cargar asignaciones desde la base de datos
@@ -174,6 +262,155 @@
             }
         }
 
+        // Función para cargar estudiantes
+        async function loadStudents() {
+            try {
+                // Obtener estudiantes relacionados con el tutor
+                const response = await apiService.get('/tutors/me/students');
+                
+                const studentSelect = document.getElementById('studentSelect');
+                if (!studentSelect) return;
+                
+                studentSelect.innerHTML = '<option value="">-- Seleccionar estudiante --</option>';
+                
+                if (response.data && response.data.length > 0) {
+                    response.data.forEach(student => {
+                        const option = document.createElement('option');
+                        option.value = student.id;
+                        const firstName = student.user?.firstName || student.firstName || '';
+                        const lastName = student.user?.lastName || student.lastName || '';
+                        option.textContent = `${firstName} ${lastName}`.trim() || 'Estudiante';
+                        studentSelect.appendChild(option);
+                    });
+                }
+            } catch (error) {
+                console.error('Error cargando estudiantes:', error);
+                // Intentar cargar todos los estudiantes si el endpoint específico falla
+                try {
+                    const response = await apiService.get('/students');
+                    const studentSelect = document.getElementById('studentSelect');
+                    if (response.data && response.data.length > 0) {
+                        response.data.forEach(student => {
+                            const option = document.createElement('option');
+                            option.value = student.id;
+                            const firstName = student.user?.firstName || student.firstName || '';
+                            const lastName = student.user?.lastName || student.lastName || '';
+                            option.textContent = `${firstName} ${lastName}`.trim() || 'Estudiante';
+                            studentSelect.appendChild(option);
+                        });
+                    }
+                } catch (err) {
+                    console.error('Error cargando lista completa de estudiantes:', err);
+                }
+            }
+        }
+
+        // Función para cargar sesiones del tutor
+        async function loadSessions() {
+            try {
+                const response = await apiService.get('/sessions/tutor/me');
+                
+                const sessionSelect = document.getElementById('sessionSelect');
+                if (!sessionSelect) return;
+                
+                sessionSelect.innerHTML = '<option value="">-- Sin sesión --</option>';
+                
+                if (response.data && response.data.length > 0) {
+                    // Filtrar solo sesiones confirmadas o completadas
+                    const validSessions = response.data.filter(s => 
+                        s.status === 'confirmed' || s.status === 'completed'
+                    );
+                    
+                    validSessions.forEach(session => {
+                        const option = document.createElement('option');
+                        option.value = session.id;
+                        const subject = session.subject || 'Sesión';
+                        const date = session.scheduledStartTime ? 
+                            new Date(session.scheduledStartTime).toLocaleDateString('es-ES') : '';
+                        option.textContent = `${subject} - ${date}`;
+                        sessionSelect.appendChild(option);
+                    });
+                }
+            } catch (error) {
+                console.error('Error cargando sesiones:', error);
+            }
+        }
+
+        // Función para crear una nueva asignación
+        async function createAssignment() {
+            try {
+                const studentId = document.getElementById('studentSelect').value;
+                const titulo = document.getElementById('titulo').value.trim();
+                const descripcion = document.getElementById('descripcion').value.trim();
+                const instrucciones = document.getElementById('instrucciones').value.trim();
+                const fechaVencimiento = document.getElementById('fechaVencimiento').value;
+                const prioridad = document.getElementById('prioridad').value;
+                const tiempoEstimado = document.getElementById('tiempoEstimado').value;
+                const sessionId = document.getElementById('sessionSelect').value;
+
+                // Validaciones
+                if (!studentId) {
+                    showError('Por favor selecciona un estudiante');
+                    return;
+                }
+                if (!titulo || titulo.length < 3) {
+                    showError('El título debe tener al menos 3 caracteres');
+                    return;
+                }
+                if (!descripcion || descripcion.length < 10) {
+                    showError('La descripción debe tener al menos 10 caracteres');
+                    return;
+                }
+                if (!fechaVencimiento) {
+                    showError('Por favor selecciona una fecha de vencimiento');
+                    return;
+                }
+
+                const vencimiento = new Date(fechaVencimiento);
+                if (vencimiento <= new Date()) {
+                    showError('La fecha de vencimiento debe ser futura');
+                    return;
+                }
+
+                const assignmentData = {
+                    titulo,
+                    descripcion,
+                    instrucciones: instrucciones || null,
+                    studentId,
+                    sessionId: sessionId || null,
+                    fechaVencimiento: vencimiento.toISOString(),
+                    prioridad,
+                    tiempoEstimado: tiempoEstimado ? parseInt(tiempoEstimado) : null
+                };
+
+                showLoading('Creando asignación...');
+                
+                const response = await apiService.post('/assignments', assignmentData);
+                
+                hideLoading();
+                
+                if (response.success) {
+                    showMessage('Asignación creada exitosamente', 'success');
+                    
+                    // Cerrar modal
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('newAssignmentModal'));
+                    if (modal) modal.hide();
+                    
+                    // Limpiar formulario
+                    document.getElementById('newAssignmentForm').reset();
+                    
+                    // Recargar lista de asignaciones
+                    await loadAssignments();
+                } else {
+                    showError(response.message || 'Error al crear la asignación');
+                }
+            } catch (error) {
+                hideLoading();
+                console.error('Error creando asignación:', error);
+                showError(error.message || 'Error al crear la asignación');
+            }
+        }
+
         // Función para crear las tarjetas de asignación dinámicamente
         function displayAssignments(assignments) {
             const container = document.getElementById("assignments-container");
@@ -189,7 +426,7 @@
                 container.innerHTML = `
                     <div class="alert alert-info" role="alert">
                         <i class="material-icons" style="vertical-align: middle;">info</i>
-                        No hay asignaciones disponibles en este momento.
+                        No hay asignaciones disponibles. Crea una nueva asignación para tus estudiantes.
                     </div>
                 `;
                 return;
@@ -202,22 +439,31 @@
                 const assignmentInfo = document.createElement("div");
                 const title = document.createElement("h6");
                 title.classList.add("mb-1");
-                title.textContent = assignment.title || 'Sin título';
+                title.textContent = assignment.titulo || 'Sin título';
 
                 const student = document.createElement("p");
                 student.classList.add("small", "mb-0", "text-muted");
-                const studentName = assignment.student ? 
-                    `${assignment.student.firstName || ''} ${assignment.student.lastName || ''}`.trim() : 
-                    'Estudiante desconocido';
+                
+                // Obtener nombre del estudiante desde diferentes posibles campos
+                let studentName = 'Estudiante desconocido';
+                if (assignment.student) {
+                    if (assignment.student.user) {
+                        studentName = `${assignment.student.user.firstName || ''} ${assignment.student.user.lastName || ''}`.trim();
+                    } else {
+                        studentName = `${assignment.student.firstName || ''} ${assignment.student.lastName || ''}`.trim();
+                    }
+                }
                 student.textContent = `Estudiante: ${studentName}`;
 
                 const dueDate = document.createElement("p");
                 dueDate.classList.add("small", "mb-0", "text-muted");
-                const dueDateFormatted = assignment.dueDate ? 
-                    new Date(assignment.dueDate).toLocaleDateString('es-ES', { 
+                const dueDateFormatted = assignment.fechaVencimiento ? 
+                    new Date(assignment.fechaVencimiento).toLocaleDateString('es-ES', { 
                         year: 'numeric', 
                         month: 'long', 
-                        day: 'numeric' 
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
                     }) : 
                     'Sin fecha límite';
                 dueDate.textContent = `Vence: ${dueDateFormatted}`;
@@ -226,18 +472,42 @@
                 const status = document.createElement("span");
                 status.classList.add("badge", "ms-2");
                 
-                if (assignment.status === 'pending') {
+                const estado = assignment.estado || 'assigned';
+                if (estado === 'assigned') {
                     status.classList.add("bg-warning");
-                    status.textContent = "Pendiente";
-                } else if (assignment.status === 'submitted') {
+                    status.textContent = "Asignada";
+                } else if (estado === 'in-progress') {
                     status.classList.add("bg-info");
+                    status.textContent = "En Progreso";
+                } else if (estado === 'submitted') {
+                    status.classList.add("bg-primary");
                     status.textContent = "Entregada";
-                } else if (assignment.status === 'graded') {
+                } else if (estado === 'reviewed') {
                     status.classList.add("bg-success");
-                    status.textContent = "Calificada";
+                    status.textContent = "Revisada";
+                } else if (estado === 'completed') {
+                    status.classList.add("bg-success");
+                    status.textContent = "Completada";
                 } else {
                     status.classList.add("bg-secondary");
-                    status.textContent = assignment.status || "Desconocido";
+                    status.textContent = estado;
+                }
+
+                // Badge de prioridad
+                if (assignment.prioridad) {
+                    const priority = document.createElement("span");
+                    priority.classList.add("badge", "ms-1");
+                    if (assignment.prioridad === 'alta') {
+                        priority.classList.add("bg-danger");
+                        priority.textContent = "Alta";
+                    } else if (assignment.prioridad === 'media') {
+                        priority.classList.add("bg-warning");
+                        priority.textContent = "Media";
+                    } else {
+                        priority.classList.add("bg-secondary");
+                        priority.textContent = "Baja";
+                    }
+                    title.appendChild(priority);
                 }
 
                 title.appendChild(status);
@@ -246,13 +516,28 @@
                 assignmentInfo.appendChild(dueDate);
 
                 const viewBtn = document.createElement("a");
-                viewBtn.href = `Entrega_Asignaciones_Profesor.html?id=${assignment.id}`;
+                viewBtn.href = `#`; // TODO: Crear página de detalle de asignación
                 viewBtn.classList.add("btn", "btn-primary", "btn-sm");
                 viewBtn.textContent = "Ver";
+                viewBtn.onclick = (e) => {
+                    e.preventDefault();
+                    viewAssignmentDetails(assignment.id);
+                };
 
                 listItem.appendChild(assignmentInfo);
                 listItem.appendChild(viewBtn);
                 container.appendChild(listItem);
+            });
+        }
+
+        // Función para ver detalles de una asignación
+        function viewAssignmentDetails(assignmentId) {
+            // Por ahora mostrar un mensaje, luego se puede crear una página específica
+            Swal.fire({
+                title: 'Ver Asignación',
+                text: 'La página de detalles de asignación estará disponible próximamente.',
+                icon: 'info',
+                confirmButtonText: 'OK'
             });
         }
 
@@ -264,10 +549,15 @@
             searchBtn.addEventListener("click", function () {
                 const searchQuery = searchInput.value.toLowerCase();
                 const filteredAssignments = allAssignments.filter(assignment => {
-                    const title = (assignment.title || '').toLowerCase();
-                    const studentName = assignment.student ? 
-                        `${assignment.student.firstName} ${assignment.student.lastName}`.toLowerCase() : 
-                        '';
+                    const title = (assignment.titulo || '').toLowerCase();
+                    let studentName = '';
+                    if (assignment.student) {
+                        if (assignment.student.user) {
+                            studentName = `${assignment.student.user.firstName || ''} ${assignment.student.user.lastName || ''}`.toLowerCase();
+                        } else {
+                            studentName = `${assignment.student.firstName || ''} ${assignment.student.lastName || ''}`.toLowerCase();
+                        }
+                    }
                     
                     return title.includes(searchQuery) || studentName.includes(searchQuery);
                 });

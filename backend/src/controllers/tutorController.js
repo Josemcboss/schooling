@@ -344,6 +344,52 @@ class TutorController {
       return res.status(500).json({ success: false, message: 'Error inicializando perfil de tutor' });
     }
   }
+
+  // GET /api/tutors/me/students - Get students associated with current tutor
+  async getMyStudents(req, res) {
+    try {
+      const { userId } = req.user;
+      
+      // Obtener el perfil del tutor
+      const tutor = await Tutor.findOne({ where: { userId } });
+      if (!tutor) {
+        return res.status(404).json({ success: false, message: 'Perfil de tutor no encontrado' });
+      }
+
+      // Obtener estudiantes únicos de sesiones donde el tutor participó
+      const { Session } = require('../models');
+      const sessions = await Session.findAll({
+        where: { tutorId: tutor.id },
+        include: [{
+          model: Student,
+          as: 'student',
+          include: [{
+            model: User,
+            as: 'user',
+            attributes: ['id', 'firstName', 'lastName', 'email', 'avatar']
+          }]
+        }],
+        attributes: ['studentId'],
+        group: ['studentId', 'student.id', 'student->user.id']
+      });
+
+      // Extraer estudiantes únicos
+      const studentsMap = new Map();
+      sessions.forEach(session => {
+        if (session.student && !studentsMap.has(session.student.id)) {
+          studentsMap.set(session.student.id, session.student);
+        }
+      });
+
+      const students = Array.from(studentsMap.values());
+
+      logger.info(`Retrieved ${students.length} students for tutor ${tutor.id}`);
+      return res.json({ success: true, data: students });
+    } catch (err) {
+      logger.error('Error in TutorController.getMyStudents', err);
+      return res.status(500).json({ success: false, message: 'Error obteniendo estudiantes' });
+    }
+  }
 }
 
 module.exports = new TutorController();

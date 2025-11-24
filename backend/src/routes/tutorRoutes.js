@@ -88,6 +88,7 @@ router.get('/search', tutorListValidation, tutorController.search);
 
 // Protected tutor routes (must be before /:id to avoid matching /me as an id)
 router.get('/me', authenticate, authorize('tutor'), tutorController.getMe);
+router.get('/me/students', authenticate, authorize('tutor'), tutorController.getMyStudents);
 
 /**
  * @swagger
