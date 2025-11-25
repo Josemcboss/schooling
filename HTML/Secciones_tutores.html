@@ -236,6 +236,9 @@
 <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
 
 <script>
+    // Variable global para almacenar todas las sesiones
+    let allSessions = [];
+
     /**
      * Funciones de utilidad para UI
      */
@@ -398,8 +401,22 @@
             `${escapeHtml(session.student.user.firstName)} ${escapeHtml(session.student.user.lastName)}` 
             : 'Estudiante';
         
-        // ⭐ SEGURO: Validar URL de imagen del estudiante
-        const studentAvatar = getSafeImageUrl(session.student?.user?.avatar, '/Imagenes/default-avatar.png');
+        // ⭐ SEGURO: Obtener avatar del estudiante
+        console.log('=== AVATAR DEBUG ===');
+        console.log('session:', session);
+        console.log('session.student:', session.student);
+        console.log('session.student?.user:', session.student?.user);
+        console.log('avatar:', session.student?.user?.avatar);
+        
+        let studentAvatar = '/Imagenes/default-avatar.png';
+        if (session.student?.user?.avatar) {
+            studentAvatar = session.student.user.avatar;
+            console.log('Using student avatar:', studentAvatar);
+        } else {
+            console.log('Using default avatar');
+        }
+        console.log('Final avatar URL:', studentAvatar);
+        console.log('===================');
         
         // ⭐ SEGURO: Escapar asunto y notas
         const safeSubject = escapeHtml(session.subject || 'Sesión');
@@ -419,17 +436,33 @@
                 
                 <div class="row">
                     <div class="col-2 d-flex align-items-center justify-content-center">
-                        <img src="${escapeAttr(studentAvatar)}" class="rounded-circle" alt="Estudiante" style="width: 50px; height: 50px; object-fit: cover;">
+                        <img src="${escapeAttr(studentAvatar)}" 
+                             class="rounded-circle" 
+                             alt="Estudiante" 
+                             style="width: 50px; height: 50px; object-fit: cover; border: 2px solid #dee2e6;"
+                             onerror="this.onerror=null; this.src='/Imagenes/default-avatar.png';">
                     </div>
                     <div class="col-10">
                         <h6 class="card-title">${studentName}</h6>
                         <small class="text-muted">${typeText}</small>
                         
+                        ${session.status === 'scheduled' ? `
+                        <div class="mt-2 p-2 bg-primary bg-opacity-10 rounded border border-primary">
+                            <div class="d-flex align-items-center">
+                                <span class="material-icons text-primary me-2" style="font-size: 1.5rem;">schedule</span>
+                                <div>
+                                    <small class="text-muted d-block" style="font-size: 0.7rem;">Horario solicitado:</small>
+                                    <strong class="text-primary" style="font-size: 1.1rem;">${formattedTime}</strong>
+                                </div>
+                            </div>
+                        </div>
+                        ` : `
                         <div class="mt-2">
                             <small class="d-block text-muted">
                                 <span class="material-icons" style="font-size: 1rem;">schedule</span> ${formattedTime}
                             </small>
                         </div>
+                        `}
                         
                         <div class="mt-2">
                             ${locationInfo}
@@ -453,6 +486,9 @@
         try {
             showLoading('Cargando sesiones...');
             const sessions = await sessionService.getTutorSessions();
+            
+            // Guardar sesiones en variable global
+            allSessions = sessions;
             
             console.log('=== SESSIONS LOADED ===');
             console.log('Total sessions:', sessions.length);

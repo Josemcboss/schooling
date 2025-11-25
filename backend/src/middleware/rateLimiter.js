@@ -47,7 +47,7 @@ const apiLimiter = rateLimit({
  */
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutos
-  max: 5, // 5 intentos de login por IP
+  max: config.env === 'production' ? 5 : 100, // 5 en producción, 100 en desarrollo
   skipSuccessfulRequests: true, // No contar peticiones exitosas
   message: {
     success: false,

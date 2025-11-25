@@ -303,6 +303,20 @@
                         <p><strong>Tutor:</strong> ${fullName}</p>
                         
                         <div class="mb-3">
+                            <label for="swal-modality" class="form-label">Modalidad *</label>
+                            <select id="swal-modality" class="swal2-input" style="width: 90%;">
+                                <option value="online">En línea (Virtual)</option>
+                                <option value="in-person">Presencial</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3" id="location-container" style="display: none;">
+                            <label for="swal-location" class="form-label">Ubicación *</label>
+                            <input type="text" id="swal-location" class="swal2-input" placeholder="Ej: Biblioteca Central, Café Starbucks, etc." style="width: 90%;">
+                            <small class="text-muted d-block mt-1">Especifica dónde será la clase presencial</small>
+                        </div>
+                        
+                        <div class="mb-3">
                             <label for="swal-date" class="form-label">Fecha preferida *</label>
                             <input type="date" id="swal-date" class="swal2-input" min="${minDate}" style="width: 90%;" required>
                         </div>
@@ -340,9 +354,21 @@
                 cancelButtonText: 'Cancelar',
                 confirmButtonColor: '#667eea',
                 didOpen: () => {
+                    const modalityInput = document.getElementById('swal-modality');
+                    const locationContainer = document.getElementById('location-container');
                     const dateInput = document.getElementById('swal-date');
                     const timeInput = document.getElementById('swal-time');
                     const timeHelp = document.getElementById('time-help');
+                    
+                    // Mostrar/ocultar campo de ubicación según modalidad
+                    modalityInput.addEventListener('change', function() {
+                        if (this.value === 'in-person') {
+                            locationContainer.style.display = 'block';
+                        } else {
+                            locationContainer.style.display = 'none';
+                            document.getElementById('swal-location').value = '';
+                        }
+                    });
                     
                     dateInput.addEventListener('change', function() {
                         const selectedDate = new Date(this.value + 'T00:00:00');
@@ -366,6 +392,8 @@
                     });
                 },
                 preConfirm: () => {
+                    const modality = document.getElementById('swal-modality').value;
+                    const location = document.getElementById('swal-location').value;
                     const date = document.getElementById('swal-date').value;
                     const time = document.getElementById('swal-time').value;
                     const duration = document.getElementById('swal-duration').value;
@@ -374,6 +402,11 @@
                     
                     if (!date || !time) {
                         Swal.showValidationMessage('Por favor completa fecha y hora');
+                        return false;
+                    }
+                    
+                    if (modality === 'in-person' && !location.trim()) {
+                        Swal.showValidationMessage('Por favor especifica la ubicación para la clase presencial');
                         return false;
                     }
                     
@@ -403,7 +436,7 @@
                         }
                     }
                     
-                    return { date, time, duration, subject, notes };
+                    return { modality, location, date, time, duration, subject, notes };
                 }
             });
             
@@ -430,7 +463,9 @@
                     description: formValues.notes || 'Solicitud de tutoría pendiente de aprobación',
                     scheduledStartTime: scheduledStartTime.toISOString(),
                     duration: parseInt(formValues.duration),
-                    modality: 'online',
+                    modality: formValues.modality,
+                    location: formValues.modality === 'in-person' ? formValues.location : 'Virtual',
+                    notes: formValues.notes,
                     price: tutorData.hourlyRate || 25
                 };
                 

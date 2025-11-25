@@ -491,26 +491,19 @@
             'cancelled': 'Cancelada'
         }[displayStatus] || displayStatus;
 
-        // Obtener tipo de sesión (puede venir como 'sessionType' o 'type')
-        const sessionType = session.sessionType || session.type || 'presencial';
-        const typeIcon = sessionType === 'virtual' ? 'videocam' : 'location_on';
-        const typeText = sessionType === 'virtual' ? 'Virtual' : 'Presencial';
+        // Obtener modalidad de la sesión
+        const modality = session.modality || 'online';
+        const typeIcon = modality === 'online' ? 'videocam' : 'location_on';
+        const typeText = modality === 'online' ? 'En línea' : 'Presencial';
 
         let locationInfo = '';
-        if (sessionType === 'virtual') {
-            if (session.zoomLink) {
-                locationInfo = `<a href="${session.zoomLink}" target="_blank" class="btn btn-sm btn-info">
-                    <span class="material-icons" style="font-size: 1rem;">videocam</span> Zoom
-                </a>`;
-            } else if (session.googleMeetLink) {
-                locationInfo = `<a href="${session.googleMeetLink}" target="_blank" class="btn btn-sm btn-info">
-                    <span class="material-icons" style="font-size: 1rem;">videocam</span> Google Meet
-                </a>`;
-            } else if (session.meetingUrl) {
-                // Para URLs de reunión genéricas
+        if (modality === 'online') {
+            if (session.meetingUrl) {
                 locationInfo = `<a href="${session.meetingUrl}" target="_blank" class="btn btn-sm btn-info">
-                    <span class="material-icons" style="font-size: 1rem;">videocam</span> Entrar
+                    <span class="material-icons" style="font-size: 1rem;">videocam</span> Unirse
                 </a>`;
+            } else {
+                locationInfo = `<small class="text-muted"><span class="material-icons" style="font-size: 1rem;">videocam</span> ${session.location || 'Virtual'}</small>`;
             }
         } else {
             locationInfo = `<small class="text-muted"><span class="material-icons" style="font-size: 1rem;">location_on</span> ${session.location || 'Por definir'}</small>`;
@@ -554,9 +547,8 @@
         } else if (displayStatus === 'accepted') {
             // Botón para unirse a la sesión si es virtual
             let joinButton = '';
-            if (sessionType === 'virtual' && (session.zoomLink || session.googleMeetLink || session.meetingUrl)) {
-                const link = session.zoomLink || session.googleMeetLink || session.meetingUrl;
-                joinButton = `<a href="${link}" target="_blank" class="btn btn-sm btn-primary btn-action">
+            if (modality === 'online' && session.meetingUrl) {
+                joinButton = `<a href="${session.meetingUrl}" target="_blank" class="btn btn-sm btn-primary btn-action">
                     <span class="material-icons" style="font-size: 0.9rem;">videocam</span> Unirse
                 </a>`;
             }
