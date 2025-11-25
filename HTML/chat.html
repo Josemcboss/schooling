@@ -614,24 +614,17 @@
 
         // Inicializar al cargar la página
         document.addEventListener('DOMContentLoaded', async () => {
-            // Verificar autenticación
-            const token = localStorage.getItem('token');
-            if (!token) {
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'Sesión requerida',
-                    text: 'Debes iniciar sesión para usar el chat',
-                    confirmButtonText: 'Iniciar sesión'
-                }).then(() => {
-                    // Guardar la URL actual para redirigir después del login
-                    localStorage.setItem('redirectAfterLogin', window.location.href);
-                    window.location.href = '/HTML/Login.html';
-                });
-                return;
-            }
-
             // Obtener usuario actual
             try {
+                const token = localStorage.getItem('token');
+                
+                if (!token) {
+                    // No hay token, redirigir al login
+                    localStorage.setItem('redirectAfterLogin', window.location.href);
+                    window.location.href = '/HTML/Login.html';
+                    return;
+                }
+                
                 console.log('🔍 Obteniendo información del usuario...');
                 const response = await fetch(`${CONFIG.API_BASE_URL}/auth/me`, {
                     headers: {
@@ -640,7 +633,11 @@
                 });
                 
                 if (!response.ok) {
-                    throw new Error('No se pudo obtener información del usuario');
+                    // Token inválido o expirado
+                    localStorage.removeItem('token');
+                    localStorage.setItem('redirectAfterLogin', window.location.href);
+                    window.location.href = '/HTML/Login.html';
+                    return;
                 }
                 
                 const data = await response.json();
@@ -662,16 +659,10 @@
                 }
             } catch (error) {
                 console.error('❌ Error al obtener usuario:', error);
-                // Si hay error de autenticación, limpiar token y redirigir
+                // Si hay error, limpiar token y redirigir
                 localStorage.removeItem('token');
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Sesión expirada',
-                    text: 'Tu sesión ha expirado. Por favor inicia sesión nuevamente.'
-                }).then(() => {
-                    localStorage.setItem('redirectAfterLogin', window.location.href);
-                    window.location.href = '/HTML/Login.html';
-                });
+                localStorage.setItem('redirectAfterLogin', window.location.href);
+                window.location.href = '/HTML/Login.html';
             }
         });
 
