@@ -258,8 +258,17 @@
             if (!result.isConfirmed) return;
             
             try {
+                // Obtener el perfil del estudiante actual
+                const profileResponse = await apiService.get('/students/me');
+                const studentId = profileResponse.data?.id;
+                
+                if (!studentId) {
+                    throw new Error('No se pudo obtener tu perfil de estudiante');
+                }
+                
                 // Crear sesión pendiente (solicitud al tutor)
                 const sessionData = {
+                    studentId: studentId,
                     tutorId: tutorData.id,
                     title: `Solicitud de tutoría con ${fullName}`,
                     subject: tutorData.specialties?.[0] || 'General',
