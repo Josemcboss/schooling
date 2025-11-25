@@ -585,9 +585,107 @@
      */
     async function acceptSession(sessionId) {
         try {
+            // Buscar la sesión
+            const session = allSessions.find(s => s.id === sessionId);
+            if (!session) {
+                showMessage('Sesión no encontrada', 'error');
+                return;
+            }
+
+            const studentName = session.student?.user?.firstName && session.student?.user?.lastName
+                ? `${session.student.user.firstName} ${session.student.user.lastName}`
+                : 'el estudiante';
+            
+            const currentDate = new Date(session.scheduledStartTime);
+            const currentDateStr = currentDate.toISOString().split('T')[0];
+            const currentTimeStr = currentDate.toTimeString().slice(0, 5);
+            
+            // Mostrar diálogo para confirmar o modificar fecha/hora
+            const { value: formValues } = await Swal.fire({
+                title: 'Aceptar sesión',
+                html: `
+                    <div style="text-align: left;">
+                        <p><strong>Estudiante:</strong> ${studentName}</p>
+                        <p><strong>Materia:</strong> ${session.subject || 'General'}</p>
+                        <hr>
+                        <p class="text-muted">Puedes confirmar la fecha/hora solicitada o proponer una nueva:</p>
+                        
+                        <div class="mb-3">
+                            <label for="accept-date" class="form-label">Fecha *</label>
+                            <input type="date" id="accept-date" class="swal2-input" value="${currentDateStr}" style="width: 90%;" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="accept-time" class="form-label">Hora *</label>
+                            <input type="time" id="accept-time" class="swal2-input" value="${currentTimeStr}" style="width: 90%;" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="accept-duration" class="form-label">Duración</label>
+                            <select id="accept-duration" class="swal2-input" style="width: 90%;">
+                                <option value="30" ${session.duration === 30 ? 'selected' : ''}>30 minutos</option>
+                                <option value="60" ${session.duration === 60 ? 'selected' : ''}>1 hora</option>
+                                <option value="90" ${session.duration === 90 ? 'selected' : ''}>1.5 horas</option>
+                                <option value="120" ${session.duration === 120 ? 'selected' : ''}>2 horas</option>
+                            </select>
+                        </div>
+                    </div>
+                `,
+                focusConfirm: false,
+                showCancelButton: true,
+                confirmButtonText: 'Aceptar sesión',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#28a745',
+                preConfirm: () => {
+                    const date = document.getElementById('accept-date').value;
+                    const time = document.getElementById('accept-time').value;
+                    const duration = document.getElementById('accept-duration').value;
+                    
+                    if (!date || !time) {
+                        Swal.showValidationMessage('Por favor completa fecha y hora');
+                        return false;
+                    }
+                    
+                    // Validar que sea fecha futura
+                    const selectedDateTime = new Date(`${date}T${time}`);
+                    if (selectedDateTime <= new Date()) {
+                        Swal.showValidationMessage('La fecha y hora deben ser en el futuro');
+                        return false;
+                    }
+                    
+                    return { date, time, duration };
+                }
+            });
+            
+            if (!formValues) return;
+            
             showLoading('Aceptando sesión...');
+            
+            // Si se modificó la fecha/hora, actualizar primero
+            const newDateTime = new Date(`${formValues.date}T${formValues.time}`);
+            const dateChanged = newDateTime.getTime() !== currentDate.getTime();
+            const durationChanged = parseInt(formValues.duration) !== session.duration;
+            
+            if (dateChanged || durationChanged) {
+                await apiService.put(`/sessions/${sessionId}`, {
+                    scheduledStartTime: newDateTime.toISOString(),
+                    duration: parseInt(formValues.duration)
+                });
+            }
+            
+            // Aceptar la sesión
             await sessionService.acceptSession(sessionId);
-            showMessage('Sesión aceptada correctamente', 'success');
+            
+            const formattedDate = newDateTime.toLocaleDateString('es-ES');
+            const formattedTime = newDateTime.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+            
+            showMessage(
+                dateChanged 
+                    ? `Sesión aceptada y programada para ${formattedDate} a las ${formattedTime}` 
+                    : 'Sesión aceptada correctamente', 
+                'success'
+            );
+            
             await loadSessions();
         } catch (error) {
             console.error('Error accepting session:', error);
