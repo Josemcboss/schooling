@@ -263,6 +263,24 @@ class AssignmentController {
 
       logger.info(`📖 Asignación ${id} visualizada por usuario ${userId}`);
 
+      // Normalizar y verificar existencia física de archivos adjuntos
+      try {
+        const fs = require('fs');
+        const path = require('path');
+        const normalize = (list) => Array.isArray(list) ? list.map(f => {
+          if (!f || !f.url) return f;
+          // Asegurar prefijo /uploads/assignments/
+          const filename = f.url.split(/[\\/]/).pop();
+          const normalizedUrl = f.url.startsWith('/uploads/') ? f.url : `/uploads/assignments/${filename}`;
+          const diskPath = path.join(__dirname, '../../..', normalizedUrl); // sube a backend root
+          return { ...f, url: normalizedUrl, exists: fs.existsSync(diskPath) };
+        }) : [];
+        assignment.submissionAttachments = normalize(assignment.submissionAttachments);
+        // Si hubiera otros tipos de attachments en el futuro se pueden normalizar aquí
+      } catch (fileCheckError) {
+        logger.warn(`No se pudo verificar archivos de asignación ${id}: ${fileCheckError.message}`);
+      }
+
       res.json({
         success: true,
         data: assignment

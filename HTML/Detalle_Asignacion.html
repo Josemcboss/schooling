@@ -772,24 +772,36 @@
             priorityBadge.textContent = config.text;
         }
 
+        // Resolver URL de archivo (añade prefijo si falta)
+        function resolveFileUrl(file) {
+            if (!file || !file.url) return '#';
+            // Si ya empieza con /uploads/ devolver tal cual
+            if (file.url.startsWith('/uploads/')) return file.url;
+            // Si es sólo el nombre (ej. archivos-123.pdf) añadir carpeta assignments
+            const fname = file.url.split(/[\\/]/).pop();
+            return `/uploads/assignments/${fname}`;
+        }
+
         // Mostrar archivos adjuntos
         function displayAttachments(attachments) {
             const card = document.getElementById('attachments-card');
             const list = document.getElementById('attachments-list');
             card.style.display = 'block';
-
-            list.innerHTML = attachments.map(file => `
+            list.innerHTML = attachments.map(file => {
+                const url = resolveFileUrl(file);
+                return `
                 <div class="attachment-item">
                     <i class="material-icons">insert_drive_file</i>
                     <div style="flex: 1;">
                         <div><strong>${file.name}</strong></div>
                         <small class="text-muted">${formatFileSize(file.size)}</small>
                     </div>
-                    <a href="${file.url}" target="_blank" class="btn btn-sm btn-outline-primary">
+                    <a href="${url}" target="_blank" class="btn btn-sm btn-outline-primary">
                         <i class="material-icons">download</i>
                     </a>
                 </div>
-            `).join('');
+                `;
+            }).join('');
         }
 
         // Mostrar entrega del estudiante
@@ -811,18 +823,21 @@
             if (assignment.submissionAttachments && assignment.submissionAttachments.length > 0) {
                 const attachmentsDiv = document.getElementById('submission-attachments');
                 attachmentsDiv.innerHTML = '<strong class="d-block mb-2">Archivos Adjuntos:</strong>' +
-                    assignment.submissionAttachments.map(file => `
+                    assignment.submissionAttachments.map(file => {
+                        const url = resolveFileUrl(file);
+                        return `
                         <div class="attachment-item">
                             <i class="material-icons">insert_drive_file</i>
                             <div style="flex: 1;">
                                 <div><strong>${file.name}</strong></div>
                                 <small class="text-muted">${formatFileSize(file.size)}</small>
                             </div>
-                            <a href="${file.url}" target="_blank" class="btn btn-sm btn-outline-primary">
+                            <a href="${url}" target="_blank" class="btn btn-sm btn-outline-primary">
                                 <i class="material-icons">download</i>
                             </a>
                         </div>
-                    `).join('');
+                        `;
+                    }).join('');
             }
         }
 
