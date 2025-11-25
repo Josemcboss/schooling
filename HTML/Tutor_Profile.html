@@ -238,16 +238,22 @@
                 return;
             }
             
-            const tutorId = tutorData.id;
+            // Usar el userId del tutor, no el tutorId
+            const userId = tutorData.user?.id || tutorData.userId;
             const firstName = tutorData.user?.firstName || tutorData.firstName || 'Tutor';
             const lastName = tutorData.user?.lastName || tutorData.lastName || '';
             
-            // Guardar información para el chat
-            localStorage.setItem('chatTutorId', tutorId);
-            localStorage.setItem('chatTutorName', `${firstName} ${lastName}`.trim());
+            if (!userId) {
+                Swal.fire('Error', 'No se pudo obtener la información del tutor', 'error');
+                return;
+            }
             
-            // Redirigir al chat (ajusta la URL según tu implementación)
-            window.location.href = `/HTML/chat.html?tutorId=${tutorId}`;
+            // Guardar información para el chat
+            localStorage.setItem('chatUserId', userId);
+            localStorage.setItem('chatUserName', `${firstName} ${lastName}`.trim());
+            
+            // Redirigir al chat pasando el userId, no el tutorId
+            window.location.href = `/HTML/chat.html?userId=${userId}`;
         }
         
         // Cargar perfil al iniciar

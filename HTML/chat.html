@@ -600,14 +600,15 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     
     <!-- API Service -->
-    <script src="/JS/apiService.js"></script>
     <script src="/JS/config.js"></script>
+    <script src="/JS/apiService.js"></script>
 
     <script>
         let socket;
         let currentUserId;
         let currentConversationId;
         let currentOtherUserId;
+        let currentOtherUserName;
         let conversations = [];
         let typingTimeout;
 
@@ -631,8 +632,20 @@
 
             // Obtener usuario actual
             try {
-                const response = await apiService.get('/auth/me');
-                currentUserId = response.data.id;
+                console.log('🔍 Obteniendo información del usuario...');
+                const response = await fetch(`${CONFIG.API_BASE_URL}/auth/me`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error('No se pudo obtener información del usuario');
+                }
+                
+                const data = await response.json();
+                currentUserId = data.data.id;
+                console.log('✅ Usuario autenticado:', currentUserId);
                 
                 // Inicializar Socket.io
                 initializeSocket();
@@ -640,18 +653,24 @@
                 // Cargar conversaciones
                 await loadConversations();
                 
-                // Si hay un tutorId en la URL, iniciar conversación
+                // Si hay un userId en la URL, iniciar conversación
                 const urlParams = new URLSearchParams(window.location.search);
-                const tutorId = urlParams.get('tutorId');
-                if (tutorId) {
-                    await startConversationWithTutor(tutorId);
+                const userId = urlParams.get('userId');
+                if (userId) {
+                    console.log('📝 Iniciando conversación con usuario:', userId);
+                    await startConversationWithUser(userId);
                 }
             } catch (error) {
-                console.error('Error al obtener usuario:', error);
+                console.error('❌ Error al obtener usuario:', error);
+                // Si hay error de autenticación, limpiar token y redirigir
+                localStorage.removeItem('token');
                 Swal.fire({
                     icon: 'error',
-                    title: 'Error',
-                    text: 'No se pudo cargar la información del usuario'
+                    title: 'Sesión expirada',
+                    text: 'Tu sesión ha expirado. Por favor inicia sesión nuevamente.'
+                }).then(() => {
+                    localStorage.setItem('redirectAfterLogin', window.location.href);
+                    window.location.href = '/HTML/Login.html';
                 });
             }
         });
@@ -659,7 +678,7 @@
         // Inicializar Socket.io
         function initializeSocket() {
             const token = localStorage.getItem('token');
-            socket = io(API_BASE_URL, {
+            socket = io(CONFIG.SOCKET_URL, {
                 auth: { token },
                 transports: ['websocket', 'polling']
             });
@@ -731,9 +750,18 @@
         // Cargar conversaciones
         async function loadConversations() {
             try {
-                const response = await apiService.get('/chat/conversations');
-                conversations = response.data || [];
-                displayConversations(conversations);
+                const token = localStorage.getItem('token');
+                const response = await fetch(`${CONFIG.API_BASE_URL}/chat/conversations`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    conversations = data.data || [];
+                    displayConversations(conversations);
+                }
             } catch (error) {
                 console.error('Error al cargar conversaciones:', error);
             }
@@ -777,50 +805,54 @@
             }).join('');
         }
 
-        // Iniciar conversación con un tutor
-        async function startConversationWithTutor(tutorId) {
+        // Iniciar conversación con un usuario (tutor o estudiante)
+        async function startConversationWithUser(userId) {
             try {
-                // Buscar si ya existe una conversación con este tutor
-                const existingConv = conversations.find(c => c.otherUser.id === tutorId);
+                console.log('🔍 Buscando conversación existente con usuario:', userId);
+                
+                // Buscar si ya existe una conversación con este usuario
+                const existingConv = conversations.find(c => c.otherUser.id === userId);
                 
                 if (existingConv) {
+                    console.log('✅ Conversación existente encontrada');
                     openConversation(
                         existingConv.id,
-                        tutorId,
+                        userId,
                         `${existingConv.otherUser.firstName} ${existingConv.otherUser.lastName}`,
                         existingConv.otherUser.avatar || '/Imagenes/default-avatar.png'
                     );
                 } else {
-                    // Obtener información del tutor
-                    const tutorResponse = await apiService.get(`/tutors/${tutorId}`);
-                    const tutor = tutorResponse.data;
-                    const tutorUser = tutor.user;
+                    console.log('📝 Creando nueva conversación con usuario:', userId);
                     
-                    const name = `${tutorUser.firstName} ${tutorUser.lastName}`.trim();
-                    const avatar = tutorUser.avatar || '/Imagenes/default-avatar.png';
+                    // Obtener información del usuario desde localStorage o API
+                    const userName = localStorage.getItem('chatUserName') || 'Usuario';
+                    const avatar = '/Imagenes/default-avatar.png';
                     
-                    // Abrir chat sin conversación previa
-                    currentOtherUserId = tutorUser.id;
+                    // Abrir chat sin conversación previa (se creará al enviar el primer mensaje)
+                    currentOtherUserId = userId;
+                    currentOtherUserName = userName;
                     currentConversationId = null;
                     
                     // Actualizar UI
                     document.getElementById('emptyState').style.display = 'none';
                     document.getElementById('activeChatContainer').style.display = 'flex';
-                    document.getElementById('chatUserName').textContent = name;
+                    document.getElementById('chatUserName').textContent = userName;
                     document.getElementById('chatAvatar').src = avatar;
                     document.getElementById('chatMessages').innerHTML = `
                         <div class="empty-state">
                             <span class="material-icons">chat</span>
-                            <p>Comienza la conversación con ${name}</p>
+                            <p>Comienza la conversación con ${userName}</p>
                         </div>
                     `;
+                    
+                    console.log('✅ Chat abierto, listo para enviar mensajes');
                 }
             } catch (error) {
-                console.error('Error al iniciar conversación:', error);
+                console.error('❌ Error al iniciar conversación:', error);
                 Swal.fire({
                     icon: 'error',
                     title: 'Error',
-                    text: 'No se pudo iniciar la conversación con el tutor'
+                    text: 'No se pudo iniciar la conversación'
                 });
             }
         }
@@ -857,8 +889,19 @@
         // Cargar mensajes
         async function loadMessages(otherUserId) {
             try {
-                const response = await apiService.get(`/chat/messages/${otherUserId}`);
-                const messages = response.data || [];
+                const token = localStorage.getItem('token');
+                const response = await fetch(`${CONFIG.API_BASE_URL}/chat/messages/${otherUserId}`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error('No se pudieron cargar los mensajes');
+                }
+                
+                const data = await response.json();
+                const messages = data.data || [];
                 
                 const messagesContainer = document.getElementById('chatMessages');
                 messagesContainer.innerHTML = '';
@@ -933,9 +976,17 @@
 
             // También guardar en base de datos
             try {
-                await apiService.post('/chat/messages', {
-                    receiverId: currentOtherUserId,
-                    content: content
+                const token = localStorage.getItem('token');
+                await fetch(`${CONFIG.API_BASE_URL}/chat/messages`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        receiverId: currentOtherUserId,
+                        content: content
+                    })
                 });
             } catch (error) {
                 console.error('Error al guardar mensaje:', error);
@@ -983,7 +1034,13 @@
         // Marcar mensaje como leído
         async function markAsRead(messageId) {
             try {
-                await apiService.post(`/chat/messages/${messageId}/read`);
+                const token = localStorage.getItem('token');
+                await fetch(`${CONFIG.API_BASE_URL}/chat/messages/${messageId}/read`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
             } catch (error) {
                 console.error('Error al marcar mensaje como leído:', error);
             }
