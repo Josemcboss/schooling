@@ -272,7 +272,7 @@ class AssignmentController {
           // Asegurar prefijo /uploads/assignments/
           const filename = f.url.split(/[\\/]/).pop();
           const normalizedUrl = f.url.startsWith('/uploads/') ? f.url : `/uploads/assignments/${filename}`;
-          const diskPath = path.join(__dirname, '../../..', normalizedUrl); // sube a backend root
+          const diskPath = path.join(__dirname, '../../../uploads/assignments', filename);
           return { ...f, url: normalizedUrl, exists: fs.existsSync(diskPath) };
         }) : [];
         assignment.submissionAttachments = normalize(assignment.submissionAttachments);
@@ -363,6 +363,8 @@ class AssignmentController {
       const userId = req.user.userId;
       const files = req.files || [];
 
+      logger.info(`📂 Recibidos ${files.length} archivos para asignación ${id}`);
+
       const assignment = await Assignment.findByPk(id);
 
       if (!assignment) {
@@ -403,13 +405,17 @@ class AssignmentController {
       }
 
       // Preparar archivos nuevos adjuntos
-      const newAttachments = files.map(file => ({
-        name: file.originalname,
-        url: `/uploads/assignments/${file.filename}`,
-        size: file.size,
-        type: file.mimetype,
-        uploadedAt: new Date()
-      }));
+      const newAttachments = files.map(file => {
+        const fileInfo = {
+          name: file.originalname,
+          url: `/uploads/assignments/${file.filename}`,
+          size: file.size,
+          type: file.mimetype,
+          uploadedAt: new Date()
+        };
+        logger.info(`📎 Archivo guardado: ${file.filename} -> ${fileInfo.url}`);
+        return fileInfo;
+      });
 
       // Combinar archivos existentes (después de eliminaciones) con nuevos
       const finalAttachments = [...existingFiles, ...newAttachments];
