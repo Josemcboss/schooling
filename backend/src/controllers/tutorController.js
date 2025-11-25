@@ -7,6 +7,7 @@ class TutorController {
   async search(req, res) {
     try {
       const {
+        specialization,
         subject,
         location,
         minPrice,
@@ -17,7 +18,16 @@ class TutorController {
       } = req.query;
 
       const where = { isActive: true }; // Only show active tutors
-      if (subject) where.specialties = { [Op.overlap]: subject.split(',').map(s => s.trim()) };
+      
+      // Si se proporciona subject o specialization, buscar en el array specialties
+      if (subject && subject !== 'undefined') {
+        where.specialties = { [Op.contains]: [subject] };
+      } else if (specialization && specialization !== 'undefined') {
+        // Buscar tutores que tengan alguna especialidad relacionada con la categoría
+        // Por ejemplo, si buscan "Matemáticas", incluir tutores con Álgebra, Geometría, etc.
+        where.specialties = { [Op.overlap]: [specialization] };
+      }
+      
       if (minPrice) where.hourlyRate = { ...(where.hourlyRate || {}), [Op.gte]: parseFloat(minPrice) };
       if (maxPrice) where.hourlyRate = { ...(where.hourlyRate || {}), [Op.lte]: parseFloat(maxPrice) };
 
@@ -46,6 +56,7 @@ class TutorController {
       return res.json({ 
         success: true, 
         data: results,
+        tutors: results, // Agregar también como 'tutors' para compatibilidad con frontend
         pagination: {
           page: parseInt(page, 10),
           limit: parseInt(limit, 10),
@@ -66,7 +77,19 @@ class TutorController {
       const tutor = await Tutor.findByPk(id, {
         include: [
           { model: User, as: 'user', attributes: ['id', 'firstName', 'lastName', 'email', 'isEmailVerified', 'avatar', 'createdAt'] },
-          { model: Rating, as: 'ratingsReceived', include: [{ model: User, as: 'student', attributes: ['firstName', 'lastName'] }] }
+          { 
+            model: Rating, 
+            as: 'ratingsReceived', 
+            include: [
+              { 
+                model: Student, 
+                as: 'student',
+                include: [
+                  { model: User, as: 'user', attributes: ['firstName', 'lastName'] }
+                ]
+              }
+            ]
+          }
         ]
       });
 

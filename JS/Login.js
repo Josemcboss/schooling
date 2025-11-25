@@ -73,9 +73,16 @@ async function handleLogin(event) {
         socketClient.connect();
       }
 
-      // Redirigir según el rol del usuario
+      // Verificar si hay una URL de redirección guardada
+      const redirectUrl = localStorage.getItem('redirectAfterLogin');
+      
+      // Redirigir según el rol del usuario o a la URL guardada
       setTimeout(() => {
-        if (user.role === 'student') {
+        if (redirectUrl) {
+          // Limpiar la URL de redirección guardada
+          localStorage.removeItem('redirectAfterLogin');
+          window.location.href = redirectUrl;
+        } else if (user.role === 'student') {
           window.location.href = '/HTML/Main.html';
         } else if (user.role === 'tutor') {
           window.location.href = '/HTML/Main_tuto.html';

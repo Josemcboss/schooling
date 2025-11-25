@@ -304,32 +304,36 @@
                 // Renderizar tutores con clases mejoradas
                 let html = '';
                 data.tutors.forEach((tutor, index) => {
-                    const rating = tutor.rating || 4.5;
+                    const rating = tutor.avgRating || tutor.rating || 0;
                     const ratingStars = '★'.repeat(Math.floor(rating)) + '☆'.repeat(5 - Math.floor(rating));
+                    const firstName = tutor.user?.firstName || tutor.firstName || 'Tutor';
+                    const lastName = tutor.user?.lastName || tutor.lastName || '';
+                    const avatar = tutor.user?.avatar || tutor.avatar || '/Imagenes/default-avatar.png';
+                    const specialties = tutor.specialties ? tutor.specialties.join(', ') : category;
                     
                     html += `
                         <div class="card card-enhanced mb-3 animate-fade-in-up" style="animation-delay: ${index * 0.1}s">
                             <div class="card-body d-flex align-items-center">
                                 <div class="avatar-enhanced">
-                                    <img src="${tutor.profilePicture || 'https://via.placeholder.com/60'}" 
-                                         alt="${tutor.firstName}" 
-                                         style="width: 60px; height: 60px;">
+                                    <img src="${avatar}" 
+                                         alt="${firstName}" 
+                                         style="width: 60px; height: 60px; border-radius: 50%; object-fit: cover;">
                                 </div>
                                 <div class="flex-grow-1 ms-3">
                                     <div class="d-flex align-items-center gap-2 mb-1">
-                                        <h6 class="card-title mb-0 fw-bold">${tutor.firstName} ${tutor.lastName}</h6>
-                                        ${tutor.verified ? '<span class="badge badge-enhanced badge-verified">✓ Verificado</span>' : ''}
+                                        <h6 class="card-title mb-0 fw-bold">${firstName} ${lastName}</h6>
+                                        ${tutor.isVerified ? '<span class="badge badge-enhanced badge-verified">✓ Verificado</span>' : ''}
                                     </div>
                                     <p class="card-text small text-muted mb-1">
                                         <span class="material-icons" style="font-size: 14px; vertical-align: middle;">school</span>
-                                        ${tutor.specialization || category}
+                                        ${specialties}
                                     </p>
                                     <div class="d-flex align-items-center gap-2">
-                                        <small class="text-warning">${ratingStars}</small>
+                                        <small class="text-warning">${ratingStars} (${tutor.ratingsCount || 0})</small>
                                         <small class="text-success fw-bold">$${tutor.hourlyRate || 25}/hora</small>
                                     </div>
                                 </div>
-                                <button class="btn btn-sm btn-enhanced btn-gradient" onclick="bookTutor('${tutor.id}', '${tutor.firstName} ${tutor.lastName}')">
+                                <button class="btn btn-sm btn-enhanced btn-gradient" onclick="bookTutor('${tutor.id}', '${firstName} ${lastName}')">
                                     Ver Perfil
                                 </button>
                             </div>
@@ -367,9 +371,10 @@
         }
 
         function bookTutor(tutorId, tutorName) {
-            // Redirigir al perfil del tutor o a una página de reserva
+            // Guardar ID del tutor y redirigir a su perfil
             localStorage.setItem('selectedTutorId', tutorId);
-            window.location.href = `/HTML/perfil-${tutorName.toLowerCase().replace(/\s+/g, '-')}.html`;
+            localStorage.setItem('selectedTutorName', tutorName);
+            window.location.href = `/HTML/Tutor_Profile.html?tutorId=${tutorId}`;
         }
 
         // Conectar Socket.io para notificaciones en tiempo real

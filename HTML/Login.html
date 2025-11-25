@@ -42,7 +42,7 @@
         <div class="div">
             <!-- Logo y Título de la página -->
             <a href="/HTML/index.html">
-                <img class="logo" src="/Imagenes/schooling-logo.png" alt="Logo Schooling" />
+                <img class="logo" src="/Imagenes/schooling-logo1.png" alt="Logo Schooling" />
             </a>
 
             <div class="group">
@@ -68,7 +68,7 @@
 
                 <!-- Enlace de Olvidé mi contraseña -->
                 <div class="campo" style="text-align: right; margin-top: -0.5rem;">
-                    <a href="#" id="forgot-password-link" style="color: #667eea; text-decoration: none; font-size: 0.875rem;">
+                    <a href="#" id="forgot-password-link" class="text-wrapper-2" style="text-decoration: none; font-size: 0.875rem;">
                         ¿Olvidaste tu contraseña?
                     </a>
                 </div>
@@ -93,15 +93,27 @@
     
     <!-- Initialize theme toggle -->
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            if (window.themeService) {
-                themeService.initThemeToggle('#theme-toggle-container', {
-                    className: 'btn btn-outline-secondary',
-                    showIcon: true,
-                    showText: false
-                });
-            }
-        });
+        // Esperar a que el DOM y todos los scripts estén cargados
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initTheme);
+        } else {
+            initTheme();
+        }
+        
+        function initTheme() {
+            // Dar tiempo para que themeService se inicialice
+            setTimeout(() => {
+                if (window.themeService) {
+                    themeService.initThemeToggle('#theme-toggle-container', {
+                        className: 'btn btn-outline-secondary',
+                        showIcon: true,
+                        showText: false
+                    });
+                } else {
+                    console.error('themeService no está disponible');
+                }
+            }, 100);
+        }
     </script>
 </body>
 </html>
