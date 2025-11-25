@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Perfil del Tutor - Schooling</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Material Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/CSS/globals.css">
+    <link rel="stylesheet" href="/CSS/theme.css">
+    <link rel="stylesheet" href="/CSS/visual-enhancements.css">
+    <link rel="stylesheet" href="/CSS/alerts.css">
+    
+    <style>
+        .profile-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 3rem 0;
+            color: white;
+            margin-bottom: 2rem;
+        }
+        
+        .profile-avatar {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            border: 5px solid white;
+            object-fit: cover;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        
+        .rating-stars {
+            color: #ffc107;
+            font-size: 1.5rem;
+        }
+        
+        .info-card {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: var(--shadow-md);
+        }
+        
+        .specialty-badge {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            display: inline-block;
+            margin: 0.25rem;
+            font-size: 0.9rem;
+        }
+        
+        .btn-chat {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 0.75rem 2rem;
+            border-radius: 25px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .btn-chat:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-4">
+        <!-- Botón de regresar -->
+        <button onclick="history.back()" class="btn btn-outline-secondary mb-3">
+            <span class="material-icons" style="vertical-align: middle;">arrow_back</span>
+            Volver
+        </button>
+        
+        <!-- Header del perfil -->
+        <div class="profile-header text-center">
+            <img id="tutorAvatar" src="/Imagenes/default-avatar.png" alt="Tutor" class="profile-avatar mb-3">
+            <h2 id="tutorName">Cargando...</h2>
+            <div class="rating-stars mb-2">
+                <span id="ratingStars">☆☆☆☆☆</span>
+                <span id="ratingCount" class="text-white-50 ms-2">(0 reseñas)</span>
+            </div>
+            <p id="tutorBio" class="lead mb-0"></p>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-8">
+                <!-- Especialidades -->
+                <div class="info-card">
+                    <h4 class="mb-3">
+                        <span class="material-icons" style="vertical-align: middle;">school</span>
+                        Especialidades
+                    </h4>
+                    <div id="specialtiesContainer"></div>
+                </div>
+                
+                <!-- Sobre el tutor -->
+                <div class="info-card">
+                    <h4 class="mb-3">
+                        <span class="material-icons" style="vertical-align: middle;">person</span>
+                        Sobre el tutor
+                    </h4>
+                    <p id="tutorFullBio">Cargando información...</p>
+                </div>
+                
+                <!-- Experiencia -->
+                <div class="info-card">
+                    <h4 class="mb-3">
+                        <span class="material-icons" style="vertical-align: middle;">work</span>
+                        Experiencia
+                    </h4>
+                    <p><strong id="yearsExperience">0</strong> años de experiencia</p>
+                    <p id="tutorExperience"></p>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <!-- Información rápida -->
+                <div class="info-card">
+                    <h5 class="mb-3">Información</h5>
+                    <p>
+                        <span class="material-icons" style="vertical-align: middle;">attach_money</span>
+                        <strong id="hourlyRate">$25</strong>/hora
+                    </p>
+                    <p>
+                        <span class="material-icons" style="vertical-align: middle;">language</span>
+                        <span id="languages">Español</span>
+                    </p>
+                    <p>
+                        <span class="material-icons" style="vertical-align: middle;">schedule</span>
+                        <span id="availability">Disponible</span>
+                    </p>
+                    
+                    <hr>
+                    
+                    <!-- Botón de chat -->
+                    <button class="btn btn-chat w-100" onclick="openChat()">
+                        <span class="material-icons" style="vertical-align: middle;">chat</span>
+                        Hablar con el tutor
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="/JS/config.js"></script>
+    <script src="/JS/themeService.js"></script>
+    <script src="/JS/apiService.js"></script>
+    <script src="/JS/authService.js"></script>
+    
+    <script>
+        let tutorData = null;
+        
+        async function loadTutorProfile() {
+            try {
+                // Obtener ID del tutor de la URL o localStorage
+                const urlParams = new URLSearchParams(window.location.search);
+                const tutorId = urlParams.get('tutorId') || localStorage.getItem('selectedTutorId');
+                
+                if (!tutorId) {
+                    throw new Error('No se especificó un tutor');
+                }
+                
+                // Obtener datos del tutor
+                const response = await apiService.get(`/tutors/${tutorId}`);
+                tutorData = response.tutor || response.data;
+                
+                if (!tutorData) {
+                    throw new Error('Tutor no encontrado');
+                }
+                
+                // Mostrar información
+                displayTutorInfo(tutorData);
+                
+            } catch (error) {
+                console.error('Error cargando perfil:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'No se pudo cargar el perfil del tutor',
+                    confirmButtonText: 'Volver'
+                }).then(() => {
+                    history.back();
+                });
+            }
+        }
+        
+        function displayTutorInfo(tutor) {
+            const firstName = tutor.user?.firstName || tutor.firstName || '';
+            const lastName = tutor.user?.lastName || tutor.lastName || '';
+            const fullName = `${firstName} ${lastName}`.trim() || 'Tutor';
+            
+            // Información básica
+            document.getElementById('tutorName').textContent = fullName;
+            document.getElementById('tutorAvatar').src = tutor.user?.avatar || tutor.avatar || '/Imagenes/default-avatar.png';
+            
+            // Rating
+            const rating = tutor.avgRating || tutor.rating || 0;
+            const ratingStars = '★'.repeat(Math.floor(rating)) + '☆'.repeat(5 - Math.floor(rating));
+            document.getElementById('ratingStars').textContent = ratingStars;
+            document.getElementById('ratingCount').textContent = `(${tutor.ratingsCount || 0} reseñas)`;
+            
+            // Bio
+            const shortBio = tutor.bio ? tutor.bio.substring(0, 100) : 'Tutor profesional';
+            document.getElementById('tutorBio').textContent = shortBio;
+            document.getElementById('tutorFullBio').textContent = tutor.bio || 'Información no disponible';
+            
+            // Especialidades
+            const specialtiesHtml = (tutor.specialties || []).map(s => 
+                `<span class="specialty-badge">${s}</span>`
+            ).join('');
+            document.getElementById('specialtiesContainer').innerHTML = specialtiesHtml || '<p class="text-muted">No especificadas</p>';
+            
+            // Información adicional
+            document.getElementById('hourlyRate').textContent = `$${tutor.hourlyRate || 25}`;
+            document.getElementById('languages').textContent = (tutor.languages || ['Español']).join(', ');
+            document.getElementById('yearsExperience').textContent = tutor.yearsOfExperience || 0;
+            document.getElementById('tutorExperience').textContent = tutor.experience || 'Información no disponible';
+            document.getElementById('availability').textContent = tutor.isAvailable ? 'Disponible ahora' : 'No disponible';
+        }
+        
+        function openChat() {
+            if (!tutorData) {
+                Swal.fire('Error', 'No se pudo cargar la información del tutor', 'error');
+                return;
+            }
+            
+            const tutorId = tutorData.id;
+            const firstName = tutorData.user?.firstName || tutorData.firstName || 'Tutor';
+            const lastName = tutorData.user?.lastName || tutorData.lastName || '';
+            
+            // Guardar información para el chat
+            localStorage.setItem('chatTutorId', tutorId);
+            localStorage.setItem('chatTutorName', `${firstName} ${lastName}`.trim());
+            
+            // Redirigir al chat (ajusta la URL según tu implementación)
+            window.location.href = `/HTML/chat.html?tutorId=${tutorId}`;
+        }
+        
+        // Cargar perfil al iniciar
+        document.addEventListener('DOMContentLoaded', loadTutorProfile);
+    </script>
+</body>
+</html>
