@@ -287,13 +287,22 @@
 .btn-gradient {
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     border: none;
-    color: white;
+    color: white !important;
     box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    border-radius: 20px;
+    padding: 14px 28px;
+    font-weight: 600;
+    font-size: 15px;
+    transition: all 0.3s ease;
+    min-width: 110px;
+    white-space: nowrap;
 }
 
 .btn-gradient:hover {
     box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
     background: linear-gradient(135deg, #5a6fd8 0%, #6a4290 100%);
+    color: white !important;
+    transform: translateY(-2px);
 }
 
 /* ============================================

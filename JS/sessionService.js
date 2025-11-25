@@ -109,7 +109,7 @@ class SessionService {
      */
     async rejectSession(sessionId, reason = '') {
         try {
-            const response = await apiService.put(`/sessions/${sessionId}/reject`, { reason });
+            const response = await apiService.put(`/sessions/${sessionId}/cancel`, { reason });
             return response.data;
         } catch (error) {
             console.error('Error rejecting session:', error);
