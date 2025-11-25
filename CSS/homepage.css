@@ -64,6 +64,10 @@
   object-fit: contain;
 }
 
+[data-theme="dark"] .logo-img {
+  filter: brightness(1.2);
+}
+
 .logo-text {
   font-size: 1.5rem;
   font-weight: 700;
