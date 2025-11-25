@@ -616,7 +616,16 @@
             // Verificar autenticación
             const token = localStorage.getItem('token');
             if (!token) {
-                window.location.href = '/HTML/Login.html';
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Sesión requerida',
+                    text: 'Debes iniciar sesión para usar el chat',
+                    confirmButtonText: 'Iniciar sesión'
+                }).then(() => {
+                    // Guardar la URL actual para redirigir después del login
+                    localStorage.setItem('redirectAfterLogin', window.location.href);
+                    window.location.href = '/HTML/Login.html';
+                });
                 return;
             }
 
