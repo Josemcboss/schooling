@@ -143,10 +143,10 @@
                     
                     <hr>
                     
-                    <!-- Botón de seleccionar tutor -->
+                    <!-- Botón de solicitar tutoría -->
                     <button class="btn btn-chat w-100" onclick="selectTutor()">
-                        <span class="material-icons" style="vertical-align: middle;">check_circle</span>
-                        Seleccionar este tutor
+                        <span class="material-icons" style="vertical-align: middle;">send</span>
+                        Solicitar tutoría
                     </button>
                 </div>
             </div>
@@ -244,12 +244,13 @@
             
             // Confirmar selección
             const result = await Swal.fire({
-                title: '¿Seleccionar este tutor?',
-                html: `¿Deseas seleccionar a <strong>${fullName}</strong> como tutor para tus clases?<br><br>
-                       <small class="text-muted">Podrás agendar sesiones y asignaciones con este tutor</small>`,
+                title: '¿Solicitar tutoría con este tutor?',
+                html: `¿Deseas enviar una solicitud de tutoría a <strong>${fullName}</strong>?<br><br>
+                       <small class="text-muted">El tutor recibirá tu solicitud y podrá aceptarla o rechazarla.<br>
+                       Verás el estado en "Mis Secciones" como <strong>Pendiente</strong> hasta que el tutor la acepte.</small>`,
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonText: 'Sí, seleccionar',
+                confirmButtonText: 'Sí, enviar solicitud',
                 cancelButtonText: 'Cancelar',
                 confirmButtonColor: '#667eea'
             });
@@ -257,36 +258,46 @@
             if (!result.isConfirmed) return;
             
             try {
-                // Guardar tutor seleccionado en localStorage
-                localStorage.setItem('selectedTutorId', tutorData.id);
-                localStorage.setItem('selectedTutorName', fullName);
-                localStorage.setItem('selectedTutorAvatar', tutorData.user?.avatar || tutorData.avatar || '/Imagenes/default-avatar.png');
+                // Crear sesión pendiente (solicitud al tutor)
+                const sessionData = {
+                    tutorId: tutorData.id,
+                    title: `Solicitud de tutoría con ${fullName}`,
+                    subject: tutorData.specialties?.[0] || 'General',
+                    description: `Solicitud de tutoría pendiente de aprobación`,
+                    scheduledStartTime: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), // Mañana por defecto
+                    duration: 60,
+                    modality: 'online',
+                    price: tutorData.hourlyRate || 25
+                };
                 
-                await Swal.fire({
-                    icon: 'success',
-                    title: '¡Tutor seleccionado!',
-                    html: `Has seleccionado a <strong>${fullName}</strong> como tu tutor.<br><br>
-                           Ahora puedes agendar sesiones con él/ella.`,
-                    confirmButtonText: 'Agendar sesión',
-                    showCancelButton: true,
-                    cancelButtonText: 'Ir al inicio',
-                    confirmButtonColor: '#667eea'
-                });
+                const response = await apiService.post('/sessions', sessionData);
                 
-                if (result.isConfirmed) {
-                    // Ir a agendar tutoría
-                    window.location.href = '/HTML/Agendar_tutoria.html';
-                } else {
-                    // Ir al inicio
-                    window.location.href = '/HTML/Main.html';
+                if (response.success) {
+                    await Swal.fire({
+                        icon: 'success',
+                        title: '¡Solicitud enviada!',
+                        html: `Tu solicitud de tutoría con <strong>${fullName}</strong> ha sido enviada.<br><br>
+                               <small class="text-muted">Aparecerá en "Mis Secciones" como <strong>Pendiente</strong> hasta que el tutor la acepte.<br>
+                               Recibirás una notificación cuando el tutor responda.</small>`,
+                        confirmButtonText: 'Ver mis secciones',
+                        showCancelButton: true,
+                        cancelButtonText: 'Ir al inicio',
+                        confirmButtonColor: '#667eea'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            window.location.href = '/HTML/Secciones.html';
+                        } else {
+                            window.location.href = '/HTML/Main.html';
+                        }
+                    });
                 }
                 
             } catch (error) {
-                console.error('Error seleccionando tutor:', error);
+                console.error('Error creando solicitud:', error);
                 Swal.fire({
                     icon: 'error',
                     title: 'Error',
-                    text: 'Hubo un problema al seleccionar el tutor. Inténtalo de nuevo.'
+                    text: error.message || 'Hubo un problema al enviar la solicitud. Inténtalo de nuevo.'
                 });
             }
         }
