@@ -619,20 +619,28 @@
                 const token = localStorage.getItem('token');
                 
                 if (!token) {
+                    console.log('❌ No hay token en localStorage');
                     // No hay token, redirigir al login
                     localStorage.setItem('redirectAfterLogin', window.location.href);
                     window.location.href = '/HTML/Login.html';
                     return;
                 }
                 
-                console.log('🔍 Obteniendo información del usuario...');
-                const response = await fetch(`${CONFIG.API_BASE_URL}/auth/me`, {
+                console.log('🔍 Token encontrado, obteniendo información del usuario...');
+                console.log('📍 API URL:', window.CONFIG?.API_BASE_URL || 'http://localhost:5000/api');
+                
+                const apiUrl = window.CONFIG?.API_BASE_URL || 'http://localhost:5000/api';
+                const response = await fetch(`${apiUrl}/auth/me`, {
                     headers: {
-                        'Authorization': `Bearer ${token}`
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
                     }
                 });
                 
+                console.log('📡 Respuesta del servidor:', response.status);
+                
                 if (!response.ok) {
+                    console.error('❌ Token inválido o expirado, status:', response.status);
                     // Token inválido o expirado
                     localStorage.removeItem('token');
                     localStorage.setItem('redirectAfterLogin', window.location.href);
@@ -659,6 +667,7 @@
                 }
             } catch (error) {
                 console.error('❌ Error al obtener usuario:', error);
+                console.error('❌ Detalles del error:', error.message, error.stack);
                 // Si hay error, limpiar token y redirigir
                 localStorage.removeItem('token');
                 localStorage.setItem('redirectAfterLogin', window.location.href);
@@ -669,7 +678,11 @@
         // Inicializar Socket.io
         function initializeSocket() {
             const token = localStorage.getItem('token');
-            socket = io(CONFIG.SOCKET_URL, {
+            const socketUrl = window.CONFIG?.SOCKET_URL || 'http://localhost:5000';
+            
+            console.log('🔌 Conectando a Socket.io:', socketUrl);
+            
+            socket = io(socketUrl, {
                 auth: { token },
                 transports: ['websocket', 'polling']
             });
@@ -742,7 +755,8 @@
         async function loadConversations() {
             try {
                 const token = localStorage.getItem('token');
-                const response = await fetch(`${CONFIG.API_BASE_URL}/chat/conversations`, {
+                const apiUrl = window.CONFIG?.API_BASE_URL || 'http://localhost:5000/api';
+                const response = await fetch(`${apiUrl}/chat/conversations`, {
                     headers: {
                         'Authorization': `Bearer ${token}`
                     }
@@ -881,7 +895,8 @@
         async function loadMessages(otherUserId) {
             try {
                 const token = localStorage.getItem('token');
-                const response = await fetch(`${CONFIG.API_BASE_URL}/chat/messages/${otherUserId}`, {
+                const apiUrl = window.CONFIG?.API_BASE_URL || 'http://localhost:5000/api';
+                const response = await fetch(`${apiUrl}/chat/messages/${otherUserId}`, {
                     headers: {
                         'Authorization': `Bearer ${token}`
                     }
@@ -968,7 +983,8 @@
             // También guardar en base de datos
             try {
                 const token = localStorage.getItem('token');
-                await fetch(`${CONFIG.API_BASE_URL}/chat/messages`, {
+                const apiUrl = window.CONFIG?.API_BASE_URL || 'http://localhost:5000/api';
+                await fetch(`${apiUrl}/chat/messages`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -1026,7 +1042,8 @@
         async function markAsRead(messageId) {
             try {
                 const token = localStorage.getItem('token');
-                await fetch(`${CONFIG.API_BASE_URL}/chat/messages/${messageId}/read`, {
+                const apiUrl = window.CONFIG?.API_BASE_URL || 'http://localhost:5000/api';
+                await fetch(`${apiUrl}/chat/messages/${messageId}/read`, {
                     method: 'POST',
                     headers: {
                         'Authorization': `Bearer ${token}`
