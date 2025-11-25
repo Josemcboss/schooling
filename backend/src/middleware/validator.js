@@ -383,15 +383,14 @@ const gradeAssignmentValidation = [
   param('id')
     .isUUID()
     .withMessage('ID de asignación inválido'),
-  body('grade')
+  body('calificacion')
     .isFloat({ min: 0, max: 100 })
     .withMessage('La calificación debe estar entre 0 y 100'),
-  body('feedback')
+  body('comentario')
+    .optional()
     .trim()
-    .notEmpty()
-    .withMessage('El feedback es requerido')
     .isLength({ max: 2000 })
-    .withMessage('El feedback no puede exceder 2000 caracteres'),
+    .withMessage('El comentario no puede exceder 2000 caracteres'),
   handleValidationErrors
 ];
 

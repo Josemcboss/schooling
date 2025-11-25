@@ -49,6 +49,84 @@
             font-size: 0.85rem;
             padding: 0.4rem 0.8rem;
         }
+
+        /* Calendar Theme Styling */
+        #calendar {
+            background: var(--bg-secondary);
+            padding: 1rem;
+            border-radius: 0.5rem;
+        }
+
+        /* FullCalendar Toolbar */
+        .fc-toolbar-title {
+            color: var(--text-primary) !important;
+        }
+
+        .fc-button {
+            background-color: var(--primary-color) !important;
+            border-color: var(--primary-color) !important;
+            color: white !important;
+        }
+
+        .fc-button:hover {
+            background-color: color-mix(in srgb, var(--primary-color) 85%, black) !important;
+            border-color: color-mix(in srgb, var(--primary-color) 85%, black) !important;
+        }
+
+        .fc-button-active {
+            background-color: color-mix(in srgb, var(--primary-color) 70%, black) !important;
+            border-color: color-mix(in srgb, var(--primary-color) 70%, black) !important;
+        }
+
+        /* Calendar Grid */
+        .fc-theme-standard td,
+        .fc-theme-standard th {
+            border-color: var(--border-color) !important;
+        }
+
+        .fc-col-header-cell {
+            background: var(--bg-primary) !important;
+            color: var(--text-primary) !important;
+        }
+
+        .fc-daygrid-day-number {
+            color: var(--text-primary) !important;
+        }
+
+        .fc-daygrid-day {
+            background: var(--bg-secondary) !important;
+        }
+
+        .fc-daygrid-day:hover {
+            background: var(--bg-primary) !important;
+        }
+
+        /* Today Highlighting */
+        .fc-daygrid-day.fc-day-today {
+            background: color-mix(in srgb, var(--primary-color) 20%, transparent) !important;
+        }
+
+        .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
+            background: var(--primary-color);
+            color: white !important;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Events */
+        .fc-event {
+            border: none !important;
+            background: var(--primary-color) !important;
+            color: white !important;
+        }
+
+        .fc-event:hover {
+            background: color-mix(in srgb, var(--primary-color) 85%, black) !important;
+        }
     </style>
 </head>
 <body class="bg-light">

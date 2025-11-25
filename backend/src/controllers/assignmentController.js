@@ -461,6 +461,8 @@ class AssignmentController {
       const { calificacion, comentario, puntuacionRubrica } = req.body;
       const userId = req.user.id;
 
+      logger.info(`📝 Calificando asignación ${id}: calificacion=${calificacion}, comentario=${comentario}`);
+
       // Validaciones
       if (calificacion === undefined || calificacion === null) {
         return res.status(400).json({ success: false, message: 'La calificación es requerida' });
@@ -475,30 +477,35 @@ class AssignmentController {
         return res.status(404).json({ success: false, message: 'Asignación no encontrada' });
       }
 
-      // Verificar que es el tutor
-      if (assignment.tutorId !== userId && req.user.role !== 'admin') {
+      // Obtener el ID del perfil de tutor del usuario actual
+      const tutor = await Tutor.findOne({ where: { userId } });
+      if (!tutor && req.user.role !== 'admin') {
+        return res.status(404).json({ success: false, message: 'Perfil de tutor no encontrado' });
+      }
+
+      // Verificar que es el tutor asignado
+      if (tutor && assignment.tutorId !== tutor.id && req.user.role !== 'admin') {
         return res.status(403).json({ success: false, message: 'No eres el tutor asignado' });
       }
 
       // Verificar que fue entregada
-      if (!assignment.puedeSerCalificada()) {
+      if (assignment.status !== 'submitted' && assignment.status !== 'reviewed') {
         return res.status(400).json({ success: false, message: 'Solo puedes calificar asignaciones entregadas' });
       }
 
       // Actualizar calificación
-      assignment.calificacion = parseFloat(calificacion);
-      assignment.comentarioCalificacion = comentario ? escapeHtml(comentario.trim()) : null;
-      assignment.estado = 'graded';
-      assignment.fechaCalificacion = new Date();
+      const gradeValue = parseFloat(calificacion);
+      logger.info(`📊 Grade value after parseFloat: ${gradeValue}, type: ${typeof gradeValue}`);
+      
+      assignment.grade = gradeValue;
+      assignment.feedback = comentario ? escapeHtml(comentario.trim()) : null;
+      assignment.status = 'reviewed';
+      assignment.reviewedAt = new Date();
       if (puntuacionRubrica) {
-        assignment.puntuacionRubrica = puntuacionRubrica;
+        assignment.rubricScore = puntuacionRubrica;
       }
 
-      // Agregar comentario del tutor
-      if (comentario) {
-        assignment.agregarComentario('Tutor', comentario, userId, 'tutor');
-      }
-
+      logger.info(`📊 Assignment before save: grade=${assignment.grade}, status=${assignment.status}`);
       await assignment.save();
 
       logger.info(`⭐ Asignación ${id} calificada con ${calificacion} puntos`);
@@ -508,14 +515,18 @@ class AssignmentController {
         message: 'Asignación calificada',
         assignment: {
           id: assignment.id,
-          estado: assignment.estado,
-          calificacion: assignment.calificacion,
-          comentarioCalificacion: assignment.comentarioCalificacion,
-          fechaCalificacion: assignment.fechaCalificacion
+          status: assignment.status,
+          grade: assignment.grade,
+          feedback: assignment.feedback,
+          reviewedAt: assignment.reviewedAt
         }
       });
     } catch (error) {
-      logger.error('❌ Error al calificar asignación:', error.message);
+      logger.error('❌ Error al calificar asignación:', error);
+      logger.error('Stack trace:', error.stack);
+      if (error.errors) {
+        logger.error('Validation errors:', JSON.stringify(error.errors, null, 2));
+      }
       res.status(500).json({ success: false, message: 'Error al calificar asignación' });
     }
   }

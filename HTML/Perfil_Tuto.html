@@ -136,7 +136,7 @@
     <div class="card profile-card shadow">
         <!-- Encabezado del perfil -->
         <div class="profile-header">
-            <img id="fotoPerfil" src="https://via.placeholder.com/100" alt="Foto de perfil" onerror="this.src='https://via.placeholder.com/100'">
+            <img id="fotoPerfil" src="/Imagenes/default-avatar.png" alt="Foto de perfil" onerror="this.src='/Imagenes/default-avatar.png'">
             <h5 id="nombrePerfil">Cargando...</h5>
             <small id="especializacionPerfil" class="text-light">Tutor</small>
             <div class="rating-badge">
@@ -301,7 +301,7 @@
                 fotoElement.src = user.avatar.includes('data:') ? user.avatar : `${user.avatar}?t=${timestamp}`;
             } else {
                 console.log('No hay avatar disponible');
-                fotoElement.src = 'https://via.placeholder.com/100';
+                fotoElement.src = '/Imagenes/default-avatar.png';
             }
 
             // Cargar perfil extendido del tutor

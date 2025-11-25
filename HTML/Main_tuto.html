@@ -110,7 +110,7 @@
                         </div>
                     </div>
                 </div>
-                <img id="tutorProfilePic" src="https://via.placeholder.com/40" alt="Perfil" class="rounded-circle" style="width: 40px; height: 40px; object-fit: cover;" onerror="this.src='https://via.placeholder.com/40'">
+                <img id="tutorProfilePic" src="/Imagenes/default-avatar.png" alt="Perfil" class="rounded-circle" style="width: 40px; height: 40px; object-fit: cover;" onerror="this.src='/Imagenes/default-avatar.png'">
             </div>
         </div>
     </div>
@@ -207,7 +207,7 @@
                 const timestamp = new Date().getTime();
                 tutorProfilePic.src = user.avatar.includes('data:') ? user.avatar : `${user.avatar}?t=${timestamp}`;
             } else {
-                tutorProfilePic.src = 'https://via.placeholder.com/40';
+                tutorProfilePic.src = '/Imagenes/default-avatar.png';
             }
 
             // Logout
@@ -320,7 +320,7 @@
                 html += `
                     <div class="card mb-3 shadow-sm">
                         <div class="card-body d-flex align-items-center">
-                            <img src="${student.profilePicture || 'https://via.placeholder.com/60'}" 
+                            <img src="${student.profilePicture || '/Imagenes/default-avatar.png'}" 
                                  alt="${student.firstName}" class="rounded-circle me-3" 
                                  style="width: 60px; height: 60px;">
                             <div class="flex-grow-1">

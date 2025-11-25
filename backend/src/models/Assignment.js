@@ -138,11 +138,11 @@ module.exports = (sequelize) => {
       allowNull: true,
       validate: {
         min: {
-          args: 0,
+          args: [0],
           msg: 'La calificación mínima es 0'
         },
         max: {
-          args: 100,
+          args: [100],
           msg: 'La calificación máxima es 100'
         }
       }
