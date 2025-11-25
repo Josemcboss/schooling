@@ -320,8 +320,8 @@
             `${escapeHtml(session.student.user.firstName)} ${escapeHtml(session.student.user.lastName)}` 
             : 'Estudiante';
         
-        // ⭐ SEGURO: Validar URL de imagen
-        const studentAvatar = getSafeImageUrl(session.student?.user?.profilePicture, '/Imagenes/default-avatar.png');
+        // ⭐ SEGURO: Validar URL de imagen del estudiante
+        const studentAvatar = getSafeImageUrl(session.student?.user?.avatar, '/Imagenes/default-avatar.png');
         
         // ⭐ SEGURO: Escapar asunto y notas
         const safeSubject = escapeHtml(session.subject || 'Sesión');

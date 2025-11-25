@@ -143,6 +143,17 @@
                     
                     <hr>
                     
+                    <!-- Horarios de disponibilidad -->
+                    <h6 class="mb-2">
+                        <span class="material-icons" style="vertical-align: middle; font-size: 1rem;">event_available</span>
+                        Horarios Disponibles
+                    </h6>
+                    <div id="availabilitySchedule" class="small text-muted mb-3">
+                        Cargando horarios...
+                    </div>
+                    
+                    <hr>
+                    
                     <!-- Botón de solicitar tutoría -->
                     <button class="btn btn-chat w-100" onclick="selectTutor()">
                         <span class="material-icons" style="vertical-align: middle;">send</span>
@@ -198,6 +209,40 @@
             }
         }
         
+        function displayAvailabilitySchedule(availability) {
+            const scheduleContainer = document.getElementById('availabilitySchedule');
+            
+            if (!availability || Object.keys(availability).length === 0) {
+                scheduleContainer.innerHTML = '<p class="text-muted">No hay horarios configurados</p>';
+                return;
+            }
+            
+            const dayNames = {
+                monday: 'Lunes',
+                tuesday: 'Martes',
+                wednesday: 'Miércoles',
+                thursday: 'Jueves',
+                friday: 'Viernes',
+                saturday: 'Sábado',
+                sunday: 'Domingo'
+            };
+            
+            let html = '<div style="font-size: 0.85rem;">';
+            
+            Object.entries(dayNames).forEach(([key, dayName]) => {
+                const slots = availability[key];
+                if (slots && slots.length > 0) {
+                    const times = slots.map(slot => `${slot.start} - ${slot.end}`).join(', ');
+                    html += `<div class="mb-1"><strong>${dayName}:</strong> ${times}</div>`;
+                } else {
+                    html += `<div class="mb-1 text-muted"><strong>${dayName}:</strong> No disponible</div>`;
+                }
+            });
+            
+            html += '</div>';
+            scheduleContainer.innerHTML = html;
+        }
+        
         function displayTutorInfo(tutor) {
             const firstName = tutor.user?.firstName || tutor.firstName || '';
             const lastName = tutor.user?.lastName || tutor.lastName || '';
@@ -230,6 +275,9 @@
             document.getElementById('yearsExperience').textContent = tutor.yearsOfExperience || 0;
             document.getElementById('tutorExperience').textContent = tutor.experience || 'Información no disponible';
             document.getElementById('availability').textContent = tutor.isAvailable ? 'Disponible ahora' : 'No disponible';
+            
+            // Mostrar horarios de disponibilidad
+            displayAvailabilitySchedule(tutor.availability);
         }
         
         async function selectTutor() {

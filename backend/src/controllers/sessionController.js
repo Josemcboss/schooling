@@ -786,12 +786,20 @@ class SessionController {
           { 
             model: Tutor, 
             as: 'tutor', 
-            include: [{ model: User, as: 'user' }] 
+            include: [{ 
+              model: User, 
+              as: 'user',
+              attributes: ['id', 'firstName', 'lastName', 'email', 'avatar']
+            }] 
           },
           { 
             model: Student, 
             as: 'student', 
-            include: [{ model: User, as: 'user' }] 
+            include: [{ 
+              model: User, 
+              as: 'user',
+              attributes: ['id', 'firstName', 'lastName', 'email', 'avatar']
+            }] 
           }
         ],
         order: [['scheduledStartTime', 'DESC']],
@@ -870,12 +878,20 @@ class SessionController {
           { 
             model: Student, 
             as: 'student', 
-            include: [{ model: User, as: 'user' }] 
+            include: [{ 
+              model: User, 
+              as: 'user',
+              attributes: ['id', 'firstName', 'lastName', 'email', 'avatar']
+            }] 
           },
           { 
             model: Tutor, 
             as: 'tutor', 
-            include: [{ model: User, as: 'user' }] 
+            include: [{ 
+              model: User, 
+              as: 'user',
+              attributes: ['id', 'firstName', 'lastName', 'email', 'avatar']
+            }] 
           }
         ],
         order: [['scheduledStartTime', 'DESC']],

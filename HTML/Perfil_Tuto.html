@@ -310,7 +310,7 @@
             if (response.success && response.data) {
                 const tutor = response.data;
                 document.getElementById('especializacionDetalle').textContent = tutor.specialization || 'No especificada';
-                document.getElementById('tarifa').textContent = `$${(tutor.hourlyRate || 25).toFixed(2)} ${tutor.currency || 'USD'}`;
+                document.getElementById('tarifa').textContent = `$${(parseFloat(tutor.hourlyRate) || 25).toFixed(2)} ${tutor.currency || 'USD'}`;
                 document.getElementById('experiencia').textContent = `${tutor.yearsOfExperience || 0} años`;
                 document.getElementById('bioPerfil').textContent = tutor.bio || 'No hay biografía especificada';
                 
