@@ -149,9 +149,10 @@
                             <div class="col-md-6 mb-3">
                                 <label for="prioridad" class="form-label">Prioridad</label>
                                 <select class="form-select" id="prioridad">
-                                    <option value="baja">Baja</option>
-                                    <option value="media" selected>Media</option>
-                                    <option value="alta">Alta</option>
+                                    <option value="low">Baja</option>
+                                    <option value="medium" selected>Media</option>
+                                    <option value="high">Alta</option>
+                                    <option value="urgent">Urgente</option>
                                 </select>
                             </div>
                         </div>
@@ -308,7 +309,7 @@
         // Función para cargar sesiones del tutor
         async function loadSessions() {
             try {
-                const response = await apiService.get('/sessions/tutor/me');
+                const response = await apiService.get('/sessions/tutor');
                 
                 const sessionSelect = document.getElementById('sessionSelect');
                 if (!sessionSelect) return;
@@ -373,14 +374,14 @@
                 }
 
                 const assignmentData = {
-                    titulo,
-                    descripcion,
-                    instrucciones: instrucciones || null,
+                    title: titulo,
+                    description: descripcion,
+                    instructions: instrucciones || null,
                     studentId,
                     sessionId: sessionId || null,
-                    fechaVencimiento: vencimiento.toISOString(),
-                    prioridad,
-                    tiempoEstimado: tiempoEstimado ? parseInt(tiempoEstimado) : null
+                    dueDate: vencimiento.toISOString(),
+                    priority: prioridad,
+                    estimatedTime: tiempoEstimado ? parseInt(tiempoEstimado) : null
                 };
 
                 showLoading('Creando asignación...');
@@ -439,7 +440,7 @@
                 const assignmentInfo = document.createElement("div");
                 const title = document.createElement("h6");
                 title.classList.add("mb-1");
-                title.textContent = assignment.titulo || 'Sin título';
+                title.textContent = assignment.title || assignment.titulo || 'Sin título';
 
                 const student = document.createElement("p");
                 student.classList.add("small", "mb-0", "text-muted");
@@ -457,8 +458,9 @@
 
                 const dueDate = document.createElement("p");
                 dueDate.classList.add("small", "mb-0", "text-muted");
-                const dueDateFormatted = assignment.fechaVencimiento ? 
-                    new Date(assignment.fechaVencimiento).toLocaleDateString('es-ES', { 
+                const dueDateValue = assignment.dueDate || assignment.fechaVencimiento;
+                const dueDateFormatted = dueDateValue ? 
+                    new Date(dueDateValue).toLocaleDateString('es-ES', { 
                         year: 'numeric', 
                         month: 'long', 
                         day: 'numeric',
@@ -472,7 +474,7 @@
                 const status = document.createElement("span");
                 status.classList.add("badge", "ms-2");
                 
-                const estado = assignment.estado || 'assigned';
+                const estado = assignment.status || assignment.estado || 'assigned';
                 if (estado === 'assigned') {
                     status.classList.add("bg-warning");
                     status.textContent = "Asignada";
@@ -494,13 +496,17 @@
                 }
 
                 // Badge de prioridad
-                if (assignment.prioridad) {
+                const priorityValue = assignment.priority || assignment.prioridad;
+                if (priorityValue) {
                     const priority = document.createElement("span");
                     priority.classList.add("badge", "ms-1");
-                    if (assignment.prioridad === 'alta') {
+                    if (priorityValue === 'high' || priorityValue === 'alta') {
                         priority.classList.add("bg-danger");
                         priority.textContent = "Alta";
-                    } else if (assignment.prioridad === 'media') {
+                    } else if (priorityValue === 'urgent' || priorityValue === 'urgente') {
+                        priority.classList.add("bg-danger");
+                        priority.textContent = "Urgente";
+                    } else if (priorityValue === 'medium' || priorityValue === 'media') {
                         priority.classList.add("bg-warning");
                         priority.textContent = "Media";
                     } else {
@@ -532,13 +538,7 @@
 
         // Función para ver detalles de una asignación
         function viewAssignmentDetails(assignmentId) {
-            // Por ahora mostrar un mensaje, luego se puede crear una página específica
-            Swal.fire({
-                title: 'Ver Asignación',
-                text: 'La página de detalles de asignación estará disponible próximamente.',
-                icon: 'info',
-                confirmButtonText: 'OK'
-            });
+            window.location.href = `/HTML/Detalle_Asignacion.html?id=${assignmentId}`;
         }
 
         // Funcionalidad de búsqueda - Con protección contra null

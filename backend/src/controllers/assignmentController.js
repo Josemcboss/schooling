@@ -26,24 +26,11 @@ class AssignmentController {
    */
   static async create(req, res) {
     try {
-      const { titulo, descripcion, instrucciones, studentId, sessionId, fechaVencimiento, prioridad, rubrica, metasAprendizaje, tiempoEstimado } = req.body;
-      const tutorId = req.user.id; // This is User ID. Wait, Assignment.tutorId references Tutors table?
+      const { title, description, instructions, studentId, sessionId, dueDate, priority, rubric, learningGoals, estimatedTime } = req.body;
+      const userId = req.user.id;
 
-      // Validaciones
-      if (!titulo || titulo.trim().length < 3) {
-        return res.status(400).json({ success: false, message: 'El título es requerido (mín. 3 caracteres)' });
-      }
-      if (!descripcion || descripcion.trim().length < 10) {
-        return res.status(400).json({ success: false, message: 'La descripción es requerida (mín. 10 caracteres)' });
-      }
-      if (!studentId) {
-        return res.status(400).json({ success: false, message: 'El ID del estudiante es requerido' });
-      }
-      if (!fechaVencimiento) {
-        return res.status(400).json({ success: false, message: 'La fecha de vencimiento es requerida' });
-      }
-
-      const vencimiento = new Date(fechaVencimiento);
+      // Validaciones handled by validator middleware
+      const vencimiento = new Date(dueDate);
       if (vencimiento <= new Date()) {
         return res.status(400).json({ success: false, message: 'La fecha de vencimiento debe ser futura' });
       }
@@ -55,7 +42,7 @@ class AssignmentController {
       }
 
       // Obtener el ID del perfil de tutor del usuario actual
-      const tutor = await Tutor.findOne({ where: { userId: tutorId } });
+      const tutor = await Tutor.findOne({ where: { userId } });
       if (!tutor) {
         return res.status(404).json({ success: false, message: 'Perfil de tutor no encontrado' });
       }
@@ -70,31 +57,30 @@ class AssignmentController {
 
       // Crear asignación
       const assignment = await Assignment.create({
-        titulo: escapeHtml(titulo.trim()),
-        descripcion: escapeHtml(descripcion.trim()),
-        instrucciones: instrucciones ? escapeHtml(instrucciones.trim()) : null,
-        tutorId: tutor.id, // Usar el ID del perfil de tutor
+        title: escapeHtml(title.trim()),
+        description: escapeHtml(description.trim()),
+        subject: 'General', // Default subject, can be added to frontend later
+        instructions: instructions ? escapeHtml(instructions.trim()) : null,
+        tutorId: tutor.id,
         studentId,
         sessionId: sessionId || null,
-        estado: 'assigned',
-        fechaVencimiento: vencimiento,
-        prioridad: prioridad || 'media',
-        rubrica: rubrica || null,
-        metasAprendizaje: metasAprendizaje || [],
-        tiempoEstimado: tiempoEstimado || null
+        status: 'assigned',
+        dueDate: vencimiento,
+        priority: priority || 'medium',
+        maxGrade: 100.00,
+        attachments: []
       });
 
-      logger.info(`✅ Asignación creada: ${assignment.id} por tutor ${tutorId}`);
+      logger.info(`✅ Asignación creada: ${assignment.id} por tutor ${userId}`);
 
       res.status(201).json({
         success: true,
         message: 'Asignación creada correctamente',
         assignment: {
           id: assignment.id,
-          titulo: assignment.titulo,
-          estado: assignment.estado,
-          fechaVencimiento: assignment.fechaVencimiento,
-          diasParaVencer: assignment.diasParaVencer()
+          title: assignment.title,
+          status: assignment.status,
+          dueDate: assignment.dueDate
         }
       });
     } catch (error) {
@@ -240,9 +226,21 @@ class AssignmentController {
 
       const assignment = await Assignment.findByPk(id, {
         include: [
-          { model: User, as: 'tutor', attributes: ['id', 'firstName', 'lastName', 'email', 'avatar'] },
-          { model: User, as: 'estudiante', attributes: ['id', 'firstName', 'lastName', 'email', 'avatar'] },
-          { model: Session, as: 'sesion', attributes: ['id', 'sessionDate', 'startTime'] }
+          { 
+            model: Tutor, 
+            as: 'tutor',
+            include: [{ model: User, as: 'user', attributes: ['id', 'firstName', 'lastName', 'email', 'avatar'] }]
+          },
+          { 
+            model: Student, 
+            as: 'student',
+            include: [{ model: User, as: 'user', attributes: ['id', 'firstName', 'lastName', 'email', 'avatar'] }]
+          },
+          { 
+            model: Session, 
+            as: 'session', 
+            attributes: ['id', 'scheduledStartTime', 'duration', 'subject', 'status']
+          }
         ]
       });
 
@@ -250,26 +248,27 @@ class AssignmentController {
         return res.status(404).json({ success: false, message: 'Asignación no encontrada' });
       }
 
+      // Obtener el tutor del usuario actual para verificar permisos
+      const tutor = await Tutor.findOne({ where: { userId } });
+      const student = await Student.findOne({ where: { userId } });
+
       // Verificar acceso (tutor, estudiante, o admin)
-      if (assignment.tutorId !== userId && assignment.estudianteId !== userId && req.user.role !== 'admin') {
+      const isTutor = tutor && assignment.tutorId === tutor.id;
+      const isStudent = student && assignment.studentId === student.id;
+      const isAdmin = req.user.role === 'admin';
+
+      if (!isTutor && !isStudent && !isAdmin) {
         return res.status(403).json({ success: false, message: 'No tienes permiso para ver esta asignación' });
       }
 
-      logger.info(`📖 Asignación ${id} visualizada`);
+      logger.info(`📖 Asignación ${id} visualizada por usuario ${userId}`);
 
       res.json({
         success: true,
-        assignment: {
-          ...assignment.toJSON(),
-          diasParaVencer: assignment.diasParaVencer(),
-          esVencida: assignment.esVencida(),
-          diasRetraso: assignment.calcularDiasRetraso(),
-          esEnTiempo: assignment.esEnTiempo(),
-          progreso: assignment.obtenerProgresoVisual()
-        }
+        data: assignment
       });
     } catch (error) {
-      logger.error('❌ Error al obtener asignación:', error.message);
+      logger.error('❌ Error al obtener asignación:', error.message, error.stack);
       res.status(500).json({ success: false, message: 'Error al obtener asignación' });
     }
   }
@@ -281,8 +280,9 @@ class AssignmentController {
   static async update(req, res) {
     try {
       const { id } = req.params;
-      const { titulo, descripcion, instrucciones, fechaVencimiento, prioridad, rubrica, metasAprendizaje } = req.body;
-      const userId = req.user.id;
+      const { title, description, instructions, dueDate, priority, status, subject, estimatedTime, maxGrade } = req.body;
+      const userId = req.user.userId;
+      const userRole = req.user.role;
 
       const assignment = await Assignment.findByPk(id);
 
@@ -291,32 +291,42 @@ class AssignmentController {
       }
 
       // Verificar que solo el tutor pueda editar
-      if (assignment.tutorId !== userId && req.user.role !== 'admin') {
-        return res.status(403).json({ success: false, message: 'Solo el tutor puede editar esta asignación' });
+      if (userRole !== 'admin') {
+        const tutor = await Tutor.findOne({ where: { userId } });
+        if (!tutor || assignment.tutorId !== tutor.id) {
+          return res.status(403).json({ success: false, message: 'Solo el tutor puede editar esta asignación' });
+        }
       }
 
       // Actualizar campos
-      if (titulo) assignment.titulo = escapeHtml(titulo.trim());
-      if (descripcion) assignment.descripcion = escapeHtml(descripcion.trim());
-      if (instrucciones) assignment.instrucciones = escapeHtml(instrucciones.trim());
-      if (fechaVencimiento) {
-        const fecha = new Date(fechaVencimiento);
-        if (fecha > new Date()) {
-          assignment.fechaVencimiento = fecha;
-        }
+      if (title !== undefined) assignment.title = escapeHtml(title.trim());
+      if (description !== undefined) assignment.description = escapeHtml(description.trim());
+      if (instructions !== undefined) assignment.instructions = escapeHtml(instructions.trim());
+      if (subject !== undefined) assignment.subject = subject.trim();
+      if (dueDate !== undefined) {
+        const fecha = new Date(dueDate);
+        assignment.dueDate = fecha;
       }
-      if (prioridad) assignment.prioridad = prioridad;
-      if (rubrica) assignment.rubrica = rubrica;
-      if (metasAprendizaje) assignment.metasAprendizaje = metasAprendizaje;
+      if (priority !== undefined) assignment.priority = priority;
+      if (status !== undefined) assignment.status = status;
+      if (estimatedTime !== undefined) assignment.estimatedTime = estimatedTime;
+      if (maxGrade !== undefined) assignment.maxGrade = maxGrade;
 
       await assignment.save();
 
-      logger.info(`✏️  Asignación ${id} actualizada`);
+      logger.info(`✏️  Asignación ${id} actualizada por ${userRole}`);
 
       res.json({
         success: true,
         message: 'Asignación actualizada',
-        assignment: assignment
+        data: {
+          id: assignment.id,
+          title: assignment.title,
+          description: assignment.description,
+          status: assignment.status,
+          priority: assignment.priority,
+          dueDate: assignment.dueDate
+        }
       });
     } catch (error) {
       logger.error('❌ Error al actualizar asignación:', error.message);
@@ -644,7 +654,8 @@ class AssignmentController {
   static async delete(req, res) {
     try {
       const { id } = req.params;
-      const userId = req.user.id;
+      const userId = req.user.userId;
+      const userRole = req.user.role;
 
       const assignment = await Assignment.findByPk(id);
 
@@ -653,18 +664,21 @@ class AssignmentController {
       }
 
       // Solo el tutor o admin puede eliminar
-      if (assignment.tutorId !== userId && req.user.role !== 'admin') {
-        return res.status(403).json({ success: false, message: 'No tienes permiso para eliminar' });
+      if (userRole !== 'admin') {
+        const tutor = await Tutor.findOne({ where: { userId } });
+        if (!tutor || assignment.tutorId !== tutor.id) {
+          return res.status(403).json({ success: false, message: 'No tienes permiso para eliminar' });
+        }
       }
 
-      // No permitir eliminar si ya fue entregada
-      if (['submitted', 'graded', 'completed'].includes(assignment.estado)) {
-        return res.status(400).json({ success: false, message: 'No puedes eliminar asignaciones ya entregadas' });
-      }
+      // No permitir eliminar si ya fue entregada (opcional - comentado para permitir más flexibilidad)
+      // if (['submitted', 'reviewed', 'completed'].includes(assignment.status)) {
+      //   return res.status(400).json({ success: false, message: 'No puedes eliminar asignaciones ya entregadas' });
+      // }
 
       await assignment.destroy();
 
-      logger.info(`🗑️  Asignación ${id} eliminada`);
+      logger.info(`🗑️  Asignación ${id} eliminada por ${userRole}`);
 
       res.json({
         success: true,

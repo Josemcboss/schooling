@@ -291,6 +291,7 @@ const markMessageAsReadValidation = [
 // ===== VALIDACIONES PARA ASIGNACIONES =====
 const createAssignmentValidation = [
   body('tutorId')
+    .optional()
     .isUUID()
     .withMessage('ID de tutor inválido'),
   body('studentId')
