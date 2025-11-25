@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalle de Asignación - Schooling</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Material Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <!-- SweetAlert2 -->
+    <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet">
+    
+    <!-- CSS personalizados -->
+    <link rel="stylesheet" href="/CSS/theme.css">
+    <link rel="stylesheet" href="/CSS/alerts.css">
+    
+    <style>
+        body {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            transition: background-color 0.3s ease;
+        }
+
+        .detail-header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+        }
+
+        .detail-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+
+        .detail-card:hover {
+            box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--primary-color);
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .info-value {
+            color: var(--text-primary);
+            text-align: right;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .priority-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .attachment-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+            transition: all 0.2s ease;
+        }
+
+        .attachment-item:hover {
+            background: var(--bg-hover);
+            transform: translateX(4px);
+        }
+
+        .submission-box {
+            background: var(--bg-tertiary);
+            border-left: 4px solid var(--primary-color);
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+        }
+
+        .timeline {
+            position: relative;
+            padding-left: 2rem;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 0.5rem;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--border-color);
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-bottom: 1.5rem;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -1.65rem;
+            top: 0.25rem;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            border: 2px solid var(--bg-primary);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-top: 2rem;
+        }
+
+        .btn-action {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn-action:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .back-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: white;
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            background: rgba(255,255,255,0.2);
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .back-button:hover {
+            background: rgba(255,255,255,0.3);
+            color: white;
+        }
+
+        .grade-display {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            text-align: center;
+            padding: 2rem;
+            background: var(--bg-tertiary);
+            border-radius: 12px;
+        }
+
+        #loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .spinner-border {
+            width: 3rem;
+            height: 3rem;
+            border-width: 0.3rem;
+        }
+
+        @media (max-width: 768px) {
+            .detail-card {
+                padding: 1.25rem;
+            }
+
+            .info-row {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.5rem;
+            }
+
+            .info-value {
+                text-align: left;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+
+            .btn-action {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" style="display: none;">
+        <div class="spinner-border text-light" role="status">
+            <span class="visually-hidden">Cargando...</span>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <div class="detail-header">
+        <div class="container">
+            <a href="/HTML/Asignacion_Tuto.html" class="back-button">
+                <i class="material-icons">arrow_back</i>
+                Volver a Asignaciones
+            </a>
+            <h1 class="mt-3 mb-0" id="assignment-title">Detalles de Asignación</h1>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container mb-5">
+        <div class="row">
+            <!-- Columna Principal -->
+            <div class="col-lg-8">
+                <!-- Información General -->
+                <div class="detail-card">
+                    <h2 class="section-title">
+                        <i class="material-icons" style="vertical-align: middle;">assignment</i>
+                        Información General
+                    </h2>
+                    <div class="info-row">
+                        <span class="info-label">
+                            <i class="material-icons">title</i>
+                            Título
+                        </span>
+                        <span class="info-value" id="info-title">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">
+                            <i class="material-icons">person</i>
+                            Estudiante
+                        </span>
+                        <span class="info-value" id="info-student">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">
+                            <i class="material-icons">school</i>
+                            Materia
+                        </span>
+                        <span class="info-value" id="info-subject">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">
+                            <i class="material-icons">event</i>
+                            Fecha de Vencimiento
+                        </span>
+                        <span class="info-value" id="info-duedate">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">
+                            <i class="material-icons">access_time</i>
+                            Tiempo Estimado
+                        </span>
+                        <span class="info-value" id="info-estimated-time">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">
+                            <i class="material-icons">create</i>
+                            Fecha de Creación
+                        </span>
+                        <span class="info-value" id="info-created">-</span>
+                    </div>
+                </div>
+
+                <!-- Descripción e Instrucciones -->
+                <div class="detail-card">
+                    <h2 class="section-title">
+                        <i class="material-icons" style="vertical-align: middle;">description</i>
+                        Descripción
+                    </h2>
+                    <div id="assignment-description" style="white-space: pre-wrap; line-height: 1.6;">
+                        Cargando...
+                    </div>
+                </div>
+
+                <div class="detail-card" id="instructions-card" style="display: none;">
+                    <h2 class="section-title">
+                        <i class="material-icons" style="vertical-align: middle;">list_alt</i>
+                        Instrucciones
+                    </h2>
+                    <div id="assignment-instructions" style="white-space: pre-wrap; line-height: 1.6;">
+                        Sin instrucciones adicionales
+                    </div>
+                </div>
+
+                <!-- Archivos Adjuntos del Tutor -->
+                <div class="detail-card" id="attachments-card" style="display: none;">
+                    <h2 class="section-title">
+                        <i class="material-icons" style="vertical-align: middle;">attach_file</i>
+                        Archivos Adjuntos
+                    </h2>
+                    <div id="attachments-list"></div>
+                </div>
+
+                <!-- Entrega del Estudiante -->
+                <div class="detail-card" id="submission-card" style="display: none;">
+                    <h2 class="section-title">
+                        <i class="material-icons" style="vertical-align: middle;">send</i>
+                        Entrega del Estudiante
+                    </h2>
+                    <div class="submission-box">
+                        <div class="info-row">
+                            <span class="info-label">
+                                <i class="material-icons">schedule</i>
+                                Fecha de Entrega
+                            </span>
+                            <span class="info-value" id="submission-date">-</span>
+                        </div>
+                        <div class="mt-3">
+                            <strong>Contenido:</strong>
+                            <div id="submission-content" class="mt-2" style="white-space: pre-wrap; line-height: 1.6;">
+                                Sin contenido
+                            </div>
+                        </div>
+                        <div id="submission-attachments" class="mt-3"></div>
+                    </div>
+                </div>
+
+                <!-- Calificación y Retroalimentación -->
+                <div class="detail-card" id="grade-card" style="display: none;">
+                    <h2 class="section-title">
+                        <i class="material-icons" style="vertical-align: middle;">grade</i>
+                        Calificación y Retroalimentación
+                    </h2>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="grade-display">
+                                <span id="grade-value">-</span>
+                                <div style="font-size: 0.9rem; font-weight: 400; color: var(--text-secondary);">
+                                    / <span id="max-grade">100</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-8">
+                            <div class="mt-3">
+                                <strong>Retroalimentación:</strong>
+                                <div id="feedback-content" class="mt-2" style="white-space: pre-wrap; line-height: 1.6;">
+                                    Sin retroalimentación
+                                </div>
+                            </div>
+                            <div class="info-row mt-3">
+                                <span class="info-label">
+                                    <i class="material-icons">check_circle</i>
+                                    Fecha de Revisión
+                                </span>
+                                <span class="info-value" id="reviewed-date">-</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="col-lg-4">
+                <!-- Estado y Prioridad -->
+                <div class="detail-card">
+                    <h2 class="section-title">
+                        <i class="material-icons" style="vertical-align: middle;">info</i>
+                        Estado
+                    </h2>
+                    <div class="text-center mb-3">
+                        <div id="status-badge" class="status-badge">
+                            <i class="material-icons">help_outline</i>
+                            Cargando...
+                        </div>
+                    </div>
+                    <div class="text-center">
+                        <span class="info-label d-block mb-2">Prioridad</span>
+                        <div id="priority-badge" class="priority-badge">-</div>
+                    </div>
+                </div>
+
+                <!-- Sesión Relacionada -->
+                <div class="detail-card" id="session-card" style="display: none;">
+                    <h2 class="section-title">
+                        <i class="material-icons" style="vertical-align: middle;">video_call</i>
+                        Sesión Relacionada
+                    </h2>
+                    <div id="session-info">
+                        <p class="mb-1"><strong>Fecha:</strong> <span id="session-date">-</span></p>
+                        <p class="mb-0"><strong>Duración:</strong> <span id="session-duration">-</span></p>
+                    </div>
+                </div>
+
+                <!-- Línea de Tiempo -->
+                <div class="detail-card">
+                    <h2 class="section-title">
+                        <i class="material-icons" style="vertical-align: middle;">timeline</i>
+                        Línea de Tiempo
+                    </h2>
+                    <div class="timeline" id="timeline"></div>
+                </div>
+
+                <!-- Acciones -->
+                <div class="detail-card">
+                    <h2 class="section-title">
+                        <i class="material-icons" style="vertical-align: middle;">settings</i>
+                        Acciones
+                    </h2>
+                    <div class="action-buttons flex-column">
+                        <button id="btn-grade" class="btn btn-success btn-action" style="display: none;">
+                            <i class="material-icons">grade</i>
+                            Calificar
+                        </button>
+                        <button id="btn-edit" class="btn btn-primary btn-action">
+                            <i class="material-icons">edit</i>
+                            Editar
+                        </button>
+                        <button id="btn-delete" class="btn btn-danger btn-action">
+                            <i class="material-icons">delete</i>
+                            Eliminar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para Calificar -->
+    <div class="modal fade" id="gradeModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content" style="background: var(--bg-secondary); color: var(--text-primary);">
+                <div class="modal-header">
+                    <h5 class="modal-title">Calificar Asignación</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="gradeForm">
+                        <div class="mb-3">
+                            <label for="grade-input" class="form-label">Calificación</label>
+                            <input type="number" class="form-control" id="grade-input" min="0" max="100" step="0.01" required>
+                            <div class="form-text">Máximo: <span id="modal-max-grade">100</span> puntos</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="feedback-input" class="form-label">Retroalimentación</label>
+                            <textarea class="form-control" id="feedback-input" rows="4" required></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-success" id="submit-grade">Guardar Calificación</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para Editar -->
+    <div class="modal fade" id="editModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content" style="background: var(--bg-secondary); color: var(--text-primary);">
+                <div class="modal-header">
+                    <h5 class="modal-title">Editar Asignación</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editForm">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="edit-title" class="form-label">Título *</label>
+                                <input type="text" class="form-control" id="edit-title" required maxlength="200">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="edit-subject" class="form-label">Materia</label>
+                                <input type="text" class="form-control" id="edit-subject" maxlength="100">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit-description" class="form-label">Descripción *</label>
+                            <textarea class="form-control" id="edit-description" rows="3" required maxlength="2000"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit-instructions" class="form-label">Instrucciones</label>
+                            <textarea class="form-control" id="edit-instructions" rows="4" maxlength="5000"></textarea>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="edit-dueDate" class="form-label">Fecha de Vencimiento *</label>
+                                <input type="datetime-local" class="form-control" id="edit-dueDate" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="edit-priority" class="form-label">Prioridad *</label>
+                                <select class="form-select" id="edit-priority" required>
+                                    <option value="low">Baja</option>
+                                    <option value="medium">Media</option>
+                                    <option value="high">Alta</option>
+                                    <option value="urgent">Urgente</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="edit-status" class="form-label">Estado *</label>
+                                <select class="form-select" id="edit-status" required>
+                                    <option value="assigned">Asignada</option>
+                                    <option value="in-progress">En Progreso</option>
+                                    <option value="submitted">Entregada</option>
+                                    <option value="reviewed">Revisada</option>
+                                    <option value="completed">Completada</option>
+                                    <option value="overdue">Vencida</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="edit-estimatedTime" class="form-label">Tiempo Estimado (minutos)</label>
+                                <input type="number" class="form-control" id="edit-estimatedTime" min="1" max="1440">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="edit-maxGrade" class="form-label">Calificación Máxima</label>
+                                <input type="number" class="form-control" id="edit-maxGrade" min="1" max="1000" step="0.01">
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" id="submit-edit">
+                        <i class="material-icons" style="font-size: 1.2rem; vertical-align: middle;">save</i>
+                        Guardar Cambios
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="/JS/config.js"></script>
+    <script src="/JS/themeService.js"></script>
+    <script src="/JS/apiService.js"></script>
+    <script src="/JS/authService.js"></script>
+    <script src="/JS/utils.js"></script>
+
+    <script>
+        let currentAssignment = null;
+        let assignmentId = null;
+
+        // Inicializar cuando el DOM esté listo
+        document.addEventListener('DOMContentLoaded', async () => {
+            // El tema se inicializa automáticamente al cargar themeService.js
+            
+            // Obtener ID de la asignación de la URL
+            const urlParams = new URLSearchParams(window.location.search);
+            assignmentId = urlParams.get('id');
+
+            if (!assignmentId) {
+                showError('ID de asignación no proporcionado');
+                setTimeout(() => {
+                    window.location.href = '/HTML/Asignacion_Tuto.html';
+                }, 2000);
+                return;
+            }
+
+            // Verificar autenticación
+            const user = authService.getCurrentUser();
+            if (!user) {
+                window.location.href = '/HTML/Login.html';
+                return;
+            }
+
+            await loadAssignmentDetails();
+        });
+
+        // Cargar detalles de la asignación
+        async function loadAssignmentDetails() {
+            showLoading('Cargando detalles...');
+            try {
+                const response = await apiService.get(`/assignments/${assignmentId}`);
+                
+                if (response.success && response.data) {
+                    currentAssignment = response.data;
+                    displayAssignmentDetails(response.data);
+                } else {
+                    showError('No se pudo cargar la asignación');
+                    setTimeout(() => {
+                        window.location.href = '/HTML/Asignacion_Tuto.html';
+                    }, 2000);
+                }
+            } catch (error) {
+                console.error('Error cargando asignación:', error);
+                showError('Error al cargar los detalles de la asignación');
+                setTimeout(() => {
+                    window.location.href = '/HTML/Asignacion_Tuto.html';
+                }, 2000);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Mostrar detalles de la asignación
+        function displayAssignmentDetails(assignment) {
+            // Título
+            document.getElementById('assignment-title').textContent = assignment.title || 'Sin título';
+            document.getElementById('info-title').textContent = assignment.title || 'Sin título';
+
+            // Estudiante
+            let studentName = 'Desconocido';
+            if (assignment.student) {
+                if (assignment.student.user) {
+                    studentName = `${assignment.student.user.firstName || ''} ${assignment.student.user.lastName || ''}`.trim();
+                } else {
+                    studentName = `${assignment.student.firstName || ''} ${assignment.student.lastName || ''}`.trim();
+                }
+            }
+            document.getElementById('info-student').textContent = studentName;
+
+            // Materia
+            document.getElementById('info-subject').textContent = assignment.subject || 'General';
+
+            // Fecha de vencimiento
+            const dueDate = new Date(assignment.dueDate);
+            document.getElementById('info-duedate').textContent = dueDate.toLocaleDateString('es-ES', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            // Tiempo estimado
+            const estimatedTime = assignment.estimatedTime ? `${assignment.estimatedTime} minutos` : 'No especificado';
+            document.getElementById('info-estimated-time').textContent = estimatedTime;
+
+            // Fecha de creación
+            if (assignment.createdAt) {
+                const createdDate = new Date(assignment.createdAt);
+                document.getElementById('info-created').textContent = createdDate.toLocaleDateString('es-ES', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            }
+
+            // Descripción
+            document.getElementById('assignment-description').textContent = assignment.description || 'Sin descripción';
+
+            // Instrucciones
+            if (assignment.instructions) {
+                document.getElementById('instructions-card').style.display = 'block';
+                document.getElementById('assignment-instructions').textContent = assignment.instructions;
+            }
+
+            // Estado
+            displayStatus(assignment.status);
+
+            // Prioridad
+            displayPriority(assignment.priority);
+
+            // Archivos adjuntos
+            if (assignment.attachments && assignment.attachments.length > 0) {
+                displayAttachments(assignment.attachments);
+            }
+
+            // Entrega del estudiante
+            if (assignment.submittedAt) {
+                displaySubmission(assignment);
+            }
+
+            // Calificación
+            if (assignment.grade !== null && assignment.grade !== undefined) {
+                displayGrade(assignment);
+            } else if (assignment.status === 'submitted') {
+                document.getElementById('btn-grade').style.display = 'flex';
+            }
+
+            // Sesión relacionada
+            if (assignment.session) {
+                displaySession(assignment.session);
+            }
+
+            // Línea de tiempo
+            displayTimeline(assignment);
+
+            // Event listeners para botones
+            setupActionButtons();
+        }
+
+        // Mostrar estado
+        function displayStatus(status) {
+            const statusBadge = document.getElementById('status-badge');
+            statusBadge.className = 'status-badge';
+
+            const statusConfig = {
+                'assigned': { icon: 'assignment', text: 'Asignada', color: 'bg-warning text-dark' },
+                'in-progress': { icon: 'pending', text: 'En Progreso', color: 'bg-info text-white' },
+                'submitted': { icon: 'send', text: 'Entregada', color: 'bg-primary text-white' },
+                'reviewed': { icon: 'rate_review', text: 'Revisada', color: 'bg-success text-white' },
+                'completed': { icon: 'check_circle', text: 'Completada', color: 'bg-success text-white' },
+                'overdue': { icon: 'warning', text: 'Vencida', color: 'bg-danger text-white' }
+            };
+
+            const config = statusConfig[status] || statusConfig['assigned'];
+            statusBadge.className = `status-badge ${config.color}`;
+            statusBadge.innerHTML = `<i class="material-icons">${config.icon}</i> ${config.text}`;
+        }
+
+        // Mostrar prioridad
+        function displayPriority(priority) {
+            const priorityBadge = document.getElementById('priority-badge');
+            priorityBadge.className = 'priority-badge';
+
+            const priorityConfig = {
+                'low': { text: 'Baja', color: 'bg-secondary text-white' },
+                'medium': { text: 'Media', color: 'bg-warning text-dark' },
+                'high': { text: 'Alta', color: 'bg-orange text-white' },
+                'urgent': { text: 'Urgente', color: 'bg-danger text-white' }
+            };
+
+            const config = priorityConfig[priority] || priorityConfig['medium'];
+            priorityBadge.className = `priority-badge ${config.color}`;
+            priorityBadge.textContent = config.text;
+        }
+
+        // Mostrar archivos adjuntos
+        function displayAttachments(attachments) {
+            const card = document.getElementById('attachments-card');
+            const list = document.getElementById('attachments-list');
+            card.style.display = 'block';
+
+            list.innerHTML = attachments.map(file => `
+                <div class="attachment-item">
+                    <i class="material-icons">insert_drive_file</i>
+                    <div style="flex: 1;">
+                        <div><strong>${file.name}</strong></div>
+                        <small class="text-muted">${formatFileSize(file.size)}</small>
+                    </div>
+                    <a href="${file.url}" target="_blank" class="btn btn-sm btn-outline-primary">
+                        <i class="material-icons">download</i>
+                    </a>
+                </div>
+            `).join('');
+        }
+
+        // Mostrar entrega del estudiante
+        function displaySubmission(assignment) {
+            const card = document.getElementById('submission-card');
+            card.style.display = 'block';
+
+            const submittedDate = new Date(assignment.submittedAt);
+            document.getElementById('submission-date').textContent = submittedDate.toLocaleDateString('es-ES', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            document.getElementById('submission-content').textContent = assignment.submissionContent || 'Sin contenido escrito';
+
+            if (assignment.submissionAttachments && assignment.submissionAttachments.length > 0) {
+                const attachmentsDiv = document.getElementById('submission-attachments');
+                attachmentsDiv.innerHTML = '<strong class="d-block mb-2">Archivos Adjuntos:</strong>' +
+                    assignment.submissionAttachments.map(file => `
+                        <div class="attachment-item">
+                            <i class="material-icons">insert_drive_file</i>
+                            <div style="flex: 1;">
+                                <div><strong>${file.name}</strong></div>
+                                <small class="text-muted">${formatFileSize(file.size)}</small>
+                            </div>
+                            <a href="${file.url}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                <i class="material-icons">download</i>
+                            </a>
+                        </div>
+                    `).join('');
+            }
+        }
+
+        // Mostrar calificación
+        function displayGrade(assignment) {
+            const card = document.getElementById('grade-card');
+            card.style.display = 'block';
+
+            document.getElementById('grade-value').textContent = assignment.grade.toFixed(2);
+            document.getElementById('max-grade').textContent = assignment.maxGrade || 100;
+            document.getElementById('feedback-content').textContent = assignment.feedback || 'Sin retroalimentación';
+
+            if (assignment.reviewedAt) {
+                const reviewedDate = new Date(assignment.reviewedAt);
+                document.getElementById('reviewed-date').textContent = reviewedDate.toLocaleDateString('es-ES', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            }
+        }
+
+        // Mostrar sesión relacionada
+        function displaySession(session) {
+            const card = document.getElementById('session-card');
+            card.style.display = 'block';
+
+            const sessionDate = new Date(session.scheduledStartTime);
+            document.getElementById('session-date').textContent = sessionDate.toLocaleDateString('es-ES', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            document.getElementById('session-duration').textContent = `${session.duration} minutos`;
+        }
+
+        // Mostrar línea de tiempo
+        function displayTimeline(assignment) {
+            const timeline = document.getElementById('timeline');
+            const events = [];
+
+            // Creación
+            if (assignment.createdAt) {
+                events.push({
+                    date: new Date(assignment.createdAt),
+                    text: 'Asignación creada',
+                    icon: 'add_circle'
+                });
+            }
+
+            // Entrega
+            if (assignment.submittedAt) {
+                events.push({
+                    date: new Date(assignment.submittedAt),
+                    text: 'Estudiante entregó',
+                    icon: 'send'
+                });
+            }
+
+            // Revisión
+            if (assignment.reviewedAt) {
+                events.push({
+                    date: new Date(assignment.reviewedAt),
+                    text: 'Calificada por tutor',
+                    icon: 'grade'
+                });
+            }
+
+            // Vencimiento
+            events.push({
+                date: new Date(assignment.dueDate),
+                text: 'Fecha de vencimiento',
+                icon: 'event',
+                future: new Date(assignment.dueDate) > new Date()
+            });
+
+            // Ordenar por fecha
+            events.sort((a, b) => a.date - b.date);
+
+            timeline.innerHTML = events.map(event => `
+                <div class="timeline-item">
+                    <div style="display: flex; align-items: start; gap: 0.5rem;">
+                        <i class="material-icons" style="font-size: 1.2rem; color: var(--primary-color);">${event.icon}</i>
+                        <div>
+                            <div style="font-weight: 500;">${event.text}</div>
+                            <small class="text-muted">
+                                ${event.date.toLocaleDateString('es-ES', {
+                                    month: 'short',
+                                    day: 'numeric',
+                                    hour: '2-digit',
+                                    minute: '2-digit'
+                                })}
+                                ${event.future ? '(Pendiente)' : ''}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Configurar botones de acción
+        function setupActionButtons() {
+            // Botón calificar
+            document.getElementById('btn-grade').addEventListener('click', () => {
+                const modal = new bootstrap.Modal(document.getElementById('gradeModal'));
+                document.getElementById('modal-max-grade').textContent = currentAssignment.maxGrade || 100;
+                modal.show();
+            });
+
+            // Submit calificación
+            document.getElementById('submit-grade').addEventListener('click', async () => {
+                const grade = parseFloat(document.getElementById('grade-input').value);
+                const feedback = document.getElementById('feedback-input').value.trim();
+
+                if (!grade || grade < 0 || grade > (currentAssignment.maxGrade || 100)) {
+                    showError('Calificación inválida');
+                    return;
+                }
+
+                if (!feedback) {
+                    showError('La retroalimentación es requerida');
+                    return;
+                }
+
+                await gradeAssignment(grade, feedback);
+            });
+
+            // Botón editar
+            document.getElementById('btn-edit').addEventListener('click', () => {
+                openEditModal();
+            });
+
+            // Submit edición
+            document.getElementById('submit-edit').addEventListener('click', async () => {
+                await updateAssignment();
+            });
+
+            // Botón eliminar
+            document.getElementById('btn-delete').addEventListener('click', async () => {
+                const result = await Swal.fire({
+                    title: '¿Eliminar asignación?',
+                    text: 'Esta acción no se puede deshacer',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#d33',
+                    cancelButtonColor: '#6c757d',
+                    confirmButtonText: 'Sí, eliminar',
+                    cancelButtonText: 'Cancelar'
+                });
+
+                if (result.isConfirmed) {
+                    await deleteAssignment();
+                }
+            });
+        }
+
+        // Calificar asignación
+        async function gradeAssignment(grade, feedback) {
+            showLoading('Guardando calificación...');
+            try {
+                const response = await apiService.post(`/assignments/${assignmentId}/grade`, {
+                    grade,
+                    feedback
+                });
+
+                if (response.success) {
+                    showSuccess('Calificación guardada exitosamente');
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('gradeModal'));
+                    modal.hide();
+                    await loadAssignmentDetails();
+                } else {
+                    showError(response.message || 'Error al guardar calificación');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Error al guardar la calificación');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Abrir modal de edición
+        function openEditModal() {
+            if (!currentAssignment) return;
+
+            // Llenar el formulario con los datos actuales
+            document.getElementById('edit-title').value = currentAssignment.title || '';
+            document.getElementById('edit-subject').value = currentAssignment.subject || '';
+            document.getElementById('edit-description').value = currentAssignment.description || '';
+            document.getElementById('edit-instructions').value = currentAssignment.instructions || '';
+            
+            // Convertir fecha a formato datetime-local
+            if (currentAssignment.dueDate) {
+                const dueDate = new Date(currentAssignment.dueDate);
+                const localDate = new Date(dueDate.getTime() - dueDate.getTimezoneOffset() * 60000)
+                    .toISOString()
+                    .slice(0, 16);
+                document.getElementById('edit-dueDate').value = localDate;
+            }
+            
+            document.getElementById('edit-priority').value = currentAssignment.priority || 'medium';
+            document.getElementById('edit-status').value = currentAssignment.status || 'assigned';
+            document.getElementById('edit-estimatedTime').value = currentAssignment.estimatedTime || '';
+            document.getElementById('edit-maxGrade').value = currentAssignment.maxGrade || 100;
+
+            // Mostrar el modal
+            const modal = new bootstrap.Modal(document.getElementById('editModal'));
+            modal.show();
+        }
+
+        // Actualizar asignación
+        async function updateAssignment() {
+            const title = document.getElementById('edit-title').value.trim();
+            const subject = document.getElementById('edit-subject').value.trim();
+            const description = document.getElementById('edit-description').value.trim();
+            const instructions = document.getElementById('edit-instructions').value.trim();
+            const dueDate = document.getElementById('edit-dueDate').value;
+            const priority = document.getElementById('edit-priority').value;
+            const status = document.getElementById('edit-status').value;
+            const estimatedTime = document.getElementById('edit-estimatedTime').value;
+            const maxGrade = document.getElementById('edit-maxGrade').value;
+
+            // Validaciones
+            if (!title || title.length < 3) {
+                showError('El título debe tener al menos 3 caracteres');
+                return;
+            }
+
+            if (!description || description.length < 10) {
+                showError('La descripción debe tener al menos 10 caracteres');
+                return;
+            }
+
+            if (!dueDate) {
+                showError('Debe seleccionar una fecha de vencimiento');
+                return;
+            }
+
+            // Verificar que la fecha sea futura (solo para asignaciones no completadas)
+            if (status !== 'completed' && status !== 'reviewed') {
+                const selectedDate = new Date(dueDate);
+                if (selectedDate < new Date()) {
+                    const result = await Swal.fire({
+                        title: 'Fecha en el pasado',
+                        text: '¿Está seguro de establecer una fecha de vencimiento en el pasado?',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#6c63ff',
+                        cancelButtonColor: '#6c757d',
+                        confirmButtonText: 'Sí, continuar',
+                        cancelButtonText: 'Cancelar'
+                    });
+
+                    if (!result.isConfirmed) return;
+                }
+            }
+
+            showLoading('Guardando cambios...');
+            try {
+                const updateData = {
+                    title,
+                    description,
+                    dueDate: new Date(dueDate).toISOString(),
+                    priority,
+                    status
+                };
+
+                if (subject) updateData.subject = subject;
+                if (instructions) updateData.instructions = instructions;
+                if (estimatedTime) updateData.estimatedTime = parseInt(estimatedTime);
+                if (maxGrade) updateData.maxGrade = parseFloat(maxGrade);
+
+                const response = await apiService.put(`/assignments/${assignmentId}`, updateData);
+
+                if (response.success) {
+                    showSuccess('Asignación actualizada exitosamente');
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('editModal'));
+                    modal.hide();
+                    await loadAssignmentDetails();
+                } else {
+                    showError(response.message || 'Error al actualizar la asignación');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Error al actualizar la asignación');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Eliminar asignación
+        async function deleteAssignment() {
+            showLoading('Eliminando...');
+            try {
+                const response = await apiService.delete(`/assignments/${assignmentId}`);
+                
+                if (response.success) {
+                    showSuccess('Asignación eliminada exitosamente');
+                    setTimeout(() => {
+                        window.location.href = '/HTML/Asignacion_Tuto.html';
+                    }, 1500);
+                } else {
+                    showError(response.message || 'Error al eliminar');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Error al eliminar la asignación');
+                hideLoading();
+            }
+        }
+
+        // Utilidades
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        function showLoading(message = 'Cargando...') {
+            document.getElementById('loading-overlay').style.display = 'flex';
+        }
+
+        function hideLoading() {
+            document.getElementById('loading-overlay').style.display = 'none';
+        }
+
+        function showError(message) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: message,
+                confirmButtonColor: '#6c63ff'
+            });
+        }
+
+        function showSuccess(message) {
+            Swal.fire({
+                icon: 'success',
+                title: 'Éxito',
+                text: message,
+                confirmButtonColor: '#6c63ff',
+                timer: 2000
+            });
+        }
+
+        function showInfo(message) {
+            Swal.fire({
+                icon: 'info',
+                title: 'Información',
+                text: message,
+                confirmButtonColor: '#6c63ff'
+            });
+        }
+    </script>
+</body>
+</html>

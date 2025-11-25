@@ -117,7 +117,7 @@ router.use(authenticate);
  *       403:
  *         description: No autorizado (solo tutores)
  */
-router.post('/', authorize(['tutor']), createAssignmentValidation, assignmentController.create);
+router.post('/', authorize('tutor'), createAssignmentValidation, assignmentController.create);
 
 /**
  * @swagger
@@ -194,7 +194,7 @@ router.get('/:id', ...uuidValidation('id'), assignmentController.getById);
  * @desc    Actualizar asignación
  * @access  Private (Tutor o Admin)
  */
-router.put('/:id', authorize(['tutor', 'admin']), ...uuidValidation('id'), assignmentController.update);
+router.put('/:id', authorize('tutor', 'admin'), ...uuidValidation('id'), assignmentController.update);
 
 /**
  * @swagger
@@ -291,7 +291,7 @@ router.post('/:id/submit', upload.array('archivos', 5), submitAssignmentValidati
  *       404:
  *         description: Asignación no encontrada
  */
-router.post('/:id/grade', authorize(['tutor', 'admin']), gradeAssignmentValidation, assignmentController.grade);
+router.post('/:id/grade', authorize('tutor', 'admin'), gradeAssignmentValidation, assignmentController.grade);
 
 /**
  * @route   POST /api/assignments/:id/comment
@@ -314,7 +314,7 @@ router.post('/:id/upload', upload.array('archivos', 5), ...uuidValidation('id'),
  * @desc    Marcar asignación como completada
  * @access  Private (Tutor)
  */
-router.put('/:id/complete', authorize(['tutor', 'admin']), ...uuidValidation('id'), assignmentController.complete);
+router.put('/:id/complete', authorize('tutor', 'admin'), ...uuidValidation('id'), assignmentController.complete);
 
 /**
  * @route   PUT /api/assignments/:id/cancel
@@ -322,14 +322,14 @@ router.put('/:id/complete', authorize(['tutor', 'admin']), ...uuidValidation('id
  * @access  Private (Tutor)
  * @body    {string} motivo - Motivo de cancelación (opcional)
  */
-router.put('/:id/cancel', authorize(['tutor', 'admin']), ...uuidValidation('id'), assignmentController.cancel);
+router.put('/:id/cancel', authorize('tutor', 'admin'), ...uuidValidation('id'), assignmentController.cancel);
 
 /**
  * @route   DELETE /api/assignments/:id
  * @desc    Eliminar asignación
  * @access  Private (Tutor o Admin)
  */
-router.delete('/:id', authorize(['tutor', 'admin']), ...uuidValidation('id'), assignmentController.delete);
+router.delete('/:id', authorize('tutor', 'admin'), ...uuidValidation('id'), assignmentController.delete);
 
 // Manejo de errores de multer
 router.use((error, req, res, next) => {
