@@ -114,7 +114,7 @@ class AssignmentService {
     try {
       const formData = new FormData();
       for (let i = 0; i < files.length; i++) {
-        formData.append('files', files[i]);
+        formData.append('archivos', files[i]);
       }
       
       const response = await apiService.uploadFile(`/assignments/${assignmentId}/upload`, formData);
