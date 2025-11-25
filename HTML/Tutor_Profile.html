@@ -143,6 +143,17 @@
                     
                     <hr>
                     
+                    <!-- Horarios de disponibilidad -->
+                    <h6 class="mb-2">
+                        <span class="material-icons" style="vertical-align: middle; font-size: 1rem;">event_available</span>
+                        Horarios Disponibles
+                    </h6>
+                    <div id="availabilitySchedule" class="small text-muted mb-3">
+                        Cargando horarios...
+                    </div>
+                    
+                    <hr>
+                    
                     <!-- Botón de solicitar tutoría -->
                     <button class="btn btn-chat w-100" onclick="selectTutor()">
                         <span class="material-icons" style="vertical-align: middle;">send</span>
@@ -198,6 +209,40 @@
             }
         }
         
+        function displayAvailabilitySchedule(availability) {
+            const scheduleContainer = document.getElementById('availabilitySchedule');
+            
+            if (!availability || Object.keys(availability).length === 0) {
+                scheduleContainer.innerHTML = '<p class="text-muted">No hay horarios configurados</p>';
+                return;
+            }
+            
+            const dayNames = {
+                monday: 'Lunes',
+                tuesday: 'Martes',
+                wednesday: 'Miércoles',
+                thursday: 'Jueves',
+                friday: 'Viernes',
+                saturday: 'Sábado',
+                sunday: 'Domingo'
+            };
+            
+            let html = '<div style="font-size: 0.85rem;">';
+            
+            Object.entries(dayNames).forEach(([key, dayName]) => {
+                const slots = availability[key];
+                if (slots && slots.length > 0) {
+                    const times = slots.map(slot => `${slot.start} - ${slot.end}`).join(', ');
+                    html += `<div class="mb-1"><strong>${dayName}:</strong> ${times}</div>`;
+                } else {
+                    html += `<div class="mb-1 text-muted"><strong>${dayName}:</strong> No disponible</div>`;
+                }
+            });
+            
+            html += '</div>';
+            scheduleContainer.innerHTML = html;
+        }
+        
         function displayTutorInfo(tutor) {
             const firstName = tutor.user?.firstName || tutor.firstName || '';
             const lastName = tutor.user?.lastName || tutor.lastName || '';
@@ -230,6 +275,9 @@
             document.getElementById('yearsExperience').textContent = tutor.yearsOfExperience || 0;
             document.getElementById('tutorExperience').textContent = tutor.experience || 'Información no disponible';
             document.getElementById('availability').textContent = tutor.isAvailable ? 'Disponible ahora' : 'No disponible';
+            
+            // Mostrar horarios de disponibilidad
+            displayAvailabilitySchedule(tutor.availability);
         }
         
         async function selectTutor() {
@@ -241,21 +289,125 @@
             const firstName = tutorData.user?.firstName || tutorData.firstName || 'Tutor';
             const lastName = tutorData.user?.lastName || tutorData.lastName || '';
             const fullName = `${firstName} ${lastName}`.trim();
+            const availability = tutorData.availability || {};
             
-            // Confirmar selección
-            const result = await Swal.fire({
-                title: '¿Solicitar tutoría con este tutor?',
-                html: `¿Deseas enviar una solicitud de tutoría a <strong>${fullName}</strong>?<br><br>
-                       <small class="text-muted">El tutor recibirá tu solicitud y podrá aceptarla o rechazarla.<br>
-                       Verás el estado en "Mis Secciones" como <strong>Pendiente</strong> hasta que el tutor la acepte.</small>`,
-                icon: 'question',
+            // Crear HTML para seleccionar fecha y hora
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            const minDate = tomorrow.toISOString().split('T')[0];
+            
+            const { value: formValues } = await Swal.fire({
+                title: 'Solicitar tutoría',
+                html: `
+                    <div style="text-align: left;">
+                        <p><strong>Tutor:</strong> ${fullName}</p>
+                        
+                        <div class="mb-3">
+                            <label for="swal-date" class="form-label">Fecha preferida *</label>
+                            <input type="date" id="swal-date" class="swal2-input" min="${minDate}" style="width: 90%;" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="swal-time" class="form-label">Hora preferida *</label>
+                            <input type="time" id="swal-time" class="swal2-input" style="width: 90%;" disabled required>
+                            <small id="time-help" class="text-muted d-block mt-1">Primero selecciona una fecha</small>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="swal-duration" class="form-label">Duración</label>
+                            <select id="swal-duration" class="swal2-input" style="width: 90%;">
+                                <option value="30">30 minutos</option>
+                                <option value="60" selected>1 hora</option>
+                                <option value="90">1.5 horas</option>
+                                <option value="120">2 horas</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="swal-subject" class="form-label">Materia/Tema</label>
+                            <input type="text" id="swal-subject" class="swal2-input" value="${tutorData.specialties?.[0] || 'General'}" style="width: 90%;">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="swal-notes" class="form-label">Notas adicionales</label>
+                            <textarea id="swal-notes" class="swal2-textarea" placeholder="Describe brevemente el tema que necesitas" style="width: 90%;"></textarea>
+                        </div>
+                    </div>
+                `,
+                focusConfirm: false,
                 showCancelButton: true,
-                confirmButtonText: 'Sí, enviar solicitud',
+                confirmButtonText: 'Enviar solicitud',
                 cancelButtonText: 'Cancelar',
-                confirmButtonColor: '#667eea'
+                confirmButtonColor: '#667eea',
+                didOpen: () => {
+                    const dateInput = document.getElementById('swal-date');
+                    const timeInput = document.getElementById('swal-time');
+                    const timeHelp = document.getElementById('time-help');
+                    
+                    dateInput.addEventListener('change', function() {
+                        const selectedDate = new Date(this.value + 'T00:00:00');
+                        const dayOfWeek = selectedDate.getDay();
+                        const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+                        const dayName = dayNames[dayOfWeek];
+                        const dayAvailability = availability[dayName];
+                        
+                        if (!dayAvailability || dayAvailability.length === 0) {
+                            const dayNamesEs = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+                            timeHelp.textContent = `El tutor no está disponible los ${dayNamesEs[dayOfWeek]}s`;
+                            timeHelp.style.color = '#dc3545';
+                            timeInput.disabled = true;
+                            timeInput.value = '';
+                        } else {
+                            const schedules = dayAvailability.map(slot => `${slot.start} - ${slot.end}`).join(', ');
+                            timeHelp.textContent = `Horarios disponibles: ${schedules}`;
+                            timeHelp.style.color = '#28a745';
+                            timeInput.disabled = false;
+                        }
+                    });
+                },
+                preConfirm: () => {
+                    const date = document.getElementById('swal-date').value;
+                    const time = document.getElementById('swal-time').value;
+                    const duration = document.getElementById('swal-duration').value;
+                    const subject = document.getElementById('swal-subject').value;
+                    const notes = document.getElementById('swal-notes').value;
+                    
+                    if (!date || !time) {
+                        Swal.showValidationMessage('Por favor completa fecha y hora');
+                        return false;
+                    }
+                    
+                    // Validar que la hora esté en los horarios del tutor
+                    const selectedDate = new Date(date + 'T00:00:00');
+                    const dayOfWeek = selectedDate.getDay();
+                    const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+                    const dayName = dayNames[dayOfWeek];
+                    const dayAvailability = availability[dayName];
+                    
+                    if (dayAvailability && dayAvailability.length > 0) {
+                        const [selHour, selMin] = time.split(':').map(Number);
+                        const selectedMinutes = selHour * 60 + selMin;
+                        
+                        const isValid = dayAvailability.some(slot => {
+                            const [startHour, startMin] = slot.start.split(':').map(Number);
+                            const [endHour, endMin] = slot.end.split(':').map(Number);
+                            const startMinutes = startHour * 60 + startMin;
+                            const endMinutes = endHour * 60 + endMin;
+                            return selectedMinutes >= startMinutes && selectedMinutes < endMinutes;
+                        });
+                        
+                        if (!isValid) {
+                            const schedules = dayAvailability.map(slot => `${slot.start} - ${slot.end}`).join(', ');
+                            Swal.showValidationMessage(`La hora debe estar en los horarios disponibles: ${schedules}`);
+                            return false;
+                        }
+                    }
+                    
+                    return { date, time, duration, subject, notes };
+                }
             });
             
-            if (!result.isConfirmed) return;
+            if (!formValues) return;
             
             try {
                 // Obtener el perfil del estudiante actual
@@ -266,15 +418,18 @@
                     throw new Error('No se pudo obtener tu perfil de estudiante');
                 }
                 
+                // Combinar fecha y hora
+                const scheduledStartTime = new Date(`${formValues.date}T${formValues.time}`);
+                
                 // Crear sesión pendiente (solicitud al tutor)
                 const sessionData = {
                     studentId: studentId,
                     tutorId: tutorData.id,
                     title: `Solicitud de tutoría con ${fullName}`,
-                    subject: tutorData.specialties?.[0] || 'General',
-                    description: `Solicitud de tutoría pendiente de aprobación`,
-                    scheduledStartTime: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), // Mañana por defecto
-                    duration: 60,
+                    subject: formValues.subject || tutorData.specialties?.[0] || 'General',
+                    description: formValues.notes || 'Solicitud de tutoría pendiente de aprobación',
+                    scheduledStartTime: scheduledStartTime.toISOString(),
+                    duration: parseInt(formValues.duration),
                     modality: 'online',
                     price: tutorData.hourlyRate || 25
                 };
@@ -282,10 +437,15 @@
                 const response = await apiService.post('/sessions', sessionData);
                 
                 if (response.success) {
+                    const formattedDate = scheduledStartTime.toLocaleDateString('es-ES');
+                    const formattedTime = scheduledStartTime.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+                    
                     await Swal.fire({
                         icon: 'success',
                         title: '¡Solicitud enviada!',
-                        html: `Tu solicitud de tutoría con <strong>${fullName}</strong> ha sido enviada.<br><br>
+                        html: `Tu solicitud de tutoría con <strong>${fullName}</strong> ha sido enviada.<br>
+                               <strong>Fecha:</strong> ${formattedDate}<br>
+                               <strong>Hora:</strong> ${formattedTime}<br><br>
                                <small class="text-muted">Aparecerá en "Mis Secciones" como <strong>Pendiente</strong> hasta que el tutor la acepte.<br>
                                Recibirás una notificación cuando el tutor responda.</small>`,
                         confirmButtonText: 'Ver mis secciones',

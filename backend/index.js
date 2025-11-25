@@ -140,7 +140,14 @@ app.use('/HTML', express.static(path.join(__dirname, '..', 'HTML')));
 app.use('/CSS', express.static(path.join(__dirname, '..', 'CSS')));
 app.use('/JS', express.static(path.join(__dirname, '..', 'JS')));
 app.use('/Imagenes', express.static(path.join(__dirname, '..', 'Imagenes')));
-app.use('/uploads', express.static('uploads'));
+
+// Servir archivos de uploads con logging
+const uploadsPath = path.join(__dirname, 'uploads');
+logger.info(`📁 Configurando ruta de uploads: ${uploadsPath}`);
+app.use('/uploads', (req, res, next) => {
+  logger.info(`📥 Solicitud de archivo: ${req.url}`);
+  next();
+}, express.static(uploadsPath));
 
 // Manejo de rutas no encontradas
 app.use(notFoundHandler);

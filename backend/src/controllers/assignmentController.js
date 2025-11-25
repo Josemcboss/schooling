@@ -272,7 +272,7 @@ class AssignmentController {
           // Asegurar prefijo /uploads/assignments/
           const filename = f.url.split(/[\\/]/).pop();
           const normalizedUrl = f.url.startsWith('/uploads/') ? f.url : `/uploads/assignments/${filename}`;
-          const diskPath = path.join(__dirname, '../../..', normalizedUrl); // sube a backend root
+          const diskPath = path.join(__dirname, '../../../uploads/assignments', filename);
           return { ...f, url: normalizedUrl, exists: fs.existsSync(diskPath) };
         }) : [];
         assignment.submissionAttachments = normalize(assignment.submissionAttachments);
@@ -363,6 +363,8 @@ class AssignmentController {
       const userId = req.user.userId;
       const files = req.files || [];
 
+      logger.info(`📂 Recibidos ${files.length} archivos para asignación ${id}`);
+
       const assignment = await Assignment.findByPk(id);
 
       if (!assignment) {
@@ -403,13 +405,17 @@ class AssignmentController {
       }
 
       // Preparar archivos nuevos adjuntos
-      const newAttachments = files.map(file => ({
-        name: file.originalname,
-        url: `/uploads/assignments/${file.filename}`,
-        size: file.size,
-        type: file.mimetype,
-        uploadedAt: new Date()
-      }));
+      const newAttachments = files.map(file => {
+        const fileInfo = {
+          name: file.originalname,
+          url: `/uploads/assignments/${file.filename}`,
+          size: file.size,
+          type: file.mimetype,
+          uploadedAt: new Date()
+        };
+        logger.info(`📎 Archivo guardado: ${file.filename} -> ${fileInfo.url}`);
+        return fileInfo;
+      });
 
       // Combinar archivos existentes (después de eliminaciones) con nuevos
       const finalAttachments = [...existingFiles, ...newAttachments];
@@ -461,6 +467,8 @@ class AssignmentController {
       const { calificacion, comentario, puntuacionRubrica } = req.body;
       const userId = req.user.userId;
 
+      logger.info(`📝 Calificando asignación ${id}: calificacion=${calificacion}, comentario=${comentario}`);
+
       // Validaciones
       if (calificacion === undefined || calificacion === null) {
         return res.status(400).json({ success: false, message: 'La calificación es requerida' });
@@ -492,10 +500,16 @@ class AssignmentController {
       }
 
       // Actualizar calificación
-      assignment.grade = parseFloat(calificacion);
+      const gradeValue = parseFloat(calificacion);
+      logger.info(`📊 Grade value after parseFloat: ${gradeValue}, type: ${typeof gradeValue}`);
+      
+      assignment.grade = gradeValue;
       assignment.feedback = comentario ? escapeHtml(comentario.trim()) : null;
       assignment.status = 'reviewed';
       assignment.reviewedAt = new Date();
+      if (puntuacionRubrica) {
+        assignment.rubricScore = puntuacionRubrica;
+      }
 
       logger.info(`Guardando calificación: grade=${assignment.grade}, status=${assignment.status}`);
       await assignment.save();
@@ -517,6 +531,9 @@ class AssignmentController {
       logger.error('❌ Error al calificar asignación:', error.message);
       logger.error('Error completo:', error);
       logger.error('Stack trace:', error.stack);
+      if (error.errors) {
+        logger.error('Validation errors:', JSON.stringify(error.errors, null, 2));
+      }
       res.status(500).json({ success: false, message: 'Error al calificar asignación' });
     }
   }

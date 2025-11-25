@@ -90,6 +90,27 @@
             color: var(--text-primary);
             border-color: var(--primary-color);
         }
+        /* Permitir scroll en el select de tutores */
+        #tutorSelect {
+            min-height: 250px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 0.5rem;
+        }
+        #tutorSelect option {
+            padding: 10px 8px;
+            white-space: normal;
+            word-wrap: break-word;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+        }
+        #tutorSelect option:hover {
+            background: var(--bg-tertiary);
+        }
+        #tutorSelect option:first-child {
+            font-weight: 600;
+            text-align: center;
+        }
         .navbar {
             background: var(--bg-secondary) !important;
             border-top: 1px solid var(--border-color);
@@ -297,7 +318,7 @@
                 <form id="newSessionForm">
                     <div class="mb-3">
                         <label for="tutorSelect" class="form-label">Selecciona un Tutor *</label>
-                        <select class="form-select" id="tutorSelect" required>
+                        <select class="form-select" id="tutorSelect" required size="8" style="height: auto;">
                             <option value="">-- Seleccionar tutor --</option>
                         </select>
                         <small class="text-muted">Selecciona el tutor con el que deseas tener una sesión</small>
@@ -495,19 +516,27 @@
             locationInfo = `<small class="text-muted"><span class="material-icons" style="font-size: 1rem;">location_on</span> ${session.location || 'Por definir'}</small>`;
         }
 
-        // Obtener nombre del tutor (puede venir como tutorName o tutor.firstName + tutor.lastName)
+        // Obtener nombre del tutor (puede venir como tutorName o tutor.user.firstName + tutor.user.lastName)
         let tutorName = 'Tutor';
         if (session.tutorName) {
             tutorName = session.tutorName;
+        } else if (session.tutor?.user) {
+            const first = session.tutor.user.firstName || '';
+            const last = session.tutor.user.lastName || '';
+            tutorName = `${first} ${last}`.trim() || 'Tutor';
         } else if (session.tutor) {
             const first = session.tutor.firstName || '';
             const last = session.tutor.lastName || '';
             tutorName = `${first} ${last}`.trim() || 'Tutor';
         }
 
-        // Obtener avatar del tutor
+        // Obtener avatar del tutor - priorizar user.avatar
         let tutorAvatar = '/Imagenes/default-avatar.png';
-        if (session.tutorAvatar) {
+        if (session.tutor?.user?.avatar) {
+            tutorAvatar = session.tutor.user.avatar;
+        } else if (session.tutor?.user?.profilePicture) {
+            tutorAvatar = session.tutor.user.profilePicture;
+        } else if (session.tutorAvatar) {
             tutorAvatar = session.tutorAvatar;
         } else if (session.tutor?.avatar) {
             tutorAvatar = session.tutor.avatar;
@@ -804,27 +833,155 @@
         });
     });
 
+    // Variable global para almacenar tutores con su disponibilidad
+    let tutorsData = [];
+
     /**
      * Cargar lista de tutores
      */
     async function loadTutors() {
         try {
             const response = await apiService.get('/tutors/available');
-            const tutors = response.data || [];
+            tutorsData = response.data || [];
             
             const tutorSelect = document.getElementById('tutorSelect');
             tutorSelect.innerHTML = '<option value="">-- Seleccionar tutor --</option>';
             
-            tutors.forEach(tutor => {
+            tutorsData.forEach(tutor => {
                 const option = document.createElement('option');
                 option.value = tutor.id;
                 option.textContent = `${tutor.user?.firstName} ${tutor.user?.lastName} (${tutor.specialties?.join(', ') || 'General'})`;
+                option.dataset.availability = JSON.stringify(tutor.availability || {});
                 tutorSelect.appendChild(option);
             });
+
+            // Agregar evento para cuando cambie el tutor seleccionado
+            tutorSelect.addEventListener('change', onTutorChange);
         } catch (error) {
             console.error('Error loading tutors:', error);
             showMessage('Error al cargar tutores', 'error');
         }
+    }
+
+    /**
+     * Cuando se selecciona un tutor, actualizar calendario y horas disponibles
+     */
+    function onTutorChange(event) {
+        const selectedOption = event.target.selectedOptions[0];
+        const sessionDateInput = document.getElementById('sessionDate');
+        const sessionTimeInput = document.getElementById('sessionTime');
+        
+        if (!selectedOption || !selectedOption.value) {
+            // Si no hay tutor seleccionado, limpiar restricciones
+            sessionDateInput.removeAttribute('min');
+            sessionTimeInput.disabled = false;
+            sessionTimeInput.value = '';
+            return;
+        }
+
+        try {
+            const availability = JSON.parse(selectedOption.dataset.availability || '{}');
+            
+            // Establecer fecha mínima como mañana
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            sessionDateInput.min = tomorrow.toISOString().split('T')[0];
+            
+            // Limpiar hora seleccionada
+            sessionTimeInput.value = '';
+            
+            // Agregar evento para validar fecha seleccionada
+            sessionDateInput.removeEventListener('change', onDateChange);
+            sessionDateInput.addEventListener('change', function() {
+                onDateChange(availability);
+            });
+            
+        } catch (error) {
+            console.error('Error parsing tutor availability:', error);
+        }
+    }
+
+    /**
+     * Cuando se selecciona una fecha, validar si el tutor está disponible ese día
+     */
+    function onDateChange(availability) {
+        const sessionDateInput = document.getElementById('sessionDate');
+        const sessionTimeInput = document.getElementById('sessionTime');
+        const selectedDate = new Date(sessionDateInput.value + 'T00:00:00');
+        
+        if (!sessionDateInput.value) {
+            sessionTimeInput.disabled = true;
+            return;
+        }
+
+        // Obtener día de la semana (0 = domingo, 1 = lunes, ..., 6 = sábado)
+        const dayOfWeek = selectedDate.getDay();
+        const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+        const dayName = dayNames[dayOfWeek];
+        
+        // Verificar si el tutor trabaja ese día
+        const dayAvailability = availability[dayName];
+        
+        if (!dayAvailability || dayAvailability.length === 0) {
+            showMessage(`El tutor no está disponible los ${getDayNameInSpanish(dayName)}s`, 'warning');
+            sessionDateInput.value = '';
+            sessionTimeInput.disabled = true;
+            return;
+        }
+        
+        // Habilitar input de hora
+        sessionTimeInput.disabled = false;
+        
+        // Agregar validación al campo de hora
+        sessionTimeInput.removeEventListener('change', validateTimeSelection);
+        sessionTimeInput.addEventListener('change', function() {
+            validateTimeSelection(dayAvailability, this.value);
+        });
+        
+        // Mostrar mensaje con horarios disponibles
+        const scheduleInfo = dayAvailability.map(slot => `${slot.start} - ${slot.end}`).join(', ');
+        showMessage(`Horarios disponibles: ${scheduleInfo}`, 'info');
+    }
+
+    /**
+     * Validar que la hora seleccionada esté dentro de los horarios del tutor
+     */
+    function validateTimeSelection(dayAvailability, selectedTime) {
+        if (!selectedTime) return;
+        
+        const isValid = dayAvailability.some(slot => {
+            const [startHour, startMin] = slot.start.split(':').map(Number);
+            const [endHour, endMin] = slot.end.split(':').map(Number);
+            const [selHour, selMin] = selectedTime.split(':').map(Number);
+            
+            const startMinutes = startHour * 60 + startMin;
+            const endMinutes = endHour * 60 + endMin;
+            const selectedMinutes = selHour * 60 + selMin;
+            
+            return selectedMinutes >= startMinutes && selectedMinutes < endMinutes;
+        });
+        
+        if (!isValid) {
+            const scheduleInfo = dayAvailability.map(slot => `${slot.start} - ${slot.end}`).join(', ');
+            showMessage(`Por favor selecciona una hora dentro de los horarios disponibles: ${scheduleInfo}`, 'error');
+            document.getElementById('sessionTime').value = '';
+        }
+    }
+
+    /**
+     * Obtener nombre del día en español
+     */
+    function getDayNameInSpanish(dayName) {
+        const names = {
+            'monday': 'lunes',
+            'tuesday': 'martes',
+            'wednesday': 'miércoles',
+            'thursday': 'jueves',
+            'friday': 'viernes',
+            'saturday': 'sábado',
+            'sunday': 'domingo'
+        };
+        return names[dayName] || dayName;
     }
 
     /**

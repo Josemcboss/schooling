@@ -14,7 +14,7 @@ class TutorController {
         maxPrice,
         minRating,
         page = 1,
-        limit = 10
+        limit = 100  // Aumentado a 100 para mostrar todos los tutores
       } = req.query;
 
       const where = { isActive: true }; // Only show active tutors
