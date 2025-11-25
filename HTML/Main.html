@@ -112,7 +112,7 @@
                     </div>
                 </div>
                 <div class="avatar-enhanced">
-                    <img id="userProfilePic" src="https://via.placeholder.com/40" alt="Perfil" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;" onerror="this.src='https://via.placeholder.com/40'">
+                    <img id="userProfilePic" src="/Imagenes/default-avatar.png" alt="Perfil" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;" onerror="this.src='/Imagenes/default-avatar.png'">
                 </div>
             </div>
         </div>
@@ -197,7 +197,7 @@
                 const timestamp = new Date().getTime();
                 userProfilePic.src = user.avatar.includes('data:') ? user.avatar : `${user.avatar}?t=${timestamp}`;
             } else {
-                userProfilePic.src = 'https://via.placeholder.com/40';
+                userProfilePic.src = '/Imagenes/default-avatar.png';
             }
 
             // Logout
