@@ -695,7 +695,14 @@
         if (!calendarEl) return;
 
         const events = sessions
-            .filter(session => session.sessionDate && session.startTime && session.endTime)
+            .filter(session => {
+                // Excluir sesiones rechazadas o canceladas del calendario
+                if (session.status === 'rejected' || session.status === 'cancelled') {
+                    console.log('Excluding rejected/cancelled session from calendar:', session.id);
+                    return false;
+                }
+                return session.sessionDate && session.startTime && session.endTime;
+            })
             .map(session => {
                 try {
                     // Validar que sessionDate sea una fecha válida

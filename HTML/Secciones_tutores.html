@@ -506,8 +506,13 @@
 
         console.log('loadCalendar called with sessions:', sessions.length);
 
-        // Filtrar sesiones con fechas válidas y convertir fechas
+        // Filtrar sesiones con fechas válidas y convertir fechas (excluir rechazadas y canceladas)
         const validSessions = sessions.filter(session => {
+            // Excluir sesiones rechazadas o canceladas del calendario
+            if (session.status === 'rejected' || session.status === 'cancelled') {
+                console.log('Excluding rejected/cancelled session from calendar:', session.id);
+                return false;
+            }
             if (!session.scheduledStartTime || !session.scheduledEndTime) {
                 console.warn('Session missing dates:', session);
                 return false;

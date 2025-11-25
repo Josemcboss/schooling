@@ -14,14 +14,17 @@ const baseConfig = {
     ssl: {
       require: true,
       rejectUnauthorized: false
-    }
-  } : {},
+    },
+    connectTimeout: 60000
+  } : {
+    connectTimeout: 60000
+  },
   native: false,
   // Configuración optimizada para pgBouncer (Session Pooler)
   pool: {
     max: 3,
     min: 0,
-    acquire: 30000,
+    acquire: 60000,
     idle: 5000,
     evict: 5000
   }
@@ -34,7 +37,7 @@ module.exports = {
     pool: {
       max: 3,
       min: 0,
-      acquire: 30000,
+      acquire: 60000,
       idle: 5000,
       evict: 5000
     }
@@ -54,7 +57,7 @@ module.exports = {
     pool: {
       max: 5,
       min: 1,
-      acquire: 30000,
+      acquire: 60000,
       idle: 5000,
       evict: 5000
     }
