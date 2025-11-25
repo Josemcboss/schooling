@@ -71,9 +71,9 @@ class AssignmentService {
   /**
    * Entregar asignación (Estudiante sube archivos)
    */
-  async submitAssignment(assignmentId, submissionData) {
+  async submitAssignment(assignmentId, formData) {
     try {
-      const response = await apiService.put(`/assignments/${assignmentId}/submit`, submissionData);
+      const response = await apiService.post(`/assignments/${assignmentId}/submit`, formData, true);
       return response.data;
     } catch (error) {
       console.error('Error submitting assignment:', error);

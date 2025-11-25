@@ -14,16 +14,28 @@
         /* Estilo para los contenedores y tarjetas */
         .card {
             border-radius: 12px;
-            border: none;
+            border: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
         }
 
         .card-body {
             padding: 15px;
         }
+        
+        .card h3, .card h6 {
+            color: var(--text-primary);
+        }
+        
+        .card .text-muted {
+            color: var(--text-secondary) !important;
+        }
 
         .list-group-item {
             border-radius: 12px;
-            border: 1px solid #ddd;
+            border: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
         }
 
         .shadow-sm {
@@ -31,17 +43,34 @@
         }
 
         .navbar .nav-link {
-            color: #6c757d;
+            color: var(--text-secondary);
         }
 
         .navbar .nav-link.active,
         .navbar .nav-link:hover {
-            color: #007bff;
+            color: var(--primary-color);
+        }
+        
+        .navbar {
+            background: var(--bg-secondary) !important;
+            border-top: 1px solid var(--border-color);
         }
 
         /* Estilo de la barra de búsqueda */
         .search-bar {
             margin-bottom: 20px;
+        }
+        
+        .form-control, .form-select {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+        
+        .form-control:focus, .form-select:focus {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            border-color: var(--primary-color);
         }
         
         .assignment-card {
@@ -55,22 +84,64 @@
         
         .badge-overdue {
             background-color: #dc3545;
+            color: white;
         }
         
         .badge-pending {
             background-color: #ffc107;
+            color: #000;
+        }
+        
+        .badge-warning {
+            background-color: #ffc107 !important;
+            color: #000 !important;
         }
         
         .badge-submitted {
             background-color: #17a2b8;
+            color: white;
+        }
+        
+        .badge-primary {
+            background-color: #0d6efd !important;
+            color: white !important;
+        }
+        
+        .badge-info {
+            background-color: #0dcaf0 !important;
+            color: #000 !important;
         }
         
         .badge-graded {
             background-color: #28a745;
+            color: white;
+        }
+        
+        .badge-success {
+            background-color: #198754 !important;
+            color: white !important;
+        }
+        
+        .badge-secondary {
+            background-color: #6c757d !important;
+            color: white !important;
+        }
+        
+        .badge-danger {
+            background-color: #dc3545 !important;
+            color: white !important;
         }
         
         #loading {
             display: none;
+        }
+        
+        #emptyMessage {
+            color: var(--text-secondary);
+        }
+        
+        .container h4 {
+            color: var(--text-primary);
         }
     </style>
 </head>
@@ -138,7 +209,7 @@
     </div>
 
     <!-- Navbar inferior fijo -->
-    <nav class="navbar navbar-expand fixed-bottom navbar-light bg-white shadow-sm navbar-enhanced">
+    <nav class="navbar navbar-expand fixed-bottom navbar-light shadow-sm navbar-enhanced">
         <div class="container-fluid justify-content-around">
             <a href="Main.html" class="nav-link nav-link-enhanced">
                 <span class="material-icons">home</span>

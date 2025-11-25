@@ -33,6 +33,9 @@
             margin-top: 20px;
         }
         .card {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
             box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
             transition: transform 0.2s, box-shadow 0.2s;
         }
@@ -56,19 +59,63 @@
         }
         .session-time {
             font-size: 0.9rem;
-            color: #666;
+            color: var(--text-secondary);
         }
         .session-subject {
             font-weight: 600;
-            color: #333;
+            color: var(--text-primary);
         }
         .btn-action {
             font-size: 0.85rem;
             padding: 0.4rem 0.8rem;
         }
+        .modal-content {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+        .modal-header {
+            border-bottom: 1px solid var(--border-color);
+        }
+        .modal-footer {
+            border-top: 1px solid var(--border-color);
+        }
+        .form-control, .form-select {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+        .form-control:focus, .form-select:focus {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            border-color: var(--primary-color);
+        }
+        .navbar {
+            background: var(--bg-secondary) !important;
+            border-top: 1px solid var(--border-color);
+        }
+        .nav-link {
+            color: var(--text-secondary) !important;
+        }
+        .nav-link.active {
+            color: var(--primary-color) !important;
+        }
+        .alert-info {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border-color: var(--border-color);
+        }
+        .tab-content {
+            background: transparent;
+        }
+        #calendar {
+            background: var(--bg-secondary);
+            padding: 1rem;
+            border-radius: 0.5rem;
+        }
     </style>
 </head>
-<body class="bg-light">
+<body>
 
 <!-- Message Container for notifications -->
 <div id="message-container" style="position: fixed; top: 20px; right: 20px; z-index: 9999; max-width: 400px;"></div>
@@ -237,7 +284,7 @@
     </div>
 </div>
 
-<nav class="navbar navbar-expand fixed-bottom navbar-light bg-white shadow-sm navbar-enhanced">
+<nav class="navbar navbar-expand fixed-bottom navbar-light shadow-sm navbar-enhanced">
     <div class="container-fluid justify-content-around">
         <a href="Main.html" class="nav-link nav-link-enhanced">
             <span class="material-icons">home</span>

@@ -341,8 +341,8 @@ class AssignmentController {
   static async submit(req, res) {
     try {
       const { id } = req.params;
-      const { comentarios } = req.body;
-      const userId = req.user.id;
+      const { comentarios, deleteFiles } = req.body;
+      const userId = req.user.userId;
       const files = req.files || [];
 
       const assignment = await Assignment.findByPk(id);
@@ -351,42 +351,80 @@ class AssignmentController {
         return res.status(404).json({ success: false, message: 'Asignación no encontrada' });
       }
 
-      // Verificar que es el estudiante
-      if (assignment.estudianteId !== userId) {
+      // Buscar el Student por userId
+      const student = await Student.findOne({ where: { userId } });
+      if (!student) {
+        return res.status(404).json({ success: false, message: 'Perfil de estudiante no encontrado' });
+      }
+
+      // Verificar que es el estudiante asignado
+      if (assignment.studentId !== student.id) {
         return res.status(403).json({ success: false, message: 'No eres el estudiante asignado' });
       }
 
-      // Verificar estado
-      if (!assignment.puedeSerEntregada()) {
-        return res.status(400).json({ success: false, message: `No puedes entregar en estado ${assignment.estado}` });
+      // Verificar estado (puede entregar/re-entregar si no está calificada o completada)
+      if (['reviewed', 'completed'].includes(assignment.status)) {
+        return res.status(400).json({ success: false, message: `No puedes modificar una asignación en estado ${assignment.status}` });
       }
 
-      // Agregar archivos
-      for (const file of files) {
-        assignment.agregarArchivoEntrega(file.originalname, `/uploads/assignments/${file.filename}`, file.size, file.mimetype);
+      // Obtener archivos existentes
+      let existingFiles = assignment.submissionAttachments || [];
+
+      // Procesar eliminaciones de archivos
+      if (deleteFiles) {
+        try {
+          const filesToDelete = JSON.parse(deleteFiles);
+          if (Array.isArray(filesToDelete) && filesToDelete.length > 0) {
+            // Filtrar archivos que no están en la lista de eliminación
+            existingFiles = existingFiles.filter((file, index) => !filesToDelete.includes(index));
+            logger.info(`🗑️ ${filesToDelete.length} archivo(s) eliminado(s) de asignación ${id}`);
+          }
+        } catch (parseError) {
+          logger.warn('Error al parsear deleteFiles:', parseError.message);
+        }
       }
 
-      // Agregar comentario del estudiante
-      if (comentarios) {
-        assignment.agregarComentario('Estudiante', comentarios, userId, 'estudiante');
-      }
+      // Preparar archivos nuevos adjuntos
+      const newAttachments = files.map(file => ({
+        name: file.originalname,
+        url: `/uploads/assignments/${file.filename}`,
+        size: file.size,
+        type: file.mimetype,
+        uploadedAt: new Date()
+      }));
 
-      // Actualizar estado
-      assignment.estado = 'submitted';
-      assignment.fechaEntrega = new Date();
+      // Combinar archivos existentes (después de eliminaciones) con nuevos
+      const finalAttachments = [...existingFiles, ...newAttachments];
+
+      // Actualizar asignación
+      assignment.submissionAttachments = finalAttachments;
+      assignment.submissionContent = comentarios || assignment.submissionContent;
+      assignment.status = 'submitted';
+      
+      // Solo actualizar submittedAt si es la primera vez
+      if (!assignment.submittedAt) {
+        assignment.submittedAt = new Date();
+      }
+      
+      // Marcar como tarde si pasó la fecha de vencimiento
+      if (new Date() > new Date(assignment.dueDate)) {
+        assignment.isLate = true;
+      }
 
       await assignment.save();
 
-      logger.info(`✅ Asignación ${id} entregada por estudiante`);
+      const isUpdate = assignment.submittedAt && (files.length > 0 || deleteFiles);
+      logger.info(`✅ Asignación ${id} ${isUpdate ? 'actualizada' : 'entregada'} por estudiante ${student.id}`);
 
       res.json({
         success: true,
-        message: 'Asignación entregada correctamente',
+        message: isUpdate ? 'Asignación actualizada correctamente' : 'Asignación entregada correctamente',
         assignment: {
           id: assignment.id,
-          estado: assignment.estado,
-          fechaEntrega: assignment.fechaEntrega,
-          archivosEntrega: assignment.archivosEntrega
+          status: assignment.status,
+          submittedAt: assignment.submittedAt,
+          submissionAttachments: assignment.submissionAttachments,
+          isLate: assignment.isLate
         }
       });
     } catch (error) {
