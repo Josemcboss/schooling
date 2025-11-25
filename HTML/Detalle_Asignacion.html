@@ -377,10 +377,16 @@
 
                 <!-- Calificación y Retroalimentación -->
                 <div class="detail-card" id="grade-card" style="display: none;">
-                    <h2 class="section-title">
-                        <i class="material-icons" style="vertical-align: middle;">grade</i>
-                        Calificación y Retroalimentación
-                    </h2>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h2 class="section-title mb-0">
+                            <i class="material-icons" style="vertical-align: middle;">grade</i>
+                            Calificación y Retroalimentación
+                        </h2>
+                        <button id="btn-edit-grade" class="btn btn-sm btn-outline-primary" style="display: none;">
+                            <i class="material-icons" style="font-size: 18px; vertical-align: middle;">edit</i>
+                            Editar
+                        </button>
+                    </div>
                     <div class="row">
                         <div class="col-md-4">
                             <div class="grade-display">
@@ -846,7 +852,8 @@
             const card = document.getElementById('grade-card');
             card.style.display = 'block';
 
-            document.getElementById('grade-value').textContent = assignment.grade.toFixed(2);
+            const gradeValue = parseFloat(assignment.grade);
+            document.getElementById('grade-value').textContent = isNaN(gradeValue) ? '0.00' : gradeValue.toFixed(2);
             document.getElementById('max-grade').textContent = assignment.maxGrade || 100;
             document.getElementById('feedback-content').textContent = assignment.feedback || 'Sin retroalimentación';
 
@@ -859,6 +866,15 @@
                     hour: '2-digit',
                     minute: '2-digit'
                 });
+            }
+
+            // Mostrar botón de editar solo si es tutor
+            const userRole = authService.getUserRole();
+            const editGradeBtn = document.getElementById('btn-edit-grade');
+            if (userRole === 'tutor' && assignment.grade != null) {
+                editGradeBtn.style.display = 'inline-block';
+            } else {
+                editGradeBtn.style.display = 'none';
             }
         }
 
@@ -997,6 +1013,11 @@
                     await deleteAssignment();
                 }
             });
+
+            // Botón editar calificación
+            document.getElementById('btn-edit-grade').addEventListener('click', () => {
+                openEditGradeModal();
+            });
         }
 
         // Calificar asignación
@@ -1004,8 +1025,8 @@
             showLoading('Guardando calificación...');
             try {
                 const response = await apiService.post(`/assignments/${assignmentId}/grade`, {
-                    grade,
-                    feedback
+                    calificacion: grade,
+                    comentario: feedback
                 });
 
                 if (response.success) {
@@ -1022,6 +1043,19 @@
             } finally {
                 hideLoading();
             }
+        }
+
+        // Abrir modal de edición de calificación
+        function openEditGradeModal() {
+            if (!currentAssignment) return;
+
+            // Llenar el modal con los datos actuales
+            document.getElementById('grade-input').value = currentAssignment.grade || '';
+            document.getElementById('feedback-input').value = currentAssignment.feedback || '';
+
+            // Abrir modal
+            const modal = new bootstrap.Modal(document.getElementById('gradeModal'));
+            modal.show();
         }
 
         // Abrir modal de edición

@@ -459,7 +459,7 @@ class AssignmentController {
     try {
       const { id } = req.params;
       const { calificacion, comentario, puntuacionRubrica } = req.body;
-      const userId = req.user.id;
+      const userId = req.user.userId;
 
       // Validaciones
       if (calificacion === undefined || calificacion === null) {
@@ -469,36 +469,35 @@ class AssignmentController {
         return res.status(400).json({ success: false, message: 'La calificación debe estar entre 0 y 100' });
       }
 
-      const assignment = await Assignment.findByPk(id);
+      const assignment = await Assignment.findByPk(id, {
+        include: [{
+          model: Tutor,
+          as: 'tutor',
+          attributes: ['id', 'userId']
+        }]
+      });
 
       if (!assignment) {
         return res.status(404).json({ success: false, message: 'Asignación no encontrada' });
       }
 
       // Verificar que es el tutor
-      if (assignment.tutorId !== userId && req.user.role !== 'admin') {
+      if (assignment.tutor.userId !== userId && req.user.role !== 'admin') {
         return res.status(403).json({ success: false, message: 'No eres el tutor asignado' });
       }
 
-      // Verificar que fue entregada
-      if (!assignment.puedeSerCalificada()) {
+      // Verificar que fue entregada o ya está revisada
+      if (assignment.status !== 'submitted' && assignment.status !== 'reviewed') {
         return res.status(400).json({ success: false, message: 'Solo puedes calificar asignaciones entregadas' });
       }
 
       // Actualizar calificación
-      assignment.calificacion = parseFloat(calificacion);
-      assignment.comentarioCalificacion = comentario ? escapeHtml(comentario.trim()) : null;
-      assignment.estado = 'graded';
-      assignment.fechaCalificacion = new Date();
-      if (puntuacionRubrica) {
-        assignment.puntuacionRubrica = puntuacionRubrica;
-      }
+      assignment.grade = parseFloat(calificacion);
+      assignment.feedback = comentario ? escapeHtml(comentario.trim()) : null;
+      assignment.status = 'reviewed';
+      assignment.reviewedAt = new Date();
 
-      // Agregar comentario del tutor
-      if (comentario) {
-        assignment.agregarComentario('Tutor', comentario, userId, 'tutor');
-      }
-
+      logger.info(`Guardando calificación: grade=${assignment.grade}, status=${assignment.status}`);
       await assignment.save();
 
       logger.info(`⭐ Asignación ${id} calificada con ${calificacion} puntos`);
@@ -508,14 +507,16 @@ class AssignmentController {
         message: 'Asignación calificada',
         assignment: {
           id: assignment.id,
-          estado: assignment.estado,
-          calificacion: assignment.calificacion,
-          comentarioCalificacion: assignment.comentarioCalificacion,
-          fechaCalificacion: assignment.fechaCalificacion
+          status: assignment.status,
+          grade: assignment.grade,
+          feedback: assignment.feedback,
+          reviewedAt: assignment.reviewedAt
         }
       });
     } catch (error) {
       logger.error('❌ Error al calificar asignación:', error.message);
+      logger.error('Error completo:', error);
+      logger.error('Stack trace:', error.stack);
       res.status(500).json({ success: false, message: 'Error al calificar asignación' });
     }
   }
@@ -577,34 +578,56 @@ class AssignmentController {
   static async uploadFiles(req, res) {
     try {
       const { id } = req.params;
-      const userId = req.user.id;
+      const userId = req.user.userId;
       const files = req.files || [];
 
       if (!files || files.length === 0) {
         return res.status(400).json({ success: false, message: 'No se proporcionaron archivos' });
       }
 
-      const assignment = await Assignment.findByPk(id);
+      const assignment = await Assignment.findByPk(id, {
+        include: [
+          { 
+            model: Tutor, 
+            as: 'tutor',
+            attributes: ['id', 'userId']
+          },
+          { 
+            model: Student, 
+            as: 'student',
+            attributes: ['id', 'userId']
+          }
+        ]
+      });
 
       if (!assignment) {
         return res.status(404).json({ success: false, message: 'Asignación no encontrada' });
       }
 
-      // Verificar acceso (tutor o admin para agregar recursos, estudiante para entregas)
-      const esTutor = assignment.tutorId === userId;
-      const esEstudiante = assignment.estudianteId === userId;
+      // Verificar acceso (tutor para attachments, estudiante para submissionAttachments)
+      const isTutor = assignment.tutor && assignment.tutor.userId === userId;
+      const isStudent = assignment.student && assignment.student.userId === userId;
 
-      if (!esTutor && !esEstudiante && req.user.role !== 'admin') {
+      if (!isTutor && !isStudent && req.user.role !== 'admin') {
         return res.status(403).json({ success: false, message: 'No tienes permiso para subir archivos' });
       }
 
-      // Agregar archivos
-      for (const file of files) {
-        if (esTutor || req.user.role === 'admin') {
-          assignment.agregarArchivo(file.originalname, `/uploads/assignments/${file.filename}`, file.size, file.mimetype);
-        } else if (esEstudiante) {
-          assignment.agregarArchivoEntrega(file.originalname, `/uploads/assignments/${file.filename}`, file.size, file.mimetype);
-        }
+      // Preparar nuevos archivos
+      const newAttachments = files.map(file => ({
+        name: file.originalname,
+        url: `/uploads/assignments/${file.filename}`,
+        size: file.size,
+        type: file.mimetype,
+        uploadedAt: new Date()
+      }));
+
+      // Agregar archivos según el rol
+      if (isTutor || req.user.role === 'admin') {
+        const existingAttachments = assignment.attachments || [];
+        assignment.attachments = [...existingAttachments, ...newAttachments];
+      } else if (isStudent) {
+        const existingSubmissionAttachments = assignment.submissionAttachments || [];
+        assignment.submissionAttachments = [...existingSubmissionAttachments, ...newAttachments];
       }
 
       await assignment.save();
@@ -614,7 +637,7 @@ class AssignmentController {
       res.json({
         success: true,
         message: `${files.length} archivo(s) subido(s) correctamente`,
-        archivos: esTutor ? assignment.archivos : assignment.archivosEntrega
+        attachments: isTutor ? assignment.attachments : assignment.submissionAttachments
       });
     } catch (error) {
       logger.error('❌ Error al subir archivos:', error.message);
