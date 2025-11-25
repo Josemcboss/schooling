@@ -1004,8 +1004,8 @@
             showLoading('Guardando calificación...');
             try {
                 const response = await apiService.post(`/assignments/${assignmentId}/grade`, {
-                    grade,
-                    feedback
+                    calificacion: grade,
+                    comentario: feedback
                 });
 
                 if (response.success) {
