@@ -604,6 +604,17 @@
     <script src="/JS/apiService.js"></script>
 
     <script>
+        // Esperar a que CONFIG esté disponible
+        function waitForConfig() {
+            return new Promise((resolve) => {
+                if (window.CONFIG) {
+                    resolve();
+                } else {
+                    setTimeout(() => waitForConfig().then(resolve), 50);
+                }
+            });
+        }
+
         let socket;
         let currentUserId;
         let currentConversationId;
@@ -614,6 +625,11 @@
 
         // Inicializar al cargar la página
         document.addEventListener('DOMContentLoaded', async () => {
+            // Esperar a que CONFIG esté disponible
+            await waitForConfig();
+            
+            console.log('✅ CONFIG cargado:', window.CONFIG);
+            
             // Obtener usuario actual
             try {
                 const token = localStorage.getItem('token');
@@ -627,10 +643,9 @@
                 }
                 
                 console.log('🔍 Token encontrado, obteniendo información del usuario...');
-                console.log('📍 API URL:', window.CONFIG?.API_BASE_URL || 'http://localhost:5000/api');
+                console.log('📍 API URL:', CONFIG.API_BASE_URL);
                 
-                const apiUrl = window.CONFIG?.API_BASE_URL || 'http://localhost:5000/api';
-                const response = await fetch(`${apiUrl}/auth/me`, {
+                const response = await fetch(`${CONFIG.API_BASE_URL}/auth/me`, {
                     headers: {
                         'Authorization': `Bearer ${token}`,
                         'Content-Type': 'application/json'
@@ -678,11 +693,10 @@
         // Inicializar Socket.io
         function initializeSocket() {
             const token = localStorage.getItem('token');
-            const socketUrl = window.CONFIG?.SOCKET_URL || 'http://localhost:5000';
             
-            console.log('🔌 Conectando a Socket.io:', socketUrl);
+            console.log('🔌 Conectando a Socket.io:', CONFIG.SOCKET_URL);
             
-            socket = io(socketUrl, {
+            socket = io(CONFIG.SOCKET_URL, {
                 auth: { token },
                 transports: ['websocket', 'polling']
             });
@@ -895,8 +909,7 @@
         async function loadMessages(otherUserId) {
             try {
                 const token = localStorage.getItem('token');
-                const apiUrl = window.CONFIG?.API_BASE_URL || 'http://localhost:5000/api';
-                const response = await fetch(`${apiUrl}/chat/messages/${otherUserId}`, {
+                const response = await fetch(`${CONFIG.API_BASE_URL}/chat/messages/${otherUserId}`, {
                     headers: {
                         'Authorization': `Bearer ${token}`
                     }
@@ -983,8 +996,7 @@
             // También guardar en base de datos
             try {
                 const token = localStorage.getItem('token');
-                const apiUrl = window.CONFIG?.API_BASE_URL || 'http://localhost:5000/api';
-                await fetch(`${apiUrl}/chat/messages`, {
+                await fetch(`${CONFIG.API_BASE_URL}/chat/messages`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -1042,8 +1054,7 @@
         async function markAsRead(messageId) {
             try {
                 const token = localStorage.getItem('token');
-                const apiUrl = window.CONFIG?.API_BASE_URL || 'http://localhost:5000/api';
-                await fetch(`${apiUrl}/chat/messages/${messageId}/read`, {
+                await fetch(`${CONFIG.API_BASE_URL}/chat/messages/${messageId}/read`, {
                     method: 'POST',
                     headers: {
                         'Authorization': `Bearer ${token}`
