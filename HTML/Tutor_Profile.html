@@ -143,10 +143,10 @@
                     
                     <hr>
                     
-                    <!-- Botón de chat -->
-                    <button class="btn btn-chat w-100" onclick="openChat()">
-                        <span class="material-icons" style="vertical-align: middle;">chat</span>
-                        Hablar con el tutor
+                    <!-- Botón de seleccionar tutor -->
+                    <button class="btn btn-chat w-100" onclick="selectTutor()">
+                        <span class="material-icons" style="vertical-align: middle;">check_circle</span>
+                        Seleccionar este tutor
                     </button>
                 </div>
             </div>
@@ -232,28 +232,63 @@
             document.getElementById('availability').textContent = tutor.isAvailable ? 'Disponible ahora' : 'No disponible';
         }
         
-        function openChat() {
+        async function selectTutor() {
             if (!tutorData) {
                 Swal.fire('Error', 'No se pudo cargar la información del tutor', 'error');
                 return;
             }
             
-            // Usar el userId del tutor, no el tutorId
-            const userId = tutorData.user?.id || tutorData.userId;
             const firstName = tutorData.user?.firstName || tutorData.firstName || 'Tutor';
             const lastName = tutorData.user?.lastName || tutorData.lastName || '';
+            const fullName = `${firstName} ${lastName}`.trim();
             
-            if (!userId) {
-                Swal.fire('Error', 'No se pudo obtener la información del tutor', 'error');
-                return;
+            // Confirmar selección
+            const result = await Swal.fire({
+                title: '¿Seleccionar este tutor?',
+                html: `¿Deseas seleccionar a <strong>${fullName}</strong> como tutor para tus clases?<br><br>
+                       <small class="text-muted">Podrás agendar sesiones y asignaciones con este tutor</small>`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Sí, seleccionar',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#667eea'
+            });
+            
+            if (!result.isConfirmed) return;
+            
+            try {
+                // Guardar tutor seleccionado en localStorage
+                localStorage.setItem('selectedTutorId', tutorData.id);
+                localStorage.setItem('selectedTutorName', fullName);
+                localStorage.setItem('selectedTutorAvatar', tutorData.user?.avatar || tutorData.avatar || '/Imagenes/default-avatar.png');
+                
+                await Swal.fire({
+                    icon: 'success',
+                    title: '¡Tutor seleccionado!',
+                    html: `Has seleccionado a <strong>${fullName}</strong> como tu tutor.<br><br>
+                           Ahora puedes agendar sesiones con él/ella.`,
+                    confirmButtonText: 'Agendar sesión',
+                    showCancelButton: true,
+                    cancelButtonText: 'Ir al inicio',
+                    confirmButtonColor: '#667eea'
+                });
+                
+                if (result.isConfirmed) {
+                    // Ir a agendar tutoría
+                    window.location.href = '/HTML/Agendar_tutoria.html';
+                } else {
+                    // Ir al inicio
+                    window.location.href = '/HTML/Main.html';
+                }
+                
+            } catch (error) {
+                console.error('Error seleccionando tutor:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Hubo un problema al seleccionar el tutor. Inténtalo de nuevo.'
+                });
             }
-            
-            // Guardar información para el chat
-            localStorage.setItem('chatUserId', userId);
-            localStorage.setItem('chatUserName', `${firstName} ${lastName}`.trim());
-            
-            // Redirigir al chat pasando el userId, no el tutorId
-            window.location.href = `/HTML/chat.html?userId=${userId}`;
         }
         
         // Cargar perfil al iniciar
