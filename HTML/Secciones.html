@@ -666,9 +666,10 @@
                 : '<div class="col-12 text-center text-muted py-5"><p>No hay sesiones completadas</p></div>';
             document.getElementById('completedSessions').innerHTML = completedHtml;
 
-            // Cargar calendario si hay sesiones aceptadas
-            if (grouped.accepted.length > 0) {
-                loadCalendar(grouped.accepted);
+            // Cargar calendario con todas las sesiones (pendientes, aceptadas y completadas)
+            const allCalendarSessions = [...grouped.pending, ...grouped.accepted, ...grouped.completed];
+            if (allCalendarSessions.length > 0) {
+                loadCalendar(allCalendarSessions);
             }
 
             hideLoading();
@@ -686,6 +687,8 @@
         const calendarEl = document.getElementById('calendar');
         if (!calendarEl) return;
 
+        console.log('📅 Loading calendar with sessions:', sessions.length);
+
         const events = sessions
             .filter(session => {
                 // Excluir sesiones rechazadas o canceladas del calendario
@@ -693,32 +696,45 @@
                     console.log('Excluding rejected/cancelled session from calendar:', session.id);
                     return false;
                 }
-                return session.sessionDate && session.startTime && session.endTime;
+                if (!session.scheduledStartTime) {
+                    console.warn('Session missing scheduledStartTime:', session.id);
+                    return false;
+                }
+                return true;
             })
             .map(session => {
                 try {
-                    // Validar que sessionDate sea una fecha válida
-                    const dateStr = session.sessionDate;
-                    const startStr = session.startTime;
-                    const endStr = session.endTime;
-                    
-                    // Crear dates con validación
-                    const startDateTime = new Date(`${dateStr}T${startStr}`);
-                    const endDateTime = new Date(`${dateStr}T${endStr}`);
+                    // Usar scheduledStartTime de la base de datos
+                    const startDateTime = new Date(session.scheduledStartTime);
+                    const endDateTime = new Date(startDateTime.getTime() + (session.duration || 60) * 60000);
                     
                     // Validar que las fechas sean válidas
-                    if (isNaN(startDateTime.getTime()) || isNaN(endDateTime.getTime())) {
+                    if (isNaN(startDateTime.getTime())) {
                         console.warn('Fecha inválida para sesión:', session);
                         return null;
                     }
                     
+                    // Determinar color según estado
+                    let color = '#667eea';
+                    if (session.status === 'scheduled') color = '#ffc107'; // Amarillo para pendientes
+                    if (session.status === 'confirmed' || session.status === 'in-progress') color = '#28a745'; // Verde para confirmadas
+                    if (session.status === 'completed') color = '#6c757d'; // Gris para completadas
+                    
+                    const tutorName = session.tutor ? `${session.tutor.firstName || ''} ${session.tutor.lastName || ''}`.trim() : 'Tutor';
+                    
                     return {
-                        title: session.subject || 'Sesión',
+                        id: session.id,
+                        title: `${session.subject || 'Sesión'} - ${tutorName}`,
                         start: startDateTime.toISOString(),
                         end: endDateTime.toISOString(),
+                        backgroundColor: color,
+                        borderColor: color,
                         extendedProps: {
-                            tutorName: session.tutorName,
-                            sessionType: session.sessionType
+                            sessionId: session.id,
+                            tutorName: tutorName,
+                            sessionType: session.sessionType || 'virtual',
+                            status: session.status,
+                            location: session.location
                         }
                     };
                 } catch (err) {
@@ -728,15 +744,59 @@
             })
             .filter(event => event !== null);
 
+        console.log('📅 Calendar events:', events.length);
+
         const calendar = new FullCalendar.Calendar(calendarEl, {
             initialView: 'dayGridMonth',
             locale: 'es',
+            headerToolbar: {
+                left: 'prev,next today',
+                center: 'title',
+                right: 'dayGridMonth,timeGridWeek,timeGridDay'
+            },
+            buttonText: {
+                today: 'Hoy',
+                month: 'Mes',
+                week: 'Semana',
+                day: 'Día'
+            },
             events: events,
             eventClick: function(info) {
-                alert(`${info.event.title} - ${info.event.extendedProps.tutorName}`);
+                const props = info.event.extendedProps;
+                const startDate = new Date(info.event.start);
+                const timeStr = startDate.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+                
+                Swal.fire({
+                    title: info.event.title,
+                    html: `
+                        <div class="text-start">
+                            <p><strong>Fecha:</strong> ${startDate.toLocaleDateString('es-ES')}</p>
+                            <p><strong>Hora:</strong> ${timeStr}</p>
+                            <p><strong>Estado:</strong> ${getStatusText(props.status)}</p>
+                            <p><strong>Tipo:</strong> ${props.sessionType === 'virtual' ? 'Virtual' : 'Presencial'}</p>
+                            ${props.location ? `<p><strong>Ubicación:</strong> ${props.location}</p>` : ''}
+                        </div>
+                    `,
+                    icon: 'info',
+                    confirmButtonText: 'Cerrar'
+                });
             }
         });
         calendar.render();
+    }
+
+    /**
+     * Obtener texto del estado
+     */
+    function getStatusText(status) {
+        const statusMap = {
+            'scheduled': 'Pendiente',
+            'confirmed': 'Confirmada',
+            'in-progress': 'En progreso',
+            'completed': 'Completada',
+            'cancelled': 'Cancelada'
+        };
+        return statusMap[status] || status;
     }
 
     /**
