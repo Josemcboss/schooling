@@ -597,6 +597,8 @@
     backdrop-filter: blur(10px);
     background: rgba(255, 255, 255, 0.9) !important;
     box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+    position: relative;
 }
 
 [data-theme="dark"] .navbar-enhanced {
@@ -613,6 +615,7 @@
     border-radius: 12px;
     transition: all 0.3s ease;
     color: #6c757d;
+    overflow: visible;
 }
 
 .nav-link-enhanced:hover {
@@ -636,6 +639,8 @@
     height: 4px;
     background: #667eea;
     border-radius: 50%;
+    z-index: 1;
+    overflow: hidden;
 }
 
 /* ============================================
