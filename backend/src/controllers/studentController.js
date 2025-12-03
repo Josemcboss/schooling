@@ -91,15 +91,14 @@ class StudentController {
         return res.status(400).json({ success: false, message: 'Ya tienes un perfil de estudiante creado' });
       }
 
-      const { gradeLevel, school, learningGoals, subjectsOfInterest, parentContact } = req.body;
+      const { gradeLevel, school, learningGoals, subjectsOfInterest } = req.body;
 
       const student = await Student.create({
         userId: user.userId,
         gradeLevel,
         school,
         learningGoals,
-        subjectsOfInterest,
-        parentContact
+        subjectsOfInterest
       });
 
       const fullStudent = await Student.findByPk(student.id, {
@@ -122,7 +121,7 @@ class StudentController {
         return res.status(403).json({ success: false, message: 'Acceso denegado' });
       }
 
-      const { gradeLevel, school, learningGoals, subjectsOfInterest, parentContact } = req.body;
+      const { gradeLevel, school, learningGoals, subjectsOfInterest } = req.body;
       const student = await Student.findOne({ where: { userId: user.userId } });
       
       if (!student) {
@@ -133,8 +132,7 @@ class StudentController {
         gradeLevel, 
         school, 
         learningGoals, 
-        subjectsOfInterest,
-        parentContact
+        subjectsOfInterest
       });
 
       const updatedStudent = await Student.findByPk(student.id, {

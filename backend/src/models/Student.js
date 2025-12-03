@@ -18,16 +18,6 @@ module.exports = (sequelize) => {
       },
       onDelete: 'CASCADE'
     },
-    parentId: {
-      type: DataTypes.UUID,
-      allowNull: true,
-      field: 'parent_id',
-      references: {
-        model: 'parents',
-        key: 'id'
-      },
-      onDelete: 'SET NULL'
-    },
     institution: {
       type: DataTypes.STRING(200),
       allowNull: true,
@@ -105,12 +95,6 @@ module.exports = (sequelize) => {
       foreignKey: 'userId',
       as: 'user',
       onDelete: 'CASCADE'
-    });
-
-    // Relación N:1 con Parent
-    Student.belongsTo(models.Parent, {
-      foreignKey: 'parentId',
-      as: 'parent'
     });
 
     // Relación 1:N con Sessions (como estudiante)

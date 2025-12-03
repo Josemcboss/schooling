@@ -104,8 +104,7 @@ async function handleRegister(event) {
                 // Datos adicionales para estudiante
                 ...(role === 'student' && {
                     tutorEmail: document.getElementById('reportes-tutoria')?.value.trim(),
-                    academicBackground: document.getElementById('formacion')?.value.trim(),
-                    parentEmail: document.getElementById('parent-email')?.value.trim()
+                    academicBackground: document.getElementById('formacion')?.value.trim()
                 }),
                 // Datos adicionales para tutor
                 ...(role === 'tutor' && {
@@ -160,7 +159,6 @@ function handleRoleChange() {
     const role = document.getElementById('rol')?.value;
     const tutorFields = document.querySelectorAll('.tutor-only');
     const studentFields = document.getElementById('opciones-estudiante');
-    const parentEmailContainer = document.getElementById('parent-email-container');
 
     if (tutorFields.length > 0) {
         tutorFields.forEach(field => {
@@ -170,10 +168,6 @@ function handleRoleChange() {
     
     if (studentFields) {
         studentFields.style.display = role === 'student' ? 'block' : 'none';
-    }
-
-    if (parentEmailContainer) {
-        parentEmailContainer.style.display = role === 'student' ? 'block' : 'none';
     }
 }
 

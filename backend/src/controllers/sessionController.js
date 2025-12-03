@@ -1,4 +1,4 @@
-const { Session, Tutor, Student, User, Payment, Notification, Parent } = require('../models');
+const { Session, Tutor, Student, User, Payment, Notification } = require('../models');
 const { Op } = require('sequelize');
 const logger = require('../utils/logger');
 const jitsiService = require('../utils/jitsiService');
@@ -448,8 +448,7 @@ class SessionController {
             model: Student, 
             as: 'student', 
             include: [
-              { model: User, as: 'user' },
-              { model: Parent, as: 'parent', include: [{ model: User, as: 'user' }] }
+              { model: User, as: 'user' }
             ] 
           }
         ]
@@ -492,38 +491,6 @@ class SessionController {
         relatedId: session.id,
         priority: 'medium'
       });
-
-      // Notify Parent if exists
-      if (session.student.parent && session.student.parent.user) {
-        try {
-          // Email notification
-          await emailService.sendEmail({
-            to: session.student.parent.user.email,
-            subject: `Reporte de Sesión: ${session.student.user.firstName}`,
-            template: 'session-report', // You might need to create this template
-            data: {
-              parentName: session.student.parent.user.firstName,
-              studentName: session.student.user.firstName,
-              subject: session.subject,
-              tutorName: `${session.tutor.user.firstName} ${session.tutor.user.lastName}`,
-              summary: sessionSummary || 'Sesión completada exitosamente.',
-              date: new Date().toLocaleDateString()
-            }
-          });
-
-          // In-app notification
-          await Notification.create({
-            userId: session.student.parent.userId,
-            type: 'report',
-            title: 'Reporte de Sesión Disponible',
-            message: `${session.student.user.firstName} ha completado una sesión de ${session.subject}.`,
-            relatedId: session.id,
-            priority: 'medium'
-          });
-        } catch (notifyError) {
-          logger.error('Error notifying parent:', notifyError);
-        }
-      }
 
       logger.info('Session completed', { sessionId: id });
       return res.json({ success: true, message: 'Sesión completada exitosamente', data: session });

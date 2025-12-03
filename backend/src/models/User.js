@@ -62,13 +62,13 @@ module.exports = (sequelize) => {
       }
     },
     role: {
-      type: DataTypes.ENUM('student', 'tutor', 'admin', 'parent'),
+      type: DataTypes.ENUM('student', 'tutor', 'admin'),
       defaultValue: 'student',
       allowNull: false,
       validate: {
         isIn: {
-          args: [['student', 'tutor', 'admin', 'parent']],
-          msg: 'El rol debe ser student, tutor, admin o parent'
+          args: [['student', 'tutor', 'admin']],
+          msg: 'El rol debe ser student, tutor o admin'
         }
       }
     },
@@ -180,13 +180,6 @@ module.exports = (sequelize) => {
     User.hasOne(models.Tutor, {
       foreignKey: 'userId',
       as: 'tutorProfile',
-      onDelete: 'CASCADE'
-    });
-
-    // Relación 1:1 con Parent
-    User.hasOne(models.Parent, {
-      foreignKey: 'userId',
-      as: 'parentProfile',
       onDelete: 'CASCADE'
     });
 
