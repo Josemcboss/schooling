@@ -42,8 +42,8 @@ module.exports = (sequelize) => {
       allowNull: false,
       validate: {
         min: {
-          args: 0,
-          msg: 'El monto no puede ser negativo'
+          args: [0.01],
+          msg: 'El monto debe ser mayor a cero'
         },
         isDecimal: {
           msg: 'El monto debe ser un número decimal válido'
@@ -72,7 +72,7 @@ module.exports = (sequelize) => {
       comment: 'Comisión de la plataforma',
       validate: {
         min: {
-          args: 0,
+          args: [0],
           msg: 'La comisión no puede ser negativa'
         }
       }
@@ -84,7 +84,7 @@ module.exports = (sequelize) => {
       comment: 'Ganancias netas del tutor',
       validate: {
         min: {
-          args: 0,
+          args: [0],
           msg: 'Las ganancias no pueden ser negativas'
         }
       }
@@ -164,7 +164,7 @@ module.exports = (sequelize) => {
       field: 'refund_amount',
       validate: {
         min: {
-          args: 0,
+          args: [0],
           msg: 'El monto del reembolso no puede ser negativo'
         }
       }

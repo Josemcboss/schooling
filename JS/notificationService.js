@@ -350,7 +350,7 @@ class NotificationService {
     if (!confirm('¿Eliminar todas las notificaciones?')) return;
     
     try {
-      await apiService.delete('/notifications/all');
+      await apiService.delete('/notifications/clear-all');
       
       this.notifications = [];
       this.unreadCount = 0;

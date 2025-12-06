@@ -31,14 +31,50 @@ class PaymentController {
 
       // Check if payment already exists
       const existingPayment = await Payment.findOne({ 
-        where: { sessionId, status: { [Op.in]: ['pending', 'succeeded'] } } 
+        where: { sessionId, status: { [Op.in]: ['pending', 'processing'] } },
+        order: [['createdAt', 'DESC']]
       });
 
+      // If there's a pending payment, retrieve its payment intent and return it
       if (existingPayment) {
+        try {
+          const paymentIntent = await stripeService.retrievePaymentIntent(existingPayment.stripePaymentIntentId);
+          
+          // If the payment intent is still valid, return it
+          if (paymentIntent && ['requires_payment_method', 'requires_confirmation', 'requires_action'].includes(paymentIntent.status)) {
+            logger.info('Returning existing payment intent', { 
+              paymentId: existingPayment.id, 
+              sessionId 
+            });
+
+            return res.status(200).json({
+              success: true,
+              message: 'Usando payment intent existente',
+              data: {
+                paymentId: existingPayment.id,
+                clientSecret: paymentIntent.client_secret,
+                amount: existingPayment.amount,
+                currency: existingPayment.currency
+              }
+            });
+          }
+        } catch (err) {
+          logger.warn('Could not retrieve existing payment intent, creating new one', { error: err.message });
+          // If we can't retrieve the payment intent, delete the old payment and create a new one
+          await existingPayment.destroy();
+        }
+      }
+
+      // Check if payment succeeded
+      const succeededPayment = await Payment.findOne({ 
+        where: { sessionId, status: 'succeeded' } 
+      });
+
+      if (succeededPayment) {
         return res.status(400).json({ 
           success: false, 
-          message: 'Ya existe un pago para esta sesión',
-          paymentId: existingPayment.id 
+          message: 'Esta sesión ya ha sido pagada',
+          paymentId: succeededPayment.id 
         });
       }
 
@@ -69,6 +105,14 @@ class PaymentController {
         minimumRequired: 50, // cents for USD
         willPass: Math.round(amountInDollars * 100) >= 50
       });
+      
+      console.log('💳 FEE BREAKDOWN:', {
+        feeBreakdown,
+        platformFee: feeBreakdown.platformFee,
+        tutorPayout: feeBreakdown.tutorPayout,
+        platformFeeFloat: parseFloat(feeBreakdown.platformFee),
+        tutorPayoutFloat: parseFloat(feeBreakdown.tutorPayout)
+      });
 
       // Create payment intent
       const paymentIntent = await stripeService.createPaymentIntent({
@@ -89,12 +133,13 @@ class PaymentController {
         studentId: session.studentId,
         tutorId: session.tutorId,
         amount: parseFloat(session.price),
-        currency: session.currency || 'usd',
+        currency: (session.currency || 'usd').toUpperCase(),
         paymentMethod: 'card',
         status: 'pending',
         stripePaymentIntentId: paymentIntent.id,
-        platformFee: feeBreakdown.platformFee,
-        tutorPayout: feeBreakdown.tutorPayout
+        platformFee: parseFloat(feeBreakdown.platformFee),
+        tutorEarnings: parseFloat(feeBreakdown.tutorPayout),
+        refundAmount: 0.00
       });
 
       logger.info('Payment intent created', { 
@@ -768,6 +813,61 @@ class PaymentController {
     } catch (err) {
       logger.error('Error in PaymentController.getWithdrawalHistory', err);
       return res.status(500).json({ success: false, message: 'Error obteniendo historial de retiros' });
+    }
+  }
+
+  /**
+   * PUT /api/payments/session/:sessionId - Update payment for a session
+   */
+  async updateSessionPayment(req, res) {
+    try {
+      const { sessionId } = req.params;
+      const { paymentIntentId, status } = req.body;
+
+      // Find the payment for this session
+      const payment = await Payment.findOne({ 
+        where: { sessionId },
+        order: [['createdAt', 'DESC']]
+      });
+
+      if (!payment) {
+        return res.status(404).json({ 
+          success: false, 
+          message: 'Pago no encontrado para esta sesión' 
+        });
+      }
+
+      // Update payment status
+      if (status === 'succeeded' || status === 'completed') {
+        await payment.markAsPaid();
+        
+        // Update session status to confirmed
+        const session = await Session.findByPk(sessionId);
+        if (session && session.status === 'pending') {
+          await session.update({ status: 'confirmed' });
+        }
+      } else if (status === 'failed') {
+        await payment.markAsFailed('Payment failed during confirmation');
+      }
+
+      logger.info('Payment updated successfully', { 
+        paymentId: payment.id, 
+        sessionId,
+        status 
+      });
+
+      return res.json({ 
+        success: true, 
+        message: 'Pago actualizado exitosamente',
+        data: payment 
+      });
+
+    } catch (err) {
+      logger.error('Error in PaymentController.updateSessionPayment', err);
+      return res.status(500).json({ 
+        success: false, 
+        message: 'Error actualizando el pago' 
+      });
     }
   }
 }

@@ -244,7 +244,14 @@
     async function loadTutorStats() {
         try {
             // Cargar todas las sesiones del tutor
-            const sessions = await apiService.get('/sessions/tutor');
+            const response = await apiService.get('/sessions/tutor');
+            const sessions = response.data || response || [];
+            
+            // Validar que sessions es un array
+            if (!Array.isArray(sessions)) {
+                console.error('Sessions is not an array:', sessions);
+                throw new Error('Invalid sessions data format');
+            }
             
             // Filtrar solo sesiones activas (no rechazadas ni canceladas)
             const activeSessions = sessions.filter(session => 

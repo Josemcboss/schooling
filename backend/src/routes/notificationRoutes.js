@@ -66,10 +66,10 @@ router.patch('/batch/read', notificationController.markBatchAsRead);
 router.patch('/mark-all-read', notificationController.markAllAsRead);
 
 /**
- * DELETE /api/notifications/:id
- * Eliminar notificación específica
+ * DELETE /api/notifications/clear-all
+ * Eliminar todas las notificaciones del usuario
  */
-router.delete('/:id', ...uuidValidation('id'), notificationController.deleteNotification);
+router.delete('/clear-all', notificationController.clearAll);
 
 /**
  * DELETE /api/notifications/batch/delete
@@ -79,10 +79,10 @@ router.delete('/:id', ...uuidValidation('id'), notificationController.deleteNoti
 router.delete('/batch/delete', notificationController.deleteBatch);
 
 /**
- * DELETE /api/notifications/clear-all
- * Eliminar todas las notificaciones del usuario
+ * DELETE /api/notifications/:id
+ * Eliminar notificación específica
  */
-router.delete('/clear-all', notificationController.clearAll);
+router.delete('/:id', ...uuidValidation('id'), notificationController.deleteNotification);
 
 /**
  * POST /api/notifications (Admin only)

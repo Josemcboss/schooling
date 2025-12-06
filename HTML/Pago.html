@@ -422,7 +422,7 @@
         return `
             <div class="payment-card mb-3 p-3">
                 <div class="tutor-info">
-                    <img src="${session.tutorAvatar || 'https://via.placeholder.com/50'}" class="tutor-avatar" alt="Tutor">
+                    <img src="${session.tutorAvatar || '/Imagenes/default-avatar.png'}" class="tutor-avatar" alt="Tutor" onerror="this.src='/Imagenes/default-avatar.png'">
                     <div>
                         <h6 class="mb-0">${session.tutorName || 'Tutor'}</h6>
                         <small class="text-muted">${session.subject || 'Sesión'}</small>
@@ -465,14 +465,22 @@
      * Crear tarjeta de pago completado
      */
     function createCompletedPaymentCard(payment) {
-        const paymentDate = new Date(payment.paymentDate);
+        // Usar paidAt en lugar de paymentDate
+        const paymentDate = payment.paidAt ? new Date(payment.paidAt) : new Date(payment.createdAt);
         const formattedDate = paymentDate.toLocaleDateString('es-ES');
         const formattedTime = paymentDate.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+
+        // Obtener el subject de la sesión
+        const subject = payment.session?.subject || payment.subject || 'Sesión de Tutoría';
+        
+        // Obtener el ID de transacción
+        const transactionId = payment.stripePaymentIntentId || payment.stripeChargeId || payment.id;
+        const displayId = transactionId ? transactionId.substring(0, 12) : 'N/A';
 
         return `
             <div class="payment-card completed mb-3 p-3">
                 <div class="d-flex justify-content-between align-items-start mb-2">
-                    <h6 class="mb-0">${payment.subject}</h6>
+                    <h6 class="mb-0">${subject}</h6>
                     <span class="status-badge status-completed">✅ Pagado</span>
                 </div>
 
@@ -486,13 +494,13 @@
                     <div>
                         <small class="text-muted">Monto pagado</small>
                         <div style="font-size: 1.25rem; font-weight: 700; color: #28a745;">
-                            $${(payment.amount / 100).toFixed(2)}
+                            $${parseFloat(payment.amount).toFixed(2)}
                         </div>
                     </div>
                     <div>
                         <small class="text-muted">ID Transacción</small>
                         <div style="font-size: 0.85rem; font-family: monospace; color: #666;">
-                            ${payment.stripeChargeId?.substring(0, 12) || 'N/A'}...
+                            ${displayId}...
                         </div>
                     </div>
                 </div>
@@ -534,11 +542,11 @@
                 <div class="mb-3">
                     <small class="text-muted">Monto intendado</small>
                     <div style="font-size: 1.25rem; font-weight: 700; color: #dc3545;">
-                        $${(payment.amount / 100).toFixed(2)}
+                        $${parseFloat(payment.amount).toFixed(2)}
                     </div>
                 </div>
 
-                <button class="btn btn-warning w-100 btn-sm" onclick="initiatePayment('${payment.sessionId}', ${payment.amount / 100})">
+                <button class="btn btn-warning w-100 btn-sm" onclick="initiatePayment('${payment.sessionId}', ${parseFloat(payment.amount)})">
                     Reintentar Pago
                 </button>
             </div>
@@ -581,7 +589,7 @@
             showLoading('Cargando información de pagos...');
             
             const pendingPayments = await paymentService.getPendingPaymentSessions();
-            const paymentHistory = await paymentService.getPaymentHistory(20);
+            const paymentHistory = await paymentService.getPaymentHistory(1, 20);
 
             const completed = paymentHistory.filter(p => p.status === 'succeeded' || p.status === 'completed');
             const failed = paymentHistory.filter(p => p.status === 'failed');
@@ -796,13 +804,22 @@
                     Math.round(total * 100) // Amount in cents
                 );
                 
+                console.log('Payment Intent Response:', intentResponse);
+                
                 if (!intentResponse.success) {
                     throw new Error(intentResponse.message || 'Error al crear Payment Intent');
                 }
                 
+                const clientSecret = intentResponse.data?.clientSecret || intentResponse.clientSecret;
+                
+                if (!clientSecret) {
+                    console.error('Missing clientSecret in response:', intentResponse);
+                    throw new Error('No se recibió el secreto de pago del servidor');
+                }
+                
                 // Confirm payment with card
                 const { error, paymentIntent } = await stripe.confirmCardPayment(
-                    intentResponse.clientSecret,
+                    clientSecret,
                     {
                         payment_method: {
                             card: cardElement,

@@ -364,7 +364,6 @@
 
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="../JS/config.js"></script>
   <script src="../JS/apiService.js"></script>
   <script src="../JS/authService.js"></script>
   <script src="../JS/utils.js"></script>
@@ -408,9 +407,16 @@
     // Load session info from backend
     async function loadSessionInfo() {
       try {
+        const token = localStorage.getItem(CONFIG.STORAGE_KEYS.TOKEN);
+        if (!token) {
+          showAlert('Por favor inicia sesión para continuar.', 'danger');
+          setTimeout(() => window.location.href = 'Login.html', 2000);
+          return;
+        }
+
         const response = await fetch(`${CONFIG.API_BASE_URL}/sessions/${sessionId}`, {
           headers: {
-            'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+            'Authorization': `Bearer ${token}`
           }
         });
 
@@ -435,26 +441,40 @@
 
     // Display session information
     function displaySessionInfo(session) {
+      console.log('Session data:', session); // Debug
+      
       document.getElementById('sessionSubject').textContent = session.subject || 'N/A';
       
-      const tutor = session.tutor || {};
-      const student = session.student || {};
+      // Get tutor and student user data
+      const tutorUser = session.tutor?.user || session.tutor || {};
+      const studentUser = session.student?.user || session.student || {};
+      
+      // Determine which participant to display based on toUserId
       const participantName = session.tutorId === toUserId 
-        ? `${tutor.firstName} ${tutor.lastName}` 
-        : `${student.firstName} ${student.lastName}`;
-      document.getElementById('sessionParticipant').textContent = participantName;
+        ? `${tutorUser.firstName || 'N/A'} ${tutorUser.lastName || ''}` 
+        : `${studentUser.firstName || 'N/A'} ${studentUser.lastName || ''}`;
+      document.getElementById('sessionParticipant').textContent = participantName.trim();
 
-      const sessionDate = new Date(session.startTime);
-      document.getElementById('sessionDate').textContent = sessionDate.toLocaleDateString('es-ES', {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
+      // Use scheduledStartTime and scheduledEndTime from the session
+      const sessionDate = new Date(session.scheduledStartTime);
+      if (isNaN(sessionDate.getTime())) {
+        document.getElementById('sessionDate').textContent = 'Fecha no disponible';
+      } else {
+        document.getElementById('sessionDate').textContent = sessionDate.toLocaleDateString('es-ES', {
+          weekday: 'long',
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      }
 
-      const duration = Math.round((new Date(session.endTime) - sessionDate) / 60000);
+      // Calculate duration from scheduledStartTime and scheduledEndTime
+      const endDate = new Date(session.scheduledEndTime);
+      const duration = !isNaN(sessionDate.getTime()) && !isNaN(endDate.getTime())
+        ? Math.round((endDate - sessionDate) / 60000)
+        : session.duration || 0;
       document.getElementById('sessionDuration').textContent = `${duration} minutos`;
 
       sessionInfo.style.display = 'block';
@@ -552,12 +572,31 @@
         const result = await ratingService.createRating(data);
 
         loadingSpinner.classList.remove('active');
-        showAlert('¡Calificación enviada exitosamente!', 'success');
+        
+        // Mostrar mensaje de éxito con SweetAlert2
+        const stars = '⭐'.repeat(data.rating);
+        await Swal.fire({
+          icon: 'success',
+          title: '¡Calificación Enviada!',
+          html: `
+            <div style="font-size: 1.1rem; margin: 1rem 0;">
+              Has calificado esta sesión con:
+            </div>
+            <div style="font-size: 2rem; color: #ffc107; margin: 0.5rem 0;">
+              ${stars}
+            </div>
+            <div style="font-size: 0.9rem; color: #666;">
+              ${data.rating} ${data.rating === 1 ? 'estrella' : 'estrellas'}
+            </div>
+          `,
+          confirmButtonText: 'Continuar',
+          confirmButtonColor: '#6366f1',
+          timer: 3000,
+          timerProgressBar: true
+        });
 
         // Redirect after success
-        setTimeout(() => {
-          window.location.href = '../HTML/Main.html';
-        }, 1500);
+        window.location.href = '../HTML/Secciones.html';
       } catch (error) {
         submitBtn.disabled = false;
         loadingSpinner.classList.remove('active');

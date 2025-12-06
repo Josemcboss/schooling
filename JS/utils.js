@@ -430,7 +430,7 @@ function smoothScrollTo(element) {
 /**
  * Confirmar acción con modal
  */
-function confirm(message, onConfirm, onCancel) {
+function confirmAction(message, onConfirm, onCancel) {
   if (window.confirm(message)) {
     onConfirm && onConfirm();
   } else {

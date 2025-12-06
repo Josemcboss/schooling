@@ -767,6 +767,12 @@ class SessionController {
               as: 'user',
               attributes: ['id', 'firstName', 'lastName', 'email', 'avatar']
             }] 
+          },
+          {
+            model: require('../models').Rating,
+            as: 'rating',
+            required: false,
+            attributes: ['id', 'rating', 'comment', 'createdAt']
           }
         ],
         order: [['scheduledStartTime', 'DESC']],

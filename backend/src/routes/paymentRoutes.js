@@ -24,6 +24,7 @@ router.get('/stats', authenticate, paymentController.getPaymentStats);
 router.get('/methods', authenticate, paymentController.listPaymentMethods);
 router.get('/:id', authenticate, ...uuidValidation('id'), paymentController.getById);
 
+router.put('/session/:sessionId', authenticate, paymentController.updateSessionPayment);
 router.post('/:id/refund', authenticate, refundPaymentValidation, paymentController.refundPayment);
 router.delete('/methods/:id', authenticate, paymentController.removePaymentMethod);
 

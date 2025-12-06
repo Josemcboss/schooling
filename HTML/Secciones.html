@@ -498,7 +498,8 @@
 
         let locationInfo = '';
         if (modality === 'online') {
-            if (session.meetingUrl) {
+            // Solo mostrar botón de unirse si la sesión está aceptada/confirmada, no completada ni cancelada
+            if (session.meetingUrl && displayStatus === 'accepted') {
                 locationInfo = `<a href="${session.meetingUrl}" target="_blank" class="btn btn-sm btn-info">
                     <span class="material-icons" style="font-size: 1rem;">videocam</span> Unirse
                 </a>`;
@@ -580,11 +581,26 @@
                     </button>
                 `;
             }
-        } else if (displayStatus === 'completed' && !session.rating) {
+        } else if (displayStatus === 'completed' && (!session.rating || !session.rating.rating)) {
             actionButtons = `
                 <button class="btn btn-sm btn-warning btn-action" onclick="rateSession('${session.id}')">
-                    Calificar
+                    <span class="material-icons" style="font-size: 0.9rem;">star</span> Calificar
                 </button>
+            `;
+        }
+
+        // Mostrar calificación si existe
+        let ratingDisplay = '';
+        if (session.rating && session.rating.rating) {
+            const ratingValue = parseFloat(session.rating.rating);
+            const stars = '⭐'.repeat(Math.round(ratingValue));
+            ratingDisplay = `
+                <div class="mb-3" style="background: #fff3cd; padding: 0.5rem; border-radius: 8px; border-left: 3px solid #ffc107;">
+                    <small style="color: #856404; font-weight: 500;">
+                        <span class="material-icons" style="font-size: 1rem; vertical-align: middle; color: #ffc107;">star</span>
+                        Tu calificación: <span style="font-size: 1.1rem;">${stars}</span>
+                    </small>
+                </div>
             `;
         }
 
@@ -620,6 +636,8 @@
                         </div>
 
                         ${session.notes ? `<div class="mb-3"><small class="text-muted">Notas: ${session.notes}</small></div>` : ''}
+
+                        ${ratingDisplay}
 
                         <div class="d-flex gap-2">
                             ${actionButtons}
