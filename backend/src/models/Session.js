@@ -322,10 +322,10 @@ module.exports = (sequelize) => {
       onDelete: 'SET NULL'
     });
 
-    // Relación 1:1 con Rating
-    Session.hasOne(models.Rating, {
+    // Relación 1:N con Rating (bidireccional: tutor→estudiante y estudiante→tutor)
+    Session.hasMany(models.Rating, {
       foreignKey: 'sessionId',
-      as: 'rating',
+      as: 'ratings',
       onDelete: 'CASCADE'
     });
 

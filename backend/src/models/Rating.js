@@ -10,14 +10,34 @@ module.exports = (sequelize) => {
     sessionId: {
       type: DataTypes.UUID,
       allowNull: false,
-      unique: true,
       field: 'session_id',
       references: {
         model: 'sessions',
         key: 'id'
       },
+      onDelete: 'CASCADE'
+    },
+    raterUserId: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      field: 'rater_user_id',
+      references: {
+        model: 'users',
+        key: 'id'
+      },
       onDelete: 'CASCADE',
-      comment: 'Una calificación por sesión'
+      comment: 'Usuario que califica'
+    },
+    ratedUserId: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      field: 'rated_user_id',
+      references: {
+        model: 'users',
+        key: 'id'
+      },
+      onDelete: 'CASCADE',
+      comment: 'Usuario calificado'
     },
     studentId: {
       type: DataTypes.UUID,
@@ -44,15 +64,15 @@ module.exports = (sequelize) => {
       allowNull: false,
       validate: {
         min: {
-          args: [0],
-          msg: 'La calificación mínima es 0'
+          args: 1,
+          msg: 'La calificación mínima es 1'
         },
         max: {
           args: [5],
           msg: 'La calificación máxima es 5'
         },
-        isDecimal: {
-          msg: 'La calificación debe ser un número decimal'
+        isNumeric: {
+          msg: 'La calificación debe ser un número'
         }
       }
     },

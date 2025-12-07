@@ -132,6 +132,25 @@ module.exports = (sequelize) => {
       type: DataTypes.DATE,
       allowNull: true,
       field: 'last_logout_at'
+    },
+    averageRating: {
+      type: DataTypes.DECIMAL(3, 2),
+      allowNull: true,
+      defaultValue: 0,
+      field: 'average_rating',
+      validate: {
+        min: 0,
+        max: 5
+      }
+    },
+    totalRatings: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      defaultValue: 0,
+      field: 'total_ratings',
+      validate: {
+        min: 0
+      }
     }
   }, {
     tableName: 'users',

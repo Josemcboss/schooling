@@ -400,34 +400,25 @@ const createRatingValidation = [
     .optional()
     .isUUID()
     .withMessage('ID de tutor inválido'),
-  body('toUserId')
+  body('ratedUserId')
     .optional()
     .isUUID()
-    .withMessage('ID de usuario inválido'),
+    .withMessage('ID de usuario calificado inválido'),
   body('sessionId')
     .isUUID()
     .withMessage('ID de sesión inválido'),
-  body('rating')
+  body('score')
     .isInt({ min: 1, max: 5 })
     .withMessage('La calificación debe estar entre 1 y 5'),
-  body('score')
+  body('rating')
     .optional()
     .isInt({ min: 1, max: 5 })
-    .withMessage('El score debe estar entre 1 y 5'),
+    .withMessage('El rating debe estar entre 1 y 5'),
   body('comment')
     .optional()
     .trim()
     .isLength({ max: 1000 })
     .withMessage('El comentario no puede exceder 1000 caracteres'),
-  body('communicationRating')
-    .optional()
-    .isInt({ min: 1, max: 5 })
-    .withMessage('La calificación de comunicación debe estar entre 1 y 5'),
-  body('knowledgeRating')
-    .optional()
-    .isInt({ min: 1, max: 5 })
-    .withMessage('La calificación de conocimiento debe estar entre 1 y 5'),
-  body('punctualityRating')
     .optional()
     .isInt({ min: 1, max: 5 })
     .withMessage('La calificación de puntualidad debe estar entre 1 y 5'),
