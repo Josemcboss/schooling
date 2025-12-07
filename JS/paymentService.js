@@ -268,7 +268,21 @@ class PaymentService {
     calculateNetAmount(amount) {
         return amount - this.calculateStripeFee(amount);
     }
+
+    /**
+     * Eliminar registro de pago
+     */
+    async deletePayment(paymentId) {
+        try {
+            const response = await apiService.delete(`/payments/${paymentId}`);
+            return response.data;
+        } catch (error) {
+            console.error('Error deleting payment:', error);
+            throw error;
+        }
+    }
 }
 
 // Crear instancia global
 const paymentService = new PaymentService();
+

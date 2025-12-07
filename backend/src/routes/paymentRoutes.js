@@ -27,5 +27,7 @@ router.get('/:id', authenticate, ...uuidValidation('id'), paymentController.getB
 router.put('/session/:sessionId', authenticate, paymentController.updateSessionPayment);
 router.post('/:id/refund', authenticate, refundPaymentValidation, paymentController.refundPayment);
 router.delete('/methods/:id', authenticate, paymentController.removePaymentMethod);
+router.delete('/:id', authenticate, ...uuidValidation('id'), paymentController.deletePayment);
 
 module.exports = router;
+

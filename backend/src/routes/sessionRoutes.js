@@ -145,4 +145,8 @@ router.put('/:id/complete', authenticate, authorize('tutor'), ...uuidValidation(
 router.put('/:id/cancel', authenticate, ...uuidValidation('id'), sessionController.cancelSession);
 router.put('/:id/reschedule', authenticate, updateSessionValidation, sessionController.rescheduleSession);
 
+// Delete session (solo sesiones completadas)
+router.delete('/:id', authenticate, ...uuidValidation('id'), sessionController.deleteSession);
+
 module.exports = router;
+

@@ -157,6 +157,19 @@ class SessionService {
     }
 
     /**
+     * Eliminar sesión
+     */
+    async deleteSession(sessionId) {
+        try {
+            const response = await apiService.delete(`/sessions/${sessionId}`);
+            return response.data;
+        } catch (error) {
+            console.error('Error deleting session:', error);
+            throw error;
+        }
+    }
+
+    /**
      * Obtener sesiones filtradas
      */
     async getFilteredSessions(filters = {}) {

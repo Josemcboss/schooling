@@ -1208,6 +1208,58 @@ class SessionController {
       });
     }
   }
+
+  /**
+   * DELETE /api/sessions/:id - Eliminar sesión completada
+   */
+  async deleteSession(req, res) {
+    try {
+      const { id } = req.params;
+      const user = req.user;
+
+      const session = await Session.findByPk(id, {
+        include: [
+          { model: Tutor, as: 'tutor' },
+          { model: Student, as: 'student' }
+        ]
+      });
+
+      if (!session) {
+        return res.status(404).json({ success: false, message: 'Sesión no encontrada' });
+      }
+
+      // Verificar que el usuario sea participante de la sesión
+      const isParticipant = 
+        session.tutor.userId === user.userId ||
+        session.student.userId === user.userId ||
+        user.role === 'admin';
+
+      if (!isParticipant) {
+        return res.status(403).json({ success: false, message: 'No autorizado para eliminar esta sesión' });
+      }
+
+      // Solo permitir eliminar sesiones completadas o canceladas
+      if (!['completed', 'cancelled'].includes(session.status)) {
+        return res.status(400).json({ 
+          success: false, 
+          message: 'Solo se pueden eliminar sesiones completadas o canceladas' 
+        });
+      }
+
+      // Eliminar conversaciones asociadas primero
+      const { Conversation } = require('../models');
+      await Conversation.destroy({ where: { sessionId: id } });
+
+      await session.destroy();
+
+      logger.info('Session deleted', { sessionId: id, deletedBy: user.userId });
+      return res.json({ success: true, message: 'Sesión eliminada exitosamente' });
+    } catch (err) {
+      logger.error('Error in SessionController.deleteSession', err);
+      return res.status(500).json({ success: false, message: 'Error eliminando sesión' });
+    }
+  }
 }
 
 module.exports = new SessionController();
+

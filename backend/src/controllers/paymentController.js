@@ -870,7 +870,56 @@ class PaymentController {
       });
     }
   }
+
+  /**
+   * DELETE /api/payments/:id - Delete payment record
+   */
+  async deletePayment(req, res) {
+    try {
+      const { id } = req.params;
+      const user = req.user;
+
+      const payment = await Payment.findByPk(id, {
+        include: [
+          { model: Session, as: 'session', include: [
+            { model: Student, as: 'student' },
+            { model: Tutor, as: 'tutor' }
+          ]}
+        ]
+      });
+
+      if (!payment) {
+        return res.status(404).json({ success: false, message: 'Pago no encontrado' });
+      }
+
+      // Verificar que el usuario sea el estudiante que hizo el pago
+      const isOwner = 
+        payment.session?.student?.userId === user.userId ||
+        user.role === 'admin';
+
+      if (!isOwner) {
+        return res.status(403).json({ success: false, message: 'No autorizado para eliminar este pago' });
+      }
+
+      // Solo permitir eliminar pagos completados o fallidos
+      if (!['succeeded', 'completed', 'failed'].includes(payment.status)) {
+        return res.status(400).json({ 
+          success: false, 
+          message: 'Solo se pueden eliminar pagos completados o fallidos' 
+        });
+      }
+
+      await payment.destroy();
+
+      logger.info('Payment deleted', { paymentId: id, deletedBy: user.userId });
+      return res.json({ success: true, message: 'Registro de pago eliminado exitosamente' });
+    } catch (err) {
+      logger.error('Error in PaymentController.deletePayment', err);
+      return res.status(500).json({ success: false, message: 'Error eliminando pago' });
+    }
+  }
 }
 
 module.exports = new PaymentController();
+
 
