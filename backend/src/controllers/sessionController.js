@@ -1140,13 +1140,13 @@ class SessionController {
   async getPendingRequests(req, res) {
     try {
       const { userId } = req.user;
-      const { subject } = req.query;
+      const { subject, subjects } = req.query;
       
       if (!userId) {
         return res.status(401).json({ success: false, message: 'Usuario no autenticado' });
       }
 
-      logger.info(`getPendingRequests: Buscando solicitudes para tutor userId: ${userId}, subject: ${subject}`);
+      logger.info(`getPendingRequests: Buscando solicitudes para tutor userId: ${userId}, subject: ${subject}, subjects: ${subjects}`);
 
       // Encontrar el tutor
       const tutor = await Tutor.findOne({ 
@@ -1166,9 +1166,15 @@ class SessionController {
         status: 'scheduled' // Solicitudes pendientes
       };
 
-      // Filtrar por materia si se proporciona
+      // Filtrar por materia(s) si se proporciona
       if (subject) {
         whereConditions.subject = subject;
+      } else if (subjects) {
+        // Si se envían múltiples materias (de una categoría), filtrar por todas
+        const subjectsArray = subjects.split(',').map(s => s.trim()).filter(s => s);
+        if (subjectsArray.length > 0) {
+          whereConditions.subject = { [Op.in]: subjectsArray };
+        }
       }
 
       // Obtener sesiones pendientes
