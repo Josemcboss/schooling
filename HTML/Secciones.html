@@ -581,10 +581,30 @@
                     </button>
                 `;
             }
-        } else if (displayStatus === 'completed' && (!session.rating || !session.rating.rating)) {
+        }
+        
+        // Definir nombre del tutor ANTES de usarlo
+        const tutorName = session.tutor?.user ? 
+            `${session.tutor.user.firstName} ${session.tutor.user.lastName}` 
+            : 'Tutor';
+        
+        if (displayStatus === 'completed') {
+            // Sesión completada - puede calificar al tutor o eliminar
+            const user = authService.getCurrentUser();
+            const hasRatedTutor = session.ratings && session.ratings.some(r => r.raterUserId === user.userId);
+            
             actionButtons = `
-                <button class="btn btn-sm btn-warning btn-action" onclick="rateSession('${session.id}')">
-                    <span class="material-icons" style="font-size: 0.9rem;">star</span> Calificar
+                ${!hasRatedTutor ? `
+                <button class="btn btn-sm btn-warning btn-action" onclick="rateTutor('${session.id}', '${session.tutor.userId}', '${tutorName}')">
+                    <span class="material-icons" style="font-size: 1rem;">star</span> Calificar Tutor
+                </button>
+                ` : `
+                <span class="badge bg-success" style="font-size: 0.85rem;">
+                    <span class="material-icons" style="font-size: 0.85rem; vertical-align: middle;">check</span> Tutor calificado
+                </span>
+                `}
+                <button class="btn btn-sm btn-outline-danger btn-action" onclick="deleteSession('${session.id}')">
+                    <span class="material-icons" style="font-size: 1rem;">delete</span> Eliminar
                 </button>
             `;
         }
@@ -845,6 +865,87 @@
         } catch (error) {
             console.error('Error completing session:', error);
             showMessage('Error al completar sesión', 'error');
+        }
+        hideLoading();
+    }
+
+    /**
+     * Eliminar sesión
+     */
+    async function deleteSession(sessionId) {
+        const result = await Swal.fire({
+            title: '¿Eliminar sesión?',
+            text: 'Esta acción no se puede deshacer',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#dc3545',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Sí, eliminar',
+            cancelButtonText: 'Cancelar'
+        });
+
+        if (!result.isConfirmed) return;
+
+        try {
+            showLoading('Eliminando sesión...');
+            await sessionService.deleteSession(sessionId);
+            Swal.fire('¡Eliminada!', 'Sesión eliminada correctamente', 'success');
+            await loadSessions();
+        } catch (error) {
+            console.error('Error deleting session:', error);
+            Swal.fire('Error', error.message || 'Error al eliminar sesión', 'error');
+        }
+        hideLoading();
+    }
+
+    /**
+     * Calificar tutor
+     */
+    async function rateTutor(sessionId, tutorId, tutorName) {
+        const result = await Swal.fire({
+            title: `Calificar a ${tutorName}`,
+            html: `
+                <div class="mb-3">
+                    <label for="rating-score" class="form-label">Calificación (1-5 estrellas)</label>
+                    <select id="rating-score" class="form-select">
+                        <option value="5">⭐⭐⭐⭐⭐ Excelente</option>
+                        <option value="4">⭐⭐⭐⭐ Muy bien</option>
+                        <option value="3">⭐⭐⭐ Bien</option>
+                        <option value="2">⭐⭐ Regular</option>
+                        <option value="1">⭐ Malo</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="rating-comment" class="form-label">Comentario (opcional)</label>
+                    <textarea id="rating-comment" class="form-control" rows="3" placeholder="Deja un comentario sobre el tutor..."></textarea>
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonText: 'Enviar Calificación',
+            cancelButtonText: 'Cancelar',
+            confirmButtonColor: '#ffc107',
+            preConfirm: () => {
+                const score = document.getElementById('rating-score').value;
+                const comment = document.getElementById('rating-comment').value;
+                return { score: parseInt(score), comment };
+            }
+        });
+
+        if (!result.isConfirmed) return;
+
+        try {
+            showLoading('Enviando calificación...');
+            await apiService.post('/ratings', {
+                sessionId: sessionId,
+                ratedUserId: tutorId,
+                score: result.value.score,
+                comment: result.value.comment || ''
+            });
+            Swal.fire('¡Calificado!', 'Gracias por tu calificación', 'success');
+            await loadSessions();
+        } catch (error) {
+            console.error('Error rating tutor:', error);
+            Swal.fire('Error', error.message || 'Error al enviar calificación', 'error');
         }
         hideLoading();
     }
