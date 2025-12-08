@@ -22,11 +22,11 @@ const baseConfig = {
   native: false,
   // Configuración optimizada para pgBouncer (Session Pooler)
   pool: {
-    max: 3,
+    max: 1,
     min: 0,
-    acquire: 60000,
-    idle: 5000,
-    evict: 5000
+    acquire: 20000,
+    idle: 2000,
+    evict: 1000
   }
 };
 
@@ -35,11 +35,11 @@ module.exports = {
     ...baseConfig,
     logging: false,
     pool: {
-      max: 3,
+      max: 1,
       min: 0,
-      acquire: 60000,
-      idle: 5000,
-      evict: 5000
+      acquire: 20000,
+      idle: 2000,
+      evict: 1000
     }
   },
   test: {

@@ -221,7 +221,25 @@
 
         // Cargar perfil del estudiante
         loadStudentProfile(user);
+
+        // Escuchar eventos de calificaciones en tiempo real
+        setupRatingListeners(user.id);
     });
+
+    function setupRatingListeners(userId) {
+        // Obtener instancia de Socket.io
+        const socket = window.socketClient?.getSocket();
+        if (socket) {
+            // Escuchar cuando se crea una nueva calificación
+            socket.on('rating:created', (data) => {
+                // Si la calificación es para este usuario, recargar las calificaciones
+                if (data.ratedUserId === userId) {
+                    console.log('Nueva calificación recibida, actualizando...');
+                    loadStudentRatings(userId);
+                }
+            });
+        }
+    }
 
     async function loadStudentProfile(user) {
         try {

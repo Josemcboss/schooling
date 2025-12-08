@@ -283,7 +283,25 @@
 
         // Cargar perfil del tutor
         loadTutorProfile(user);
+
+        // Escuchar eventos de calificaciones en tiempo real
+        setupRatingListeners(user.id);
     });
+
+    function setupRatingListeners(userId) {
+        // Obtener instancia de Socket.io
+        const socket = window.socketClient?.getSocket();
+        if (socket) {
+            // Escuchar cuando se crea una nueva calificación
+            socket.on('rating:created', (data) => {
+                // Si la calificación es para este usuario, recargar las calificaciones
+                if (data.ratedUserId === userId) {
+                    console.log('Nueva calificación recibida, actualizando...');
+                    loadTutorRatings(userId);
+                }
+            });
+        }
+    }
 
     async function loadTutorProfile(user) {
         try {
@@ -354,6 +372,7 @@
                 
                 // Agregar distribución si hay calificaciones
                 if (averageData.breakdown) {
+                    console.log('Breakdown data:', averageData.breakdown);
                     ratingHTML += `
                         <div class="mt-3">
                             ${ratingService.renderRatingDistribution(averageData.breakdown)}
@@ -363,16 +382,19 @@
                 
                 // Obtener últimas calificaciones
                 const recentRatings = await ratingService.getUserRatings(userId, 3);
+                console.log('Recent ratings:', recentRatings);
                 if (recentRatings && recentRatings.length > 0) {
                     ratingHTML += '<hr><div class="text-start mt-3"><h6 class="small fw-bold">Comentarios Recientes:</h6>';
                     recentRatings.forEach(rating => {
+                        const raterName = rating.raterUser?.firstName || rating.fromUser?.firstName || 'Usuario';
+                        const score = rating.rating || rating.score || 0;
                         ratingHTML += `
                             <div class="card mb-2">
                                 <div class="card-body py-2 px-3">
                                     <div class="d-flex justify-content-between align-items-center mb-1">
-                                        <small class="fw-bold">${rating.fromUser?.firstName || 'Usuario'}</small>
+                                        <small class="fw-bold">${raterName}</small>
                                         <div class="text-warning" style="font-size: 0.9rem;">
-                                            ${ratingService.renderStars(rating.score, 5)}
+                                            ${ratingService.renderStars(score, 5)}
                                         </div>
                                     </div>
                                     ${rating.comment ? `<p class="small text-muted mb-0">${rating.comment}</p>` : ''}

@@ -92,6 +92,17 @@ class RatingController {
       // Actualizar promedio del usuario calificado
       await this.updateUserAverageRating(ratedUserId);
 
+      // Emitir evento Socket.io para actualizar calificaciones en tiempo real
+      const io = req.app.get('io');
+      if (io) {
+        io.emit('rating:created', {
+          ratedUserId,
+          raterUserId,
+          sessionId,
+          rating: ratingRecord.toJSON()
+        });
+      }
+
       return res.status(201).json({
         success: true,
         message: 'Calificación creada exitosamente',
@@ -113,13 +124,8 @@ class RatingController {
       const { limit = 10, offset = 0, sortBy = 'createdAt', order = 'DESC' } = req.query;
 
       const ratings = await Rating.findAll({
-        where: { toUserId: userId },
+        where: { ratedUserId: userId },
         include: [
-          {
-            model: User,
-            as: 'fromUser',
-            attributes: ['id', 'firstName', 'lastName', 'profilePicture', 'email']
-          },
           {
             model: Session,
             as: 'session',
@@ -131,16 +137,30 @@ class RatingController {
         offset: parseInt(offset)
       });
 
-      const total = await Rating.count({ where: { toUserId: userId } });
+      // Cargar manualmente los datos del rater (quien calificó)
+      const ratingsWithUsers = await Promise.all(ratings.map(async (rating) => {
+        const raterUser = await User.findByPk(rating.raterUserId, {
+          attributes: ['id', 'firstName', 'lastName', 'avatar', 'email'],
+          raw: true
+        });
+        
+        return {
+          ...rating.toJSON(),
+          raterUser
+        };
+      }));
+
+      const total = await Rating.count({ where: { ratedUserId: userId } });
 
       return res.status(200).json({
         success: true,
-        data: ratings,
+        data: ratingsWithUsers,
         pagination: { total, limit: parseInt(limit), offset: parseInt(offset) }
       });
     } catch (error) {
-      logger.error('Error fetching user ratings', { error: error.message, userId: req.params.userId });
-      return res.status(500).json({ success: false, message: 'Error al obtener calificaciones' });
+      console.error('GET USER RATINGS ERROR:', error);
+      logger.error('Error fetching user ratings', { error: error.message, stack: error.stack, userId: req.params.userId });
+      return res.status(500).json({ success: false, message: 'Error al obtener calificaciones', error: error.message });
     }
   }
 

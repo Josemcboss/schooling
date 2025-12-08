@@ -583,11 +583,6 @@
             }
         }
         
-        // Definir nombre del tutor ANTES de usarlo
-        const tutorName = session.tutor?.user ? 
-            `${session.tutor.user.firstName} ${session.tutor.user.lastName}` 
-            : 'Tutor';
-        
         if (displayStatus === 'completed') {
             // Sesión completada - puede calificar al tutor o eliminar
             const user = authService.getCurrentUser();
@@ -1009,7 +1004,20 @@
         document.getElementById('submitSessionBtn').addEventListener('click', async () => {
             await createNewSession();
         });
+
+        // Escuchar eventos de calificaciones en tiempo real
+        setupRatingListeners();
     });
+
+    function setupRatingListeners() {
+        const socket = window.socketClient?.getSocket();
+        if (socket) {
+            socket.on('rating:created', (data) => {
+                console.log('Nueva calificación detectada, recargando sesiones...');
+                loadSessions();
+            });
+        }
+    }
 
     // Variable global para almacenar tutores con su disponibilidad
     let tutorsData = [];

@@ -13,6 +13,13 @@ class SocketClient {
   }
 
   /**
+   * Obtener la instancia del socket
+   */
+  getSocket() {
+    return this.socket;
+  }
+
+  /**
    * Conectar al servidor Socket.io
    */
   connect() {

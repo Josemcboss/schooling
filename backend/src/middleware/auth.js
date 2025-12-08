@@ -57,7 +57,8 @@ const authenticate = async (req, res, next) => {
 
     // Verificar que el usuario existe y está activo
     const user = await User.findByPk(decoded.userId, {
-      attributes: ['id', 'email', 'role', 'isActive', 'isEmailVerified', 'firstName', 'lastName']
+      attributes: ['id', 'email', 'role', 'isActive', 'isEmailVerified', 'firstName', 'lastName'],
+      raw: true
     });
     
     if (!user) {

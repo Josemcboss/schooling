@@ -1081,7 +1081,20 @@
         
         // Cargar sesiones
         await loadSessions();
+
+        // Escuchar eventos de calificaciones en tiempo real
+        setupRatingListeners();
     });
+
+    function setupRatingListeners() {
+        const socket = window.socketClient?.getSocket();
+        if (socket) {
+            socket.on('rating:created', (data) => {
+                console.log('Nueva calificación detectada, recargando sesiones...');
+                loadSessions();
+            });
+        }
+    }
 </script>
 
 <!-- Inicializar tema -->

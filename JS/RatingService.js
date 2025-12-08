@@ -214,23 +214,40 @@ class RatingService {
 
   /**
    * Renderizar distribución de calificaciones
+   * @param {Array|Object} ratingsOrDistribution - Array de ratings o objeto de distribución {5: count, 4: count, ...}
    */
-  renderRatingDistribution(ratings) {
-    const distribution = this.calculateRatingDistribution(ratings);
-    const total = ratings.length;
+  renderRatingDistribution(ratingsOrDistribution) {
+    let distribution;
+    let total;
+    
+    // Si es un array, calculamos la distribución
+    if (Array.isArray(ratingsOrDistribution)) {
+      distribution = this.calculateRatingDistribution(ratingsOrDistribution);
+      total = ratingsOrDistribution.length;
+    } else {
+      // Si es un objeto, ya viene la distribución calculada
+      // Normalizar las claves a números enteros (5.00 -> 5)
+      distribution = {};
+      Object.keys(ratingsOrDistribution).forEach(key => {
+        const normalizedKey = Math.round(parseFloat(key));
+        distribution[normalizedKey] = ratingsOrDistribution[key];
+      });
+      total = Object.values(distribution).reduce((sum, count) => sum + count, 0);
+    }
+    
     let html = '<div class="rating-distribution">';
 
     for (let star = 5; star >= 1; star--) {
-      const count = distribution[star];
+      const count = distribution[star] || 0;
       const percentage = total > 0 ? (count / total) * 100 : 0;
 
       html += `
-        <div class="rating-bar">
-          <span class="rating-label">${star} <i class="material-icons">star</i></span>
-          <div class="progress">
-            <div class="progress-bar" style="width: ${percentage}%"></div>
+        <div class="rating-bar d-flex align-items-center mb-2">
+          <span class="rating-label me-2" style="min-width: 50px;">${star} ⭐</span>
+          <div class="progress flex-grow-1" style="height: 20px;">
+            <div class="progress-bar bg-warning" role="progressbar" style="width: ${percentage}%" aria-valuenow="${percentage}" aria-valuemin="0" aria-valuemax="100"></div>
           </div>
-          <span class="rating-count">${count}</span>
+          <span class="rating-count ms-2" style="min-width: 30px; text-align: right;">${count}</span>
         </div>
       `;
     }
