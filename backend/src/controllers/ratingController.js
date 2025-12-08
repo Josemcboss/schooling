@@ -180,18 +180,14 @@ class RatingController {
     try {
       const { userId } = req.params;
 
-      // El usuario puede ser calificado como tutor o como estudiante
-      // Usamos OR para buscar en ambos campos
+      // Buscar ratings donde el usuario es el calificado
       const result = await Rating.findOne({
         attributes: [
           [fn('AVG', col('rating')), 'average'],
           [fn('COUNT', col('id')), 'total']
         ],
         where: {
-          [Op.or]: [
-            { tutorId: userId },
-            { studentId: userId }
-          ]
+          ratedUserId: userId
         },
         raw: true
       });
@@ -203,10 +199,7 @@ class RatingController {
           [fn('COUNT', col('id')), 'count']
         ],
         where: {
-          [Op.or]: [
-            { tutorId: userId },
-            { studentId: userId }
-          ]
+          ratedUserId: userId
         },
         group: ['rating'],
         raw: true,
@@ -343,3 +336,5 @@ class RatingController {
     }
   }
 }
+
+module.exports = new RatingController();

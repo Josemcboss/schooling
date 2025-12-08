@@ -419,6 +419,7 @@ const createRatingValidation = [
     .trim()
     .isLength({ max: 1000 })
     .withMessage('El comentario no puede exceder 1000 caracteres'),
+  body('punctualityRating')
     .optional()
     .isInt({ min: 1, max: 5 })
     .withMessage('La calificación de puntualidad debe estar entre 1 y 5'),

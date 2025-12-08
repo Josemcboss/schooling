@@ -1,4 +1,4 @@
-const { Session, Tutor, Student, User, Payment, Notification } = require('../models');
+const { Session, Tutor, Student, User, Payment, Notification, Rating } = require('../models');
 const { Op } = require('sequelize');
 const logger = require('../utils/logger');
 const jitsiService = require('../utils/jitsiService');
@@ -799,8 +799,8 @@ class SessionController {
             }] 
           },
           {
-            model: require('../models').Rating,
-            as: 'rating',
+            model: Rating,
+            as: 'ratings',
             required: false,
             attributes: ['id', 'rating', 'comment', 'createdAt']
           }
