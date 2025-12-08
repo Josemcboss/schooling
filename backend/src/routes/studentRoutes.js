@@ -67,8 +67,8 @@ router.get('/me/assignments', authenticate, authorize('student'), studentControl
 router.post('/profile', authenticate, authorize('student'), studentProfileValidation, studentController.createProfile);
 router.put('/profile', authenticate, authorize('student'), studentProfileValidation, studentController.updateProfile);
 
-// Admin routes
-router.get('/', authenticate, authorize('admin'), paginationValidation, studentController.listAll);
+// Admin and Tutor routes
+router.get('/', authenticate, authorize('admin', 'tutor'), paginationValidation, studentController.listAll);
 router.delete('/:id', authenticate, authorize('admin'), ...uuidValidation('id'), studentController.deleteStudent);
 
 // Public routes (genéricas al final)

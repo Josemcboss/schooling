@@ -6,6 +6,7 @@
 const { Assignment, User, Tutor, Student, Session } = require('../models');
 const logger = require('../utils/logger');
 const { Op } = require('sequelize');
+const config = require('../config/environment');
 
 // Función helper para sanitización
 const escapeHtml = (text) => {
@@ -128,10 +129,11 @@ class AssignmentController {
       if (estado) {
         where.status = estado;
       }
-      if (estudianteId && userRole === 'admin') {
+      if (estudianteId) {
+        // Permitir filtrar por estudianteId para cualquier usuario autenticado
         where.studentId = estudianteId;
       }
-      if (tutorId && userRole === 'admin') {
+      if (tutorId && (userRole === 'admin' || userRole === 'tutor')) {
         where.tutorId = tutorId;
       }
 
@@ -372,14 +374,27 @@ class AssignmentController {
       }
 
       // Buscar el Student por userId
-      const student = await Student.findOne({ where: { userId } });
+      let student = await Student.findOne({ where: { userId } });
       if (!student) {
-        return res.status(404).json({ success: false, message: 'Perfil de estudiante no encontrado' });
+        // Crear perfil de estudiante automáticamente si no existe
+        logger.info(`Auto-creando perfil de estudiante para userId: ${userId}`);
+        student = await Student.create({
+          userId
+        });
+        logger.info(`Perfil de estudiante creado automáticamente: ${student.id}`);
       }
 
       // Verificar que es el estudiante asignado
       if (assignment.studentId !== student.id) {
-        return res.status(403).json({ success: false, message: 'No eres el estudiante asignado' });
+        logger.warn(`Estudiante ${student.id} intentó entregar asignación de estudiante ${assignment.studentId}`);
+        return res.status(403).json({ 
+          success: false, 
+          message: 'Esta asignación no está asignada a ti. No puedes entregarla.',
+          debug: config.isDevelopment ? {
+            yourStudentId: student.id,
+            assignmentStudentId: assignment.studentId
+          } : undefined
+        });
       }
 
       // Verificar estado (puede entregar/re-entregar si no está calificada o completada)

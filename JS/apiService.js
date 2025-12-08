@@ -71,7 +71,8 @@ class ApiService {
           throw new Error(data.message || CONFIG.ERROR_MESSAGES.UNAUTHORIZED);
         }
       } else if (response.status === 403) {
-        throw new Error(CONFIG.ERROR_MESSAGES.FORBIDDEN);
+        // Usar el mensaje del servidor si está disponible, sino el genérico
+        throw new Error(data.message || CONFIG.ERROR_MESSAGES.FORBIDDEN);
       } else if (response.status === 404) {
         throw new Error(data.message || CONFIG.ERROR_MESSAGES.NOT_FOUND);
       } else if (response.status === 429) {

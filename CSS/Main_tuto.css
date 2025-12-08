@@ -1,5 +1,6 @@
 body {
     font-family: Arial, sans-serif;
+    padding-bottom: 80px;
 }
 
 
@@ -41,6 +42,31 @@ body {
     font-size: 1rem;
     font-weight: bold;
     color: #757575;
+}
+
+/* Hover effect for student cards */
+.hover-card {
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.hover-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+}
+
+.category-btn {
+    transition: all 0.3s;
+}
+
+.category-btn.active {
+    background-color: #e7f3ff !important;
+    border: 2px solid #007bff !important;
+}
+
+.category-img {
+    width: 80px;
+    height: 80px;
+    object-fit: cover;
 }
 .nav-link {
     display: flex;

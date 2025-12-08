@@ -320,62 +320,90 @@
         const studentList = document.getElementById('student-list');
         if (!category) return;
 
-        showLoading('Cargando estudiantes...');
+        showLoading('Cargando estudiantes con solicitudes...');
 
         try {
-            // Llamar al backend para buscar estudiantes que buscan tutores
-            const filters = {
-                subject: category
-            };
-            
+            // Construir parámetros de consulta
+            const params = new URLSearchParams();
             if (subject) {
-                filters.topic = subject;
+                params.append('subject', subject);
             }
 
-            const data = await apiService.get('/students/search', filters);
+            // Obtener estudiantes con solicitudes pendientes para el tutor
+            const queryString = params.toString();
+            const endpoint = `/sessions/tutor/pending-requests${queryString ? '?' + queryString : ''}`;
+            const response = await apiService.get(endpoint);
             hideLoading();
 
-            if (!data.students || data.students.length === 0) {
-                studentList.innerHTML = '<p class="text-muted">No hay estudiantes buscando tutoría en esta categoría.</p>';
+            const students = response.data || [];
+
+            if (!students || students.length === 0) {
+                studentList.innerHTML = `
+                    <div class="alert alert-info">
+                        <span class="material-icons" style="vertical-align: middle;">info</span>
+                        No hay solicitudes pendientes ${subject ? 'para la materia ' + subject : 'en esta categoría'}.
+                    </div>
+                `;
                 return;
             }
 
-            // Renderizar estudiantes
-            let html = '';
-            data.students.forEach(student => {
+            // Renderizar estudiantes con solicitudes pendientes
+            let html = `<div class="mb-3"><h6 class="text-muted">Solicitudes Pendientes (${students.length})</h6></div>`;
+            students.forEach(student => {
+                const fullName = `${student.user?.firstName || student.firstName || ''} ${student.user?.lastName || student.lastName || ''}`.trim() || 'Estudiante';
+                const email = student.user?.email || student.email || '';
+                const avatar = student.user?.avatar || student.avatar || '/Imagenes/default-avatar.png';
+                const requestedSubject = student.requestedSubject || subject || category;
+                const scheduledTime = student.scheduledTime ? new Date(student.scheduledTime).toLocaleString('es-ES') : 'Por agendar';
+                
                 html += `
-                    <div class="card mb-3 shadow-sm">
+                    <div class="card mb-3 shadow-sm hover-card">
                         <div class="card-body d-flex align-items-center">
-                            <img src="${student.profilePicture || '/Imagenes/default-avatar.png'}" 
-                                 alt="${student.firstName}" class="rounded-circle me-3" 
-                                 style="width: 60px; height: 60px;">
+                            <img src="${avatar}" 
+                                 alt="${fullName}" 
+                                 class="rounded-circle me-3" 
+                                 style="width: 60px; height: 60px; object-fit: cover;"
+                                 onerror="this.src='/Imagenes/default-avatar.png'">
                             <div class="flex-grow-1">
-                                <h6 class="card-title mb-1">${student.firstName} ${student.lastName}</h6>
-                                <p class="card-text small text-muted mb-1">${subject || category}</p>
-                                <small class="text-muted">⭐ ${student.rating || 4.5}/5</small>
+                                <h6 class="card-title mb-1">${fullName}</h6>
+                                <p class="card-text small text-muted mb-1">
+                                    <span class="material-icons" style="font-size: 14px; vertical-align: middle;">email</span>
+                                    ${email}
+                                </p>
+                                <p class="card-text small text-muted mb-1">
+                                    <span class="material-icons" style="font-size: 14px; vertical-align: middle;">subject</span>
+                                    ${requestedSubject}
+                                </p>
+                                <p class="card-text small text-muted mb-0">
+                                    <span class="material-icons" style="font-size: 14px; vertical-align: middle;">schedule</span>
+                                    ${scheduledTime}
+                                </p>
                             </div>
-                            <button class="btn btn-sm btn-success" onclick="acceptStudent('${student.id}', '${student.firstName} ${student.lastName}')">
-                                Aceptar
+                            <button class="btn btn-sm btn-primary" onclick="viewStudentProfile('${student.id || student.user?.id}', '${fullName}')">
+                                <span class="material-icons" style="font-size: 16px;">visibility</span>
+                                Ver Perfil
                             </button>
                         </div>
                     </div>
                 `;
             });
             studentList.innerHTML = html;
-            showMessage('Estudiantes cargados correctamente', 'success');
 
         } catch (error) {
             hideLoading();
-            studentList.innerHTML = '<p class="text-danger">Error al cargar estudiantes. Intenta de nuevo.</p>';
-            showMessage(error.message || 'Error al cargar estudiantes', 'error');
-            console.error('Error:', error);
+            console.error('Error al cargar estudiantes:', error);
+            studentList.innerHTML = `
+                <div class="alert alert-danger">
+                    <span class="material-icons" style="vertical-align: middle;">error</span>
+                    Error al cargar estudiantes. Por favor, intenta de nuevo.
+                </div>
+            `;
         }
     }
 
-    function acceptStudent(studentId, studentName) {
-        // Crear sesión con el estudiante
-        showMessage(`Aceptando solicitud de ${studentName}...`, 'info');
-        console.log(`Aceptando estudiante: ${studentId}`);
+    function viewStudentProfile(studentId, studentName) {
+        // Redirigir al perfil del estudiante
+        window.location.href = `/HTML/Student_Profile.html?id=${studentId}`;
     }
 
     // Conectar Socket.io para notificaciones en tiempo real

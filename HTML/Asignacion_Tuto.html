@@ -375,7 +375,7 @@
                     description: descripcion,
                     instructions: instrucciones || null,
                     studentId,
-                    sessionId: sessionId || null,
+                    sessionId: (sessionId && sessionId.trim() !== '') ? sessionId : null,
                     dueDate: vencimiento.toISOString(),
                     priority: prioridad,
                     estimatedTime: tiempoEstimado ? parseInt(tiempoEstimado) : null

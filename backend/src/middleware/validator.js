@@ -291,14 +291,14 @@ const markMessageAsReadValidation = [
 // ===== VALIDACIONES PARA ASIGNACIONES =====
 const createAssignmentValidation = [
   body('tutorId')
-    .optional()
+    .optional({ nullable: true, checkFalsy: true })
     .isUUID()
     .withMessage('ID de tutor inválido'),
   body('studentId')
     .isUUID()
     .withMessage('ID de estudiante inválido'),
   body('sessionId')
-    .optional()
+    .optional({ nullable: true, checkFalsy: true })
     .isUUID()
     .withMessage('ID de sesión inválido'),
   body('title')

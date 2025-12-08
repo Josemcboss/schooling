@@ -165,15 +165,19 @@ class SessionController {
         logger.error('Failed to send session notification email', emailError);
       }
 
-      // Create notification for tutor
-      await Notification.create({
-        userId: tutor.userId,
-        type: 'session',
-        title: 'Nueva solicitud de sesión',
-        message: `Tienes una nueva solicitud de sesión para ${subject}`,
-        relatedId: session.id,
-        priority: 'high'
-      });
+      // Create notification for tutor (non-blocking)
+      try {
+        await Notification.create({
+          userId: tutor.userId,
+          type: 'session',
+          title: 'Nueva solicitud de sesión',
+          message: `Tienes una nueva solicitud de sesión para ${subject}`,
+          relatedId: session.id,
+          priority: 'high'
+        });
+      } catch (notifError) {
+        logger.warn('Error creating notification for new session', { error: notifError.message });
+      }
 
       const fullSession = await Session.findByPk(session.id, {
         include: [
@@ -368,15 +372,19 @@ class SessionController {
         logger.error('Failed to send confirmation email', emailError);
       }
 
-      // Create notification
-      await Notification.create({
-        userId: session.student.userId,
-        type: 'session',
-        title: 'Sesión confirmada',
-        message: `Tu sesión de ${session.subject} ha sido confirmada`,
-        relatedId: session.id,
-        priority: 'high'
-      });
+      // Create notification (non-blocking)
+      try {
+        await Notification.create({
+          userId: session.student.userId,
+          type: 'session',
+          title: 'Sesión confirmada',
+          message: `Tu sesión de ${session.subject} ha sido confirmada`,
+          relatedId: session.id,
+          priority: 'high'
+        });
+      } catch (notifError) {
+        logger.warn('Error creating notification for confirmed session', { error: notifError.message });
+      }
 
       logger.info('Session confirmed', { sessionId: id, tutorId: session.tutor.id });
       return res.json({ success: true, message: 'Sesión confirmada exitosamente', data: session });
@@ -482,15 +490,19 @@ class SessionController {
         sessionSummary
       });
 
-      // Create notification for student
-      await Notification.create({
-        userId: session.student.userId,
-        type: 'session',
-        title: 'Sesión completada',
-        message: `Tu sesión de ${session.subject} ha sido completada`,
-        relatedId: session.id,
-        priority: 'medium'
-      });
+      // Create notification for student (non-blocking)
+      try {
+        await Notification.create({
+          userId: session.student.userId,
+          type: 'session',
+          title: 'Sesión completada',
+          message: `Tu sesión de ${session.subject} ha sido completada`,
+          relatedId: session.id,
+          priority: 'medium'
+        });
+      } catch (notifError) {
+        logger.warn('Error creating notification for completed session', { error: notifError.message });
+      }
 
       logger.info('Session completed', { sessionId: id });
       return res.json({ success: true, message: 'Sesión completada exitosamente', data: session });
@@ -544,16 +556,20 @@ class SessionController {
         cancelledAt: new Date()
       });
 
-      // Notify the other party
+      // Notify the other party (non-blocking)
       const notifyUserId = session.tutor.userId === user.userId ? session.student.userId : session.tutor.userId;
-      await Notification.create({
-        userId: notifyUserId,
-        type: 'session',
-        title: 'Sesión cancelada',
-        message: `La sesión de ${session.subject} ha sido cancelada${reason ? ': ' + reason : ''}`,
-        relatedId: session.id,
-        priority: 'high'
-      });
+      try {
+        await Notification.create({
+          userId: notifyUserId,
+          type: 'session',
+          title: 'Sesión cancelada',
+          message: `La sesión de ${session.subject} ha sido cancelada${reason ? ': ' + reason : ''}`,
+          relatedId: session.id,
+          priority: 'high'
+        });
+      } catch (notifError) {
+        logger.warn('Error creating notification for cancelled session', { error: notifError.message });
+      }
 
       // Send email notification
       const notifyEmail = session.tutor.userId === user.userId ? session.student.user.email : session.tutor.user.email;
@@ -658,16 +674,20 @@ class SessionController {
         rescheduledAt: new Date()
       });
 
-      // Notify the other party
+      // Notify the other party (non-blocking)
       const notifyUserId = session.tutor.userId === user.userId ? session.student.userId : session.tutor.userId;
-      await Notification.create({
-        userId: notifyUserId,
-        type: 'session',
-        title: 'Sesión reprogramada',
-        message: `La sesión de ${session.subject} ha sido reprogramada`,
-        relatedId: session.id,
-        priority: 'high'
-      });
+      try {
+        await Notification.create({
+          userId: notifyUserId,
+          type: 'session',
+          title: 'Sesión reprogramada',
+          message: `La sesión de ${session.subject} ha sido reprogramada`,
+          relatedId: session.id,
+          priority: 'high'
+        });
+      } catch (notifError) {
+        logger.warn('Error creating notification for rescheduled session', { error: notifError.message });
+      }
 
       logger.info('Session rescheduled', { sessionId: id, rescheduledBy: user.userId });
       return res.json({ success: true, message: 'Sesión reprogramada exitosamente', data: session });
@@ -726,22 +746,32 @@ class SessionController {
   async getStudentSessions(req, res) {
     try {
       const { userId } = req.user;
+      const { studentId } = req.query; // Permitir buscar por studentId específico
       
       if (!userId) {
         logger.warn('getStudentSessions: userId no encontrado en req.user');
         return res.status(401).json({ success: false, message: 'Usuario no autenticado' });
       }
 
-      logger.info(`getStudentSessions: Buscando student para userId: ${userId}`);
+      let student;
 
-      // Encontrar el estudiante
-      const student = await Student.findOne({ 
-        where: { userId }
-      });
+      // Si se proporciona studentId, buscar ese estudiante (para tutores viendo perfil)
+      if (studentId) {
+        logger.info(`getStudentSessions: Buscando student por studentId: ${studentId}`);
+        student = await Student.findOne({ 
+          where: { id: studentId }
+        });
+      } else {
+        // Si no, buscar el estudiante del usuario autenticado
+        logger.info(`getStudentSessions: Buscando student para userId: ${userId}`);
+        student = await Student.findOne({ 
+          where: { userId }
+        });
+      }
       
       if (!student) {
-        logger.info(`No student profile found for userId: ${userId}`);
-        return res.status(404).json({ success: false, message: 'Perfil de estudiante no encontrado', userId });
+        logger.info(`No student profile found`);
+        return res.status(404).json({ success: false, message: 'Perfil de estudiante no encontrado' });
       }
 
       logger.info(`getStudentSessions: Encontrado student ${student.id}, buscando sesiones...`);
@@ -1085,6 +1115,95 @@ class SessionController {
       return res.status(500).json({ 
         success: false, 
         message: 'Error obteniendo conversación',
+        error: process.env.NODE_ENV === 'development' ? err.message : undefined
+      });
+    }
+  }
+
+  /**
+   * GET /api/sessions/pending-requests - Get pending session requests by subject for tutor
+   */
+  async getPendingRequests(req, res) {
+    try {
+      const { userId } = req.user;
+      const { subject } = req.query;
+      
+      if (!userId) {
+        return res.status(401).json({ success: false, message: 'Usuario no autenticado' });
+      }
+
+      logger.info(`getPendingRequests: Buscando solicitudes para tutor userId: ${userId}, subject: ${subject}`);
+
+      // Encontrar el tutor
+      const tutor = await Tutor.findOne({ 
+        where: { userId }
+      });
+      
+      if (!tutor) {
+        return res.status(404).json({ 
+          success: false, 
+          message: 'Perfil de tutor no encontrado'
+        });
+      }
+
+      // Construir condiciones de búsqueda
+      const whereConditions = {
+        tutorId: tutor.id,
+        status: 'scheduled' // Solicitudes pendientes
+      };
+
+      // Filtrar por materia si se proporciona
+      if (subject) {
+        whereConditions.subject = subject;
+      }
+
+      // Obtener sesiones pendientes
+      const pendingSessions = await Session.findAll({
+        where: whereConditions,
+        include: [
+          { 
+            model: Student, 
+            as: 'student', 
+            include: [{ 
+              model: User, 
+              as: 'user',
+              attributes: ['id', 'firstName', 'lastName', 'email', 'avatar']
+            }] 
+          }
+        ],
+        order: [['createdAt', 'DESC']]
+      });
+
+      // Extraer estudiantes únicos de las sesiones
+      const uniqueStudents = [];
+      const studentIds = new Set();
+
+      pendingSessions.forEach(session => {
+        if (session.student && !studentIds.has(session.student.id)) {
+          studentIds.add(session.student.id);
+          uniqueStudents.push({
+            ...session.student.toJSON(),
+            requestedSubject: session.subject,
+            sessionId: session.id,
+            scheduledTime: session.scheduledStartTime
+          });
+        }
+      });
+
+      logger.info(`Found ${uniqueStudents.length} unique students with pending requests`);
+      return res.status(200).json({ 
+        success: true, 
+        data: uniqueStudents,
+        total: uniqueStudents.length
+      });
+    } catch (err) {
+      logger.error('Error in SessionController.getPendingRequests', {
+        error: err.message,
+        stack: err.stack
+      });
+      return res.status(500).json({ 
+        success: false, 
+        message: 'Error obteniendo solicitudes pendientes',
         error: process.env.NODE_ENV === 'development' ? err.message : undefined
       });
     }
