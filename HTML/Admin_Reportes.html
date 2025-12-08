@@ -1010,18 +1010,25 @@
             break;
         }
         
-        const response = await apiService.get(`/admin/reports/revenue?startDate=${startDate.toISOString().split('T')[0]}&endDate=${endDate.toISOString().split('T')[0]}`);
+        const url = `/admin/reports/revenue?startDate=${startDate.toISOString().split('T')[0]}&endDate=${endDate.toISOString().split('T')[0]}`;
+        console.log('🔍 Loading revenue from:', url);
         
-        if (response.success) {
+        const response = await apiService.get(url);
+        console.log('📊 Revenue response:', response);
+        
+        if (response.success && response.data) {
           displayRevenue(response.data);
+        } else {
+          console.warn('⚠️ No data in response:', response);
+          displayRevenue({ totalRevenue: 0, totalPayments: 0, growth: 0 });
         }
       } catch (error) {
-        console.error('Error loading revenue:', error);
+        console.error('❌ Error loading revenue:', error);
         // Mostrar datos de ejemplo
         displayRevenue({ totalRevenue: 0, totalPayments: 0, growth: 0 });
         document.getElementById('revenueStats').innerHTML += `
           <div class="col-12 mt-3">
-            <div class="alert alert-warning">⚠️ No se pudieron cargar los datos de ingresos</div>
+            <div class="alert alert-warning">⚠️ Error: ${error.message || 'No se pudieron cargar los datos de ingresos'}</div>
           </div>
         `;
       }
