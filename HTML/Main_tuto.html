@@ -325,8 +325,14 @@
         try {
             // Construir parámetros de consulta
             const params = new URLSearchParams();
+            
             if (subject) {
+                // Si hay una materia específica seleccionada, solo filtrar por esa
                 params.append('subject', subject);
+            } else if (category && categories[category]) {
+                // Si solo hay categoría, enviar todas las materias de esa categoría
+                const categorySubjects = categories[category].join(',');
+                params.append('subjects', categorySubjects);
             }
 
             // Obtener estudiantes con solicitudes pendientes para el tutor
