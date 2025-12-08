@@ -96,4 +96,4 @@ Write-Host "- Ver INTEGRACION.md para guía completa" -ForegroundColor Cyan
 Write-Host "- Ver CHECKLIST.md para lista de tareas" -ForegroundColor Cyan
 Write-Host ""
 Write-Host "Presiona cualquier tecla para salir..." -ForegroundColor Gray
-$null = $Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown")
+$null = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown')
