@@ -42,7 +42,7 @@ class AdminController {
       // Ingresos totales
       const revenueResult = await Payment.findOne({
         attributes: [[Sequelize.fn('SUM', Sequelize.col('amount')), 'total']],
-        where: { status: 'completed' },
+        where: { status: 'succeeded' },
         raw: true
       });
 
@@ -250,22 +250,22 @@ class AdminController {
         return res.status(403).json({ success: false, message: 'Solo administradores pueden acceder' });
       }
 
-      const { start, end } = req.query;
+      const { startDate, endDate } = req.query;
 
-      if (!start || !end) {
-        return res.status(400).json({ success: false, message: 'start y end son requeridos (YYYY-MM-DD)' });
+      if (!startDate || !endDate) {
+        return res.status(400).json({ success: false, message: 'startDate y endDate son requeridos (YYYY-MM-DD)' });
       }
 
-      const startDate = new Date(start);
-      const endDate = new Date(end);
-      endDate.setHours(23, 59, 59, 999);
+      const start = new Date(startDate);
+      const end = new Date(endDate);
+      end.setHours(23, 59, 59, 999);
 
       // Total de ingresos en el período
       const revenueResult = await Payment.findOne({
         attributes: [[Sequelize.fn('SUM', Sequelize.col('amount')), 'total']],
         where: {
-          status: 'completed',
-          createdAt: { [Op.between]: [startDate, endDate] }
+          status: 'succeeded',
+          createdAt: { [Op.between]: [start, end] }
         },
         raw: true
       });
@@ -280,8 +280,8 @@ class AdminController {
           [Sequelize.fn('COUNT', Sequelize.col('id')), 'count']
         ],
         where: {
-          status: 'completed',
-          createdAt: { [Op.between]: [startDate, endDate] }
+          status: 'succeeded',
+          createdAt: { [Op.between]: [start, end] }
         },
         group: [Sequelize.fn('DATE', Sequelize.col('createdAt'))],
         order: [[Sequelize.fn('DATE', Sequelize.col('createdAt')), 'ASC']],
@@ -291,18 +291,19 @@ class AdminController {
       // Total de transacciones
       const totalTransactions = await Payment.count({
         where: {
-          status: 'completed',
-          createdAt: { [Op.between]: [startDate, endDate] }
+          status: 'succeeded',
+          createdAt: { [Op.between]: [start, end] }
         }
       });
 
       res.json({
         success: true,
         data: {
-          period: { start, end },
+          period: { startDate, endDate },
           totalRevenue: parseFloat(totalRevenue).toFixed(2),
-          totalTransactions,
+          totalPayments: totalTransactions,
           averageTransaction: totalTransactions > 0 ? (totalRevenue / totalTransactions).toFixed(2) : 0,
+          growth: 0,
           revenueByDay: revenueByDay.map(r => ({
             date: r.date,
             amount: parseFloat(r.amount).toFixed(2),
