@@ -171,6 +171,7 @@
     <script src="/JS/themeService.js"></script>
     <script src="/JS/apiService.js"></script>
     <script src="/JS/authService.js"></script>
+    <script src="/JS/RatingService.js"></script>
     
     <script>
         let tutorData = null;
@@ -193,8 +194,22 @@
                     throw new Error('Tutor no encontrado');
                 }
                 
+                // Obtener userId del tutor para cargar ratings
+                const tutorUserId = tutorData.userId || tutorData.user?.id;
+                
+                // Cargar calificaciones del tutor
+                let ratingData = null;
+                if (tutorUserId) {
+                    try {
+                        ratingData = await ratingService.getUserAverageRating(tutorUserId);
+                        console.log('Rating data:', ratingData);
+                    } catch (ratingError) {
+                        console.warn('Error cargando ratings:', ratingError);
+                    }
+                }
+                
                 // Mostrar información
-                displayTutorInfo(tutorData);
+                displayTutorInfo(tutorData, ratingData);
                 
             } catch (error) {
                 console.error('Error cargando perfil:', error);
@@ -243,7 +258,7 @@
             scheduleContainer.innerHTML = html;
         }
         
-        function displayTutorInfo(tutor) {
+        function displayTutorInfo(tutor, ratingData) {
             const firstName = tutor.user?.firstName || tutor.firstName || '';
             const lastName = tutor.user?.lastName || tutor.lastName || '';
             const fullName = `${firstName} ${lastName}`.trim() || 'Tutor';
@@ -252,11 +267,18 @@
             document.getElementById('tutorName').textContent = fullName;
             document.getElementById('tutorAvatar').src = tutor.user?.avatar || tutor.avatar || '/Imagenes/default-avatar.png';
             
-            // Rating
-            const rating = tutor.avgRating || tutor.rating || 0;
+            // Rating - usar datos reales de las calificaciones
+            let rating = 0;
+            let ratingCount = 0;
+            
+            if (ratingData && ratingData.average) {
+                rating = parseFloat(ratingData.average);
+                ratingCount = ratingData.total || 0;
+            }
+            
             const ratingStars = '★'.repeat(Math.floor(rating)) + '☆'.repeat(5 - Math.floor(rating));
             document.getElementById('ratingStars').textContent = ratingStars;
-            document.getElementById('ratingCount').textContent = `(${tutor.ratingsCount || 0} reseñas)`;
+            document.getElementById('ratingCount').textContent = `(${ratingCount} reseña${ratingCount !== 1 ? 's' : ''})`;
             
             // Bio
             const shortBio = tutor.bio ? tutor.bio.substring(0, 100) : 'Tutor profesional';
