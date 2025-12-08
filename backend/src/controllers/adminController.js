@@ -5,6 +5,7 @@
 
 const { User, Session, Payment, Assignment, Rating, Tutor, Student } = require('../models');
 const { Op } = require('sequelize');
+const Sequelize = require('sequelize');
 const sequelize = require('../config/database');
 const logger = require('../utils/logger');
 
@@ -40,7 +41,7 @@ class AdminController {
 
       // Ingresos totales
       const revenueResult = await Payment.findOne({
-        attributes: [[sequelize.fn('SUM', sequelize.col('amount')), 'total']],
+        attributes: [[Sequelize.fn('SUM', Sequelize.col('amount')), 'total']],
         where: { status: 'completed' },
         raw: true
       });
@@ -111,7 +112,7 @@ class AdminController {
       const usersByRole = await User.findAll({
         attributes: [
           'role',
-          [sequelize.fn('COUNT', sequelize.col('id')), 'count']
+          [Sequelize.fn('COUNT', Sequelize.col('id')), 'count']
         ],
         where,
         group: ['role'],
@@ -167,12 +168,12 @@ class AdminController {
         ],
         attributes: [
           'id',
-          [sequelize.fn('COUNT', sequelize.fn('DISTINCT', sequelize.col('sessions.id'))), 'sessionCount'],
-          [sequelize.fn('AVG', sequelize.col('ratingsReceived.score')), 'averageRating'],
-          [sequelize.fn('COUNT', sequelize.fn('DISTINCT', sequelize.col('ratingsReceived.id'))), 'ratingCount']
+          [Sequelize.fn('COUNT', Sequelize.fn('DISTINCT', Sequelize.col('sessions.id'))), 'sessionCount'],
+          [Sequelize.fn('AVG', Sequelize.col('ratingsReceived.rating')), 'averageRating'],
+          [Sequelize.fn('COUNT', Sequelize.fn('DISTINCT', Sequelize.col('ratingsReceived.id'))), 'ratingCount']
         ],
         group: ['Tutor.id', 'user.id'],
-        order: [[sequelize.fn('COUNT', sequelize.fn('DISTINCT', sequelize.col('sessions.id'))), 'DESC']],
+        order: [[Sequelize.fn('COUNT', Sequelize.fn('DISTINCT', Sequelize.col('sessions.id'))), 'DESC']],
         limit: parseInt(limit),
         subQuery: false
       });
@@ -261,7 +262,7 @@ class AdminController {
 
       // Total de ingresos en el período
       const revenueResult = await Payment.findOne({
-        attributes: [[sequelize.fn('SUM', sequelize.col('amount')), 'total']],
+        attributes: [[Sequelize.fn('SUM', Sequelize.col('amount')), 'total']],
         where: {
           status: 'completed',
           createdAt: { [Op.between]: [startDate, endDate] }
@@ -274,16 +275,16 @@ class AdminController {
       // Ingresos por día
       const revenueByDay = await Payment.findAll({
         attributes: [
-          [sequelize.fn('DATE', sequelize.col('createdAt')), 'date'],
-          [sequelize.fn('SUM', sequelize.col('amount')), 'amount'],
-          [sequelize.fn('COUNT', sequelize.col('id')), 'count']
+          [Sequelize.fn('DATE', Sequelize.col('createdAt')), 'date'],
+          [Sequelize.fn('SUM', Sequelize.col('amount')), 'amount'],
+          [Sequelize.fn('COUNT', Sequelize.col('id')), 'count']
         ],
         where: {
           status: 'completed',
           createdAt: { [Op.between]: [startDate, endDate] }
         },
-        group: [sequelize.fn('DATE', sequelize.col('createdAt'))],
-        order: [[sequelize.fn('DATE', sequelize.col('createdAt')), 'ASC']],
+        group: [Sequelize.fn('DATE', Sequelize.col('createdAt'))],
+        order: [[Sequelize.fn('DATE', Sequelize.col('createdAt')), 'ASC']],
         raw: true
       });
 
