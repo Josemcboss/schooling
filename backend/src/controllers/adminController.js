@@ -299,6 +299,29 @@ class AdminController {
         }
       });
 
+      // Calcular crecimiento comparando con período anterior
+      const periodDuration = end - start;
+      const previousEnd = new Date(start);
+      const previousStart = new Date(start - periodDuration);
+      
+      const previousRevenueResult = await Payment.findOne({
+        attributes: [[Sequelize.fn('SUM', Sequelize.col('amount')), 'total']],
+        where: {
+          status: 'succeeded',
+          created_at: { [Op.between]: [previousStart, previousEnd] }
+        },
+        raw: true
+      });
+
+      const previousRevenue = previousRevenueResult?.total || 0;
+      let growth = 0;
+      
+      if (previousRevenue > 0) {
+        growth = ((totalRevenue - previousRevenue) / previousRevenue) * 100;
+      } else if (totalRevenue > 0) {
+        growth = 100; // Si no había ingresos anteriores pero ahora sí, es 100% de crecimiento
+      }
+
       res.json({
         success: true,
         data: {
@@ -306,7 +329,7 @@ class AdminController {
           totalRevenue: parseFloat(totalRevenue).toFixed(2),
           totalPayments: totalTransactions,
           averageTransaction: totalTransactions > 0 ? (totalRevenue / totalTransactions).toFixed(2) : 0,
-          growth: 0,
+          growth: parseFloat(growth).toFixed(1),
           revenueByDay: revenueByDay.map(r => ({
             date: r.date,
             amount: parseFloat(r.amount).toFixed(2),
