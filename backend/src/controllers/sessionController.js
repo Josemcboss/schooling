@@ -803,7 +803,7 @@ class SessionController {
             model: Rating,
             as: 'ratings',
             required: false,
-            attributes: ['id', 'rating', 'comment', 'createdAt']
+            attributes: ['id', 'rating', 'comment', 'createdAt', 'raterUserId', 'ratedUserId']
           }
         ],
         order: [['scheduledStartTime', 'DESC']],
