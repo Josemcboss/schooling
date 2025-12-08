@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel de Administración - Schooling</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/CSS/theme.css" rel="stylesheet">
+  <link rel="stylesheet" href="../CSS/Main.css">
+  
+  <!-- SweetAlert2 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <!-- Service Scripts -->
+  <script src="/JS/config.js"></script>
+  <script src="/JS/themeService.js"></script>
+  <script src="/JS/apiService.js"></script>
+  <script src="/JS/authService.js"></script>
+  <script src="/JS/utils.js"></script>
+  
+  <style>
+    body {
+      background-color: var(--bg-secondary);
+      color: var(--text-primary);
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    .admin-container {
+      padding: 2rem 0;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .page-header {
+      background: var(--card-bg);
+      padding: 2rem;
+      border-radius: 12px;
+      margin-bottom: 2rem;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--card-border);
+    }
+
+    .page-header h1 {
+      color: var(--text-primary);
+      margin-bottom: 0.5rem;
+    }
+
+    .page-header p {
+      color: var(--text-secondary);
+      margin-bottom: 0;
+    }
+
+    /* Tabs Navigation */
+    .admin-tabs {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 1rem;
+      margin-bottom: 2rem;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--card-border);
+    }
+
+    .admin-tabs .nav-tabs {
+      border-bottom: 2px solid var(--border-color);
+    }
+
+    .admin-tabs .nav-link {
+      color: var(--text-secondary);
+      border: none;
+      padding: 0.75rem 1.5rem;
+      font-weight: 500;
+      transition: all 0.3s ease;
+      border-radius: 8px 8px 0 0;
+      margin-bottom: -2px;
+    }
+
+    .admin-tabs .nav-link:hover {
+      background-color: var(--bg-tertiary);
+      color: var(--text-primary);
+    }
+
+    .admin-tabs .nav-link.active {
+      color: var(--primary-color);
+      background-color: transparent;
+      border-bottom: 2px solid var(--primary-color);
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      background: var(--card-bg);
+      padding: 1.5rem;
+      border-radius: 12px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--card-border);
+      border-left: 4px solid var(--primary-color);
+      transition: all 0.3s ease;
+    }
+
+    .stat-card:hover {
+      box-shadow: var(--shadow-md);
+      transform: translateY(-2px);
+    }
+
+    .stat-card.success {
+      border-left-color: var(--accent-color);
+    }
+
+    .stat-card.warning {
+      border-left-color: var(--warning-color);
+    }
+
+    .stat-card.danger {
+      border-left-color: var(--danger-color);
+    }
+
+    .stat-card.info {
+      border-left-color: var(--info-color);
+    }
+
+    .stat-card .icon {
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+      opacity: 0.8;
+    }
+
+    .stat-card .label {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+
+    .stat-card .value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .stat-card .change {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      margin-top: 0.5rem;
+    }
+
+    .stat-card .change.positive {
+      color: var(--accent-color);
+    }
+
+    .stat-card .change.negative {
+      color: var(--danger-color);
+    }
+
+    /* Content Card */
+    .content-card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--card-border);
+      margin-bottom: 2rem;
+    }
+
+    .content-card-header {
+      padding: 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .content-card-header h3 {
+      margin: 0;
+      color: var(--text-primary);
+      font-size: 1.25rem;
+    }
+
+    .content-card-body {
+      padding: 1.5rem;
+    }
+
+    /* Table Styles */
+    .table {
+      color: var(--text-primary);
+      margin-bottom: 0;
+    }
+
+    .table thead th {
+      background-color: var(--bg-tertiary);
+      color: var(--text-primary);
+      font-weight: 600;
+      border-bottom: 2px solid var(--border-color);
+      padding: 1rem;
+    }
+
+    .table tbody td {
+      vertical-align: middle;
+      padding: 1rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .table tbody tr {
+      transition: background-color 0.2s ease;
+    }
+
+    .table tbody tr:hover {
+      background-color: var(--bg-tertiary);
+    }
+
+    /* Badges */
+    .badge {
+      padding: 0.35rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .badge-primary {
+      background-color: var(--primary-color);
+      color: white;
+    }
+
+    .badge-success {
+      background-color: var(--accent-color);
+      color: white;
+    }
+
+    .badge-warning {
+      background-color: var(--warning-color);
+      color: #000;
+    }
+
+    .badge-danger {
+      background-color: var(--danger-color);
+      color: white;
+    }
+
+    .badge-info {
+      background-color: var(--info-color);
+      color: white;
+    }
+
+    .badge-secondary {
+      background-color: var(--secondary-color);
+      color: white;
+    }
+
+    /* User Avatar */
+    .user-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary-color), var(--info-color));
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 0.875rem;
+      flex-shrink: 0;
+    }
+
+    .user-cell {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .user-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .user-info .name {
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .user-info .email {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    /* Buttons */
+    .btn {
+      border-radius: 8px;
+      font-weight: 500;
+      transition: all 0.3s ease;
+    }
+
+    .btn-primary {
+      background-color: var(--primary-color);
+      border-color: var(--primary-color);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+      border-color: var(--primary-hover);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-sm {
+      padding: 0.375rem 0.75rem;
+      font-size: 0.875rem;
+    }
+
+    /* Charts */
+    .chart-container {
+      position: relative;
+      height: 300px;
+      margin-top: 1rem;
+    }
+
+    /* Loading State */
+    .loading-container {
+      text-align: center;
+      padding: 3rem;
+    }
+
+    .spinner-border {
+      color: var(--primary-color);
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 3rem;
+      color: var(--text-secondary);
+    }
+
+    .empty-state-icon {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+      opacity: 0.5;
+    }
+
+    /* Filters */
+    .filters-bar {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .filters-bar .form-select,
+    .filters-bar .form-control {
+      background-color: var(--input-bg);
+      border: 1px solid var(--input-border);
+      color: var(--text-primary);
+    }
+
+    .filters-bar .form-select:focus,
+    .filters-bar .form-control:focus {
+      background-color: var(--input-bg);
+      border-color: var(--primary-color);
+      color: var(--text-primary);
+      box-shadow: 0 0 0 0.2rem rgba(99, 102, 241, 0.25);
+    }
+
+    /* Modal Styles */
+    .modal-content {
+      background-color: var(--modal-bg);
+      border: 1px solid var(--border-color);
+    }
+
+    .modal-header {
+      background-color: var(--modal-header-bg);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .modal-title {
+      color: var(--text-primary);
+    }
+
+    .modal-body {
+      color: var(--text-primary);
+    }
+
+    /* Back Link */
+    .back-link {
+      color: var(--primary-color);
+      text-decoration: none;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+      transition: color 0.3s ease;
+    }
+
+    .back-link:hover {
+      color: var(--primary-hover);
+      text-decoration: underline;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .filters-bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .admin-tabs .nav-link {
+        padding: 0.5rem 1rem;
+        font-size: 0.875rem;
+      }
+
+      .user-cell {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm" style="background-color: var(--navbar-bg) !important;">
+    <div class="container">
+      <a class="navbar-brand" href="../HTML/Main.html" style="color: var(--navbar-text);">
+        <strong>🎓 Schooling</strong>
+      </a>
+      <div class="d-flex align-items-center gap-3">
+        <div id="theme-toggle-container"></div>
+        <span class="badge bg-danger">Admin</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Container -->
+  <div class="container admin-container">
+    <a href="../HTML/Main.html" class="back-link">
+      ← Volver al Dashboard
+    </a>
+
+    <div class="page-header">
+      <h1>Panel de Administración</h1>
+      <p>Gestiona y supervisa toda la plataforma Schooling</p>
+    </div>
+
+    <!-- Tabs Navigation -->
+    <div class="admin-tabs">
+      <ul class="nav nav-tabs" id="adminTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active" id="dashboard-tab" data-bs-toggle="tab" data-bs-target="#dashboard" type="button" role="tab">
+            📊 Dashboard
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="users-tab" data-bs-toggle="tab" data-bs-target="#users" type="button" role="tab">
+            👥 Usuarios
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="sessions-tab" data-bs-toggle="tab" data-bs-target="#sessions" type="button" role="tab">
+            📚 Sesiones
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="tutors-tab" data-bs-toggle="tab" data-bs-target="#tutors" type="button" role="tab">
+            🏆 Top Tutores
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="revenue-tab" data-bs-toggle="tab" data-bs-target="#revenue" type="button" role="tab">
+            💰 Ingresos
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="reports-tab" data-bs-toggle="tab" data-bs-target="#reports" type="button" role="tab">
+            🚨 Reportes
+          </button>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Tab Content -->
+    <div class="tab-content" id="adminTabsContent">
+      <!-- Dashboard Tab -->
+      <div class="tab-pane fade show active" id="dashboard" role="tabpanel">
+        <div class="stats-grid" id="dashboardStats">
+          <div class="loading-container">
+            <div class="spinner-border" role="status">
+              <span class="visually-hidden">Cargando...</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6">
+            <div class="content-card">
+              <div class="content-card-header">
+                <h3>Actividad Reciente</h3>
+              </div>
+              <div class="content-card-body">
+                <div id="recentActivity" class="empty-state">
+                  <div class="empty-state-icon">📈</div>
+                  <p>Cargando actividad...</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="content-card">
+              <div class="content-card-header">
+                <h3>Estadísticas Rápidas</h3>
+              </div>
+              <div class="content-card-body">
+                <div id="quickStats" class="empty-state">
+                  <div class="empty-state-icon">📊</div>
+                  <p>Cargando estadísticas...</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Users Tab -->
+      <div class="tab-pane fade" id="users" role="tabpanel">
+        <div class="content-card">
+          <div class="content-card-header">
+            <h3>Gestión de Usuarios</h3>
+            <button class="btn btn-sm btn-primary" onclick="loadUsers()">🔄 Actualizar</button>
+          </div>
+          <div class="content-card-body">
+            <div class="filters-bar">
+              <select class="form-select" id="roleFilter" style="width: 200px;">
+                <option value="">Todos los roles</option>
+                <option value="student">Estudiantes</option>
+                <option value="tutor">Tutores</option>
+                <option value="admin">Administradores</option>
+              </select>
+              <input type="date" class="form-control" id="startDateFilter" style="width: 200px;">
+              <input type="date" class="form-control" id="endDateFilter" style="width: 200px;">
+              <button class="btn btn-sm btn-primary" onclick="loadUsers()">Filtrar</button>
+            </div>
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Usuario</th>
+                    <th>Rol</th>
+                    <th>Fecha Registro</th>
+                    <th>Último Acceso</th>
+                    <th>Estado</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTableBody">
+                  <tr>
+                    <td colspan="5" class="text-center">
+                      <div class="spinner-border" role="status"></div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sessions Tab -->
+      <div class="tab-pane fade" id="sessions" role="tabpanel">
+        <div class="content-card">
+          <div class="content-card-header">
+            <h3>Estadísticas de Sesiones</h3>
+          </div>
+          <div class="content-card-body">
+            <div class="stats-grid" id="sessionStats">
+              <div class="loading-container">
+                <div class="spinner-border" role="status"></div>
+              </div>
+            </div>
+            <div class="chart-container">
+              <div id="sessionsChart" class="empty-state">
+                <div class="empty-state-icon">📊</div>
+                <p>Visualización de datos próximamente</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Tutors Tab -->
+      <div class="tab-pane fade" id="tutors" role="tabpanel">
+        <div class="content-card">
+          <div class="content-card-header">
+            <h3>Top Tutores del Sistema</h3>
+            <button class="btn btn-sm btn-primary" onclick="loadTopTutors()">🔄 Actualizar</button>
+          </div>
+          <div class="content-card-body">
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Tutor</th>
+                    <th>Sesiones</th>
+                    <th>Calificación</th>
+                    <th>Evaluaciones</th>
+                  </tr>
+                </thead>
+                <tbody id="tutorsTableBody">
+                  <tr>
+                    <td colspan="5" class="text-center">
+                      <div class="spinner-border" role="status"></div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Revenue Tab -->
+      <div class="tab-pane fade" id="revenue" role="tabpanel">
+        <div class="content-card">
+          <div class="content-card-header">
+            <h3>Análisis de Ingresos</h3>
+            <button class="btn btn-sm btn-primary" onclick="loadRevenue()">🔄 Actualizar</button>
+          </div>
+          <div class="content-card-body">
+            <div class="filters-bar">
+              <select class="form-select" id="revenuePeriod" style="width: 200px;">
+                <option value="7d">Últimos 7 días</option>
+                <option value="30d" selected>Últimos 30 días</option>
+                <option value="90d">Últimos 90 días</option>
+                <option value="1y">Último año</option>
+              </select>
+              <button class="btn btn-sm btn-primary" onclick="loadRevenue()">Filtrar</button>
+            </div>
+            <div class="stats-grid" id="revenueStats">
+              <div class="loading-container">
+                <div class="spinner-border" role="status"></div>
+              </div>
+            </div>
+            <div id="revenueDetails" class="mt-4"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reports Tab -->
+      <div class="tab-pane fade" id="reports" role="tabpanel">
+        <div class="content-card">
+          <div class="content-card-header">
+            <h3>Reportes de Usuarios</h3>
+            <button class="btn btn-sm btn-primary" onclick="loadReports()">🔄 Actualizar</button>
+          </div>
+          <div class="content-card-body">
+            <div class="filters-bar">
+              <select class="form-select" id="reportStatusFilter" style="width: 200px;">
+                <option value="">Todos</option>
+                <option value="pending" selected>Pendientes</option>
+                <option value="investigating">Investigando</option>
+                <option value="resolved">Resueltos</option>
+                <option value="dismissed">Desestimados</option>
+              </select>
+              <button class="btn btn-sm btn-primary" onclick="loadReports()">Filtrar</button>
+            </div>
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Usuario Reportado</th>
+                    <th>Reportado Por</th>
+                    <th>Razón</th>
+                    <th>Estado</th>
+                    <th>Fecha</th>
+                    <th>Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="reportsTableBody">
+                  <tr>
+                    <td colspan="6" class="text-center">
+                      <div class="spinner-border" role="status"></div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../JS/reportService.js"></script>
+  <script>
+    // Variables (reportService ya está definido globalmente en ReportService.js)
+    let currentPage = 1;
+    const pageSize = 10;
+    const reportDetailModal = new bootstrap.Modal(document.getElementById('reportDetailModal'));
+
+    // DOM Elements
+    const statusFilter = document.getElementById('statusFilter');
+    const reportsBody = document.getElementById('reportsBody');
+    const noReports = document.getElementById('noReports');
+    const paginationContainer = document.getElementById('paginationContainer');
+    const statsGrid = document.getElementById('statsGrid');
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', async () => {
+      // Esperar un momento para que localStorage se actualice si venimos del login
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
+      if (checkAdminAccess()) {
+        loadStats();
+        loadReports();
+        setupEventListeners();
+      }
+    });
+
+    // Check if user is admin
+    function checkAdminAccess() {
+      try {
+        console.log('=== Checking admin access ===');
+        
+        // Verificar token
+        const token = localStorage.getItem('schooling_token');
+        console.log('Token exists:', !!token);
+        
+        // Verificar userData (usar la key correcta del config)
+        const userData = localStorage.getItem('schooling_user');
+        console.log('userData raw:', userData);
+        
+        if (!userData) {
+          console.error('❌ No user data found');
+          window.location.href = '/HTML/Login.html';
+          return false;
+        }
+        
+        const user = JSON.parse(userData);
+        console.log('✅ Parsed user:', user);
+        console.log('User role:', user.role);
+        console.log('Is admin?:', user.role === 'admin');
+        
+        if (user.role !== 'admin') {
+          console.error('❌ User is not admin (role: ' + user.role + ')');
+          window.location.href = '/HTML/Main.html';
+          return false;
+        }
+        
+        console.log('✅ Admin access granted!');
+        return true;
+      } catch (error) {
+        console.error('❌ Error checking admin access:', error);
+        window.location.href = '/HTML/Login.html';
+        return false;
+      }
+    }
+
+    // Load statistics
+    async function loadStats() {
+      try {
+        const result = await reportService.getReportStats();
+        displayStats(result.data);
+      } catch (error) {
+        console.error('Error loading stats:', error);
+      }
+    }
+
+    // Display statistics
+    function displayStats(data) {
+      const { byStatus } = data;
+      const statusCounts = {};
+      
+      byStatus.forEach(item => {
+        statusCounts[item.status] = item.count;
+      });
+
+      const pending = statusCounts['pending'] || 0;
+      const investigating = statusCounts['investigating'] || 0;
+      const resolved = statusCounts['resolved'] || 0;
+      const dismissed = statusCounts['dismissed'] || 0;
+      const total = pending + investigating + resolved + dismissed;
+
+      statsGrid.innerHTML = `
+        <div class="stat-card danger">
+          <div class="label">Reportes Pendientes</div>
+          <div class="value">${pending}</div>
+        </div>
+        <div class="stat-card warning">
+          <div class="label">Investigando</div>
+          <div class="value">${investigating}</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Resueltos</div>
+          <div class="value">${resolved}</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Total</div>
+          <div class="value">${total}</div>
+        </div>
+      `;
+    }
+
+    // Setup event listeners
+    function setupEventListeners() {
+      statusFilter.addEventListener('change', () => {
+        currentPage = 1;
+        loadReports();
+      });
+    }
+
+    // Load reports
+    async function loadReports() {
+      try {
+        const status = statusFilter.value || 'pending';
+        const offset = (currentPage - 1) * pageSize;
+
+        const result = await reportService.getReports({
+          status: status,
+          limit: pageSize,
+          offset: offset
+        });
+
+        if (result.data.length === 0) {
+          reportsBody.innerHTML = '';
+          noReports.style.display = 'block';
+        } else {
+          noReports.style.display = 'none';
+          displayReports(result.data);
+          displayPagination(result.pagination);
+        }
+      } catch (error) {
+        console.error('Error loading reports:', error);
+        reportsBody.innerHTML = '<tr><td colspan="6" class="text-danger">Error al cargar reportes</td></tr>';
+      }
+    }
+
+    // Display reports
+    function displayReports(reports) {
+      reportsBody.innerHTML = '';
+
+      reports.forEach(report => {
+        const date = new Date(report.createdAt).toLocaleDateString('es-ES');
+        const status = report.status;
+        const statusBadge = reportService.getStatusBadge(status);
+        const reason = reportService.getReasonLabel(report.reason);
+
+        const reportedUser = report.reportedUser;
+        const reporterUser = report.reporter;
+
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>
+            <div class="user-cell">
+              <div class="user-avatar">${reportedUser.firstName.charAt(0)}${reportedUser.lastName.charAt(0)}</div>
+              <div class="user-info">
+                <div class="name">${reportedUser.firstName} ${reportedUser.lastName}</div>
+                <div class="email">${reportedUser.email}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div class="user-cell">
+              <div class="user-avatar">${reporterUser.firstName.charAt(0)}${reporterUser.lastName.charAt(0)}</div>
+              <div class="user-info">
+                <div class="name">${reporterUser.firstName} ${reporterUser.lastName}</div>
+                <div class="email">${reporterUser.email}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="reason-badge">${reason}</span>
+          </td>
+          <td>${statusBadge}</td>
+          <td>${date}</td>
+          <td>
+            <button class="action-btn action-btn-view" onclick="viewReport(${report.id})">
+              Ver Detalles
+            </button>
+          </td>
+        `;
+        reportsBody.appendChild(row);
+      });
+    }
+
+    // View report
+    async function viewReport(reportId) {
+      // This would load the full report details and show them in a modal
+      // For now, we'll show a placeholder
+      reportDetailModal.show();
+      // In a real implementation, you'd fetch the full report details here
+    }
+
+    // Display pagination
+    function displayPagination(pagination) {
+      const { total, limit } = pagination;
+      const totalPages = Math.ceil(total / limit);
+
+      paginationContainer.innerHTML = '';
+
+      if (totalPages <= 1) return;
+
+      const nav = document.createElement('nav');
+      const ul = document.createElement('ul');
+      ul.className = 'pagination justify-content-center';
+
+      // Previous button
+      const prevLi = document.createElement('li');
+      prevLi.className = `page-item ${currentPage === 1 ? 'disabled' : ''}`;
+      prevLi.innerHTML = `
+        <a class="page-link" href="#" onclick="goToPage(${currentPage - 1}); return false;">
+          Anterior
+        </a>
+      `;
+      ul.appendChild(prevLi);
+
+      // Page numbers
+      for (let i = 1; i <= totalPages; i++) {
+        const li = document.createElement('li');
+        li.className = `page-item ${i === currentPage ? 'active' : ''}`;
+        li.innerHTML = `
+          <a class="page-link" href="#" onclick="goToPage(${i}); return false;">
+            ${i}
+          </a>
+        `;
+        ul.appendChild(li);
+      }
+
+      // Next button
+      const nextLi = document.createElement('li');
+      nextLi.className = `page-item ${currentPage === totalPages ? 'disabled' : ''}`;
+      nextLi.innerHTML = `
+        <a class="page-link" href="#" onclick="goToPage(${currentPage + 1}); return false;">
+          Siguiente
+        </a>
+      `;
+      ul.appendChild(nextLi);
+
+      nav.appendChild(ul);
+      paginationContainer.appendChild(nav);
+    }
+
+    // Go to page
+    function goToPage(pageNum) {
+      currentPage = pageNum;
+      loadReports();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  </script>
+
+  <!-- Inicializar tema -->
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      if (window.themeService) {
+        themeService.initThemeToggle('#theme-toggle-container');
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel de Administración - Schooling</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/CSS/theme.css" rel="stylesheet">
+  <link rel="stylesheet" href="../CSS/Main.css">
+  
+  <!-- SweetAlert2 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <!-- Service Scripts -->
+  <script src="/JS/config.js"></script>
+  <script src="/JS/themeService.js"></script>
+  <script src="/JS/apiService.js"></script>
+  <script src="/JS/authService.js"></script>
+  <script src="/JS/utils.js"></script>
+  
+  <style>
+    body {
+      background-color: var(--bg-secondary);
+      color: var(--text-primary);
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    .admin-container {
+      padding: 2rem 0;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .page-header {
+      background: var(--card-bg);
+      padding: 2rem;
+      border-radius: 12px;
+      margin-bottom: 2rem;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--card-border);
+    }
+
+    .page-header h1 {
+      color: var(--text-primary);
+      margin-bottom: 0.5rem;
+    }
+
+    .page-header p {
+      color: var(--text-secondary);
+      margin-bottom: 0;
+    }
+
+    /* Tabs Navigation */
+    .admin-tabs {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 1rem;
+      margin-bottom: 2rem;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--card-border);
+    }
+
+    .admin-tabs .nav-tabs {
+      border-bottom: 2px solid var(--border-color);
+    }
+
+    .admin-tabs .nav-link {
+      color: var(--text-secondary);
+      border: none;
+      padding: 0.75rem 1.5rem;
+      font-weight: 500;
+      transition: all 0.3s ease;
+      border-radius: 8px 8px 0 0;
+      margin-bottom: -2px;
+    }
+
+    .admin-tabs .nav-link:hover {
+      background-color: var(--bg-tertiary);
+      color: var(--text-primary);
+    }
+
+    .admin-tabs .nav-link.active {
+      color: var(--primary-color);
+      background-color: transparent;
+      border-bottom: 2px solid var(--primary-color);
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      background: var(--card-bg);
+      padding: 1.5rem;
+      border-radius: 12px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--card-border);
+      border-left: 4px solid var(--primary-color);
+      transition: all 0.3s ease;
+    }
+
+    .stat-card:hover {
+      box-shadow: var(--shadow-md);
+      transform: translateY(-2px);
+    }
+
+    .stat-card.success {
+      border-left-color: var(--accent-color);
+    }
+
+    .stat-card.warning {
+      border-left-color: var(--warning-color);
+    }
+
+    .stat-card.danger {
+      border-left-color: var(--danger-color);
+    }
+
+    .stat-card.info {
+      border-left-color: var(--info-color);
+    }
+
+    .stat-card .icon {
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+      opacity: 0.8;
+    }
+
+    .stat-card .label {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+
+    .stat-card .value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .stat-card .change {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      margin-top: 0.5rem;
+    }
+
+    .stat-card .change.positive {
+      color: var(--accent-color);
+    }
+
+    .stat-card .change.negative {
+      color: var(--danger-color);
+    }
+
+    /* Content Card */
+    .content-card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--card-border);
+      margin-bottom: 2rem;
+    }
+
+    .content-card-header {
+      padding: 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .content-card-header h3 {
+      margin: 0;
+      color: var(--text-primary);
+      font-size: 1.25rem;
+    }
+
+    .content-card-body {
+      padding: 1.5rem;
+    }
+
+    /* Table Styles */
+    .table {
+      color: var(--text-primary);
+      margin-bottom: 0;
+    }
+
+    .table thead th {
+      background-color: var(--bg-tertiary);
+      color: var(--text-primary);
+      font-weight: 600;
+      border-bottom: 2px solid var(--border-color);
+      padding: 1rem;
+    }
+
+    .table tbody td {
+      vertical-align: middle;
+      padding: 1rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .table tbody tr {
+      transition: background-color 0.2s ease;
+    }
+
+    .table tbody tr:hover {
+      background-color: var(--bg-tertiary);
+    }
+
+    /* Badges */
+    .badge {
+      padding: 0.35rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .badge-primary {
+      background-color: var(--primary-color);
+      color: white;
+    }
+
+    .badge-success {
+      background-color: var(--accent-color);
+      color: white;
+    }
+
+    .badge-warning {
+      background-color: var(--warning-color);
+      color: #000;
+    }
+
+    .badge-danger {
+      background-color: var(--danger-color);
+      color: white;
+    }
+
+    .badge-info {
+      background-color: var(--info-color);
+      color: white;
+    }
+
+    .badge-secondary {
+      background-color: var(--secondary-color);
+      color: white;
+    }
+
+    /* User Avatar */
+    .user-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary-color), var(--info-color));
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 0.875rem;
+      flex-shrink: 0;
+    }
+
+    .user-cell {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .user-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .user-info .name {
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .user-info .email {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    /* Buttons */
+    .btn {
+      border-radius: 8px;
+      font-weight: 500;
+      transition: all 0.3s ease;
+    }
+
+    .btn-primary {
+      background-color: var(--primary-color);
+      border-color: var(--primary-color);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+      border-color: var(--primary-hover);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-sm {
+      padding: 0.375rem 0.75rem;
+      font-size: 0.875rem;
+    }
+
+    /* Charts */
+    .chart-container {
+      position: relative;
+      height: 300px;
+      margin-top: 1rem;
+    }
+
+    /* Loading State */
+    .loading-container {
+      text-align: center;
+      padding: 3rem;
+    }
+
+    .spinner-border {
+      color: var(--primary-color);
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 3rem;
+      color: var(--text-secondary);
+    }
+
+    .empty-state-icon {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+      opacity: 0.5;
+    }
+
+    /* Filters */
+    .filters-bar {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .filters-bar .form-select,
+    .filters-bar .form-control {
+      background-color: var(--input-bg);
+      border: 1px solid var(--input-border);
+      color: var(--text-primary);
+    }
+
+    .filters-bar .form-select:focus,
+    .filters-bar .form-control:focus {
+      background-color: var(--input-bg);
+      border-color: var(--primary-color);
+      color: var(--text-primary);
+      box-shadow: 0 0 0 0.2rem rgba(99, 102, 241, 0.25);
+    }
+
+    /* Modal Styles */
+    .modal-content {
+      background-color: var(--modal-bg);
+      border: 1px solid var(--border-color);
+    }
+
+    .modal-header {
+      background-color: var(--modal-header-bg);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .modal-title {
+      color: var(--text-primary);
+    }
+
+    .modal-body {
+      color: var(--text-primary);
+    }
+
+    /* Back Link */
+    .back-link {
+      color: var(--primary-color);
+      text-decoration: none;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+      transition: color 0.3s ease;
+    }
+
+    .back-link:hover {
+      color: var(--primary-hover);
+      text-decoration: underline;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .filters-bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .admin-tabs .nav-link {
+        padding: 0.5rem 1rem;
+        font-size: 0.875rem;
+      }
+
+      .user-cell {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm" style="background-color: var(--navbar-bg) !important;">
+    <div class="container">
+      <a class="navbar-brand" href="../HTML/Main.html" style="color: var(--navbar-text);">
+        <strong>🎓 Schooling</strong>
+      </a>
+      <div class="d-flex align-items-center gap-3">
+        <div id="theme-toggle-container"></div>
+        <span class="badge bg-danger">Admin</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Container -->
+  <div class="container admin-container">
+    <a href="../HTML/Main.html" class="back-link">
+      ← Volver al Dashboard
+    </a>
+
+    <div class="page-header">
+      <h1>Panel de Administración</h1>
+      <p>Gestiona y supervisa toda la plataforma Schooling</p>
+    </div>
+
+    <!-- Tabs Navigation -->
+    <div class="admin-tabs">
+      <ul class="nav nav-tabs" id="adminTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active" id="dashboard-tab" data-bs-toggle="tab" data-bs-target="#dashboard" type="button" role="tab">
+            📊 Dashboard
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="users-tab" data-bs-toggle="tab" data-bs-target="#users" type="button" role="tab">
+            👥 Usuarios
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="sessions-tab" data-bs-toggle="tab" data-bs-target="#sessions" type="button" role="tab">
+            📚 Sesiones
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="ratings-tab" data-bs-toggle="tab" data-bs-target="#ratings" type="button" role="tab">
+            ⭐ Calificaciones
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="finances-tab" data-bs-toggle="tab" data-bs-target="#finances" type="button" role="tab">
+            💰 Finanzas
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="communication-tab" data-bs-toggle="tab" data-bs-target="#communication" type="button" role="tab">
+            📧 Comunicación
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="settings-tab" data-bs-toggle="tab" data-bs-target="#settings" type="button" role="tab">
+            ⚙️ Configuración
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="analytics-tab" data-bs-toggle="tab" data-bs-target="#analytics" type="button" role="tab">
+            📈 Analytics
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="security-tab" data-bs-toggle="tab" data-bs-target="#security" type="button" role="tab">
+            🔒 Seguridad
+          </button>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Tab Content -->
+    <div class="tab-content" id="adminTabsContent">
+      <!-- Dashboard Tab -->
+      <div class="tab-pane fade show active" id="dashboard" role="tabpanel">
+        <div class="stats-grid" id="dashboardStats">
+          <div class="loading-container">
+            <div class="spinner-border" role="status">
+              <span class="visually-hidden">Cargando...</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6">
+            <div class="content-card">
+              <div class="content-card-header">
+                <h3>Actividad Reciente</h3>
+              </div>
+              <div class="content-card-body">
+                <div id="recentActivity" class="empty-state">
+                  <div class="empty-state-icon">📈</div>
+                  <p>Cargando actividad...</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="content-card">
+              <div class="content-card-header">
+                <h3>Estadísticas Rápidas</h3>
+              </div>
+              <div class="content-card-body">
+                <div id="quickStats" class="empty-state">
+                  <div class="empty-state-icon">📊</div>
+                  <p>Cargando estadísticas...</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Users Tab -->
+      <div class="tab-pane fade" id="users" role="tabpanel">
+        <div class="content-card">
+          <div class="content-card-header">
+            <h3>Gestión de Usuarios</h3>
+            <button class="btn btn-sm btn-primary" onclick="loadUsers()">🔄 Actualizar</button>
+          </div>
+          <div class="content-card-body">
+            <div class="filters-bar">
+              <select class="form-select" id="roleFilter" style="width: 200px;">
+                <option value="">Todos los roles</option>
+                <option value="student">Estudiantes</option>
+                <option value="tutor">Tutores</option>
+                <option value="admin">Administradores</option>
+              </select>
+              <input type="date" class="form-control" id="startDateFilter" style="width: 200px;">
+              <input type="date" class="form-control" id="endDateFilter" style="width: 200px;">
+              <button class="btn btn-sm btn-primary" onclick="loadUsers()">Filtrar</button>
+            </div>
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Usuario</th>
+                    <th>Rol</th>
+                    <th>Fecha Registro</th>
+                    <th>Último Acceso</th>
+                    <th>Estado</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTableBody">
+                  <tr>
+                    <td colspan="5" class="text-center">
+                      <div class="spinner-border" role="status"></div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sessions Tab -->
+      <div class="tab-pane fade" id="sessions" role="tabpanel">
+        <div class="content-card">
+          <div class="content-card-header">
+            <h3>Estadísticas de Sesiones</h3>
+          </div>
+          <div class="content-card-body">
+            <div class="stats-grid" id="sessionStats">
+              <div class="loading-container">
+                <div class="spinner-border" role="status"></div>
+              </div>
+            </div>
+            <div class="chart-container">
+              <div id="sessionsChart" class="empty-state">
+                <div class="empty-state-icon">📊</div>
+                <p>Visualización de datos próximamente</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Tutors Tab -->
+      <div class="tab-pane fade" id="tutors" role="tabpanel">
+        <div class="content-card">
+          <div class="content-card-header">
+            <h3>Top Tutores del Sistema</h3>
+            <button class="btn btn-sm btn-primary" onclick="loadTopTutors()">🔄 Actualizar</button>
+          </div>
+          <div class="content-card-body">
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Tutor</th>
+                    <th>Sesiones</th>
+                    <th>Calificación</th>
+                    <th>Evaluaciones</th>
+                  </tr>
+                </thead>
+                <tbody id="tutorsTableBody">
+                  <tr>
+                    <td colspan="5" class="text-center">
+                      <div class="spinner-border" role="status"></div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Revenue Tab -->
+      <div class="tab-pane fade" id="revenue" role="tabpanel">
+        <div class="content-card">
+          <div class="content-card-header">
+            <h3>Análisis de Ingresos</h3>
+            <button class="btn btn-sm btn-primary" onclick="loadRevenue()">🔄 Actualizar</button>
+          </div>
+          <div class="content-card-body">
+            <div class="filters-bar">
+              <select class="form-select" id="revenuePeriod" style="width: 200px;">
+                <option value="7d">Últimos 7 días</option>
+                <option value="30d" selected>Últimos 30 días</option>
+                <option value="90d">Últimos 90 días</option>
+                <option value="1y">Último año</option>
+              </select>
+              <button class="btn btn-sm btn-primary" onclick="loadRevenue()">Filtrar</button>
+            </div>
+            <div class="stats-grid" id="revenueStats">
+              <div class="loading-container">
+                <div class="spinner-border" role="status"></div>
+              </div>
+            </div>
+            <div id="revenueDetails" class="mt-4"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reports Tab -->
+      <div class="tab-pane fade" id="reports" role="tabpanel">
+        <div class="content-card">
+          <div class="content-card-header">
+            <h3>Reportes de Usuarios</h3>
+            <button class="btn btn-sm btn-primary" onclick="loadReports()">🔄 Actualizar</button>
+          </div>
+          <div class="content-card-body">
+            <div class="filters-bar">
+              <select class="form-select" id="reportStatusFilter" style="width: 200px;">
+                <option value="">Todos</option>
+                <option value="pending" selected>Pendientes</option>
+                <option value="investigating">Investigando</option>
+                <option value="resolved">Resueltos</option>
+                <option value="dismissed">Desestimados</option>
+              </select>
+              <button class="btn btn-sm btn-primary" onclick="loadReports()">Filtrar</button>
+            </div>
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Usuario Reportado</th>
+                    <th>Reportado Por</th>
+                    <th>Razón</th>
+                    <th>Estado</th>
+                    <th>Fecha</th>
+                    <th>Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="reportsTableBody">
+                  <tr>
+                    <td colspan="6" class="text-center">
+                      <div class="spinner-border" role="status"></div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../JS/reportService.js"></script>
+  <script>
+    // Check Admin Access
+    function checkAdminAccess() {
+      try {
+        const token = localStorage.getItem('schooling_token');
+        const userData = localStorage.getItem('schooling_user');
+        
+        if (!userData) {
+          window.location.href = '/HTML/Login.html';
+          return false;
+        }
+        
+        const user = JSON.parse(userData);
+        if (user.role !== 'admin') {
+          window.location.href = '/HTML/Main.html';
+          return false;
+        }
+        
+        return true;
+      } catch (error) {
+        console.error('Error checking admin access:', error);
+        window.location.href = '/HTML/Login.html';
+        return false;
+      }
+    }
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', async () => {
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
+      if (!checkAdminAccess()) return;
+
+      // Initialize theme toggle
+      if (window.themeService) {
+        themeService.initThemeToggle('#theme-toggle-container');
+      }
+
+      // Load initial data
+      await loadDashboard();
+
+      // Setup tab change listeners
+      document.querySelectorAll('[data-bs-toggle="tab"]').forEach(tab => {
+        tab.addEventListener('shown.bs.tab', function (e) {
+          const target = e.target.getAttribute('data-bs-target');
+          handleTabChange(target);
+        });
+      });
+    });
+
+    // Handle Tab Changes
+    function handleTabChange(tabId) {
+      switch(tabId) {
+        case '#users':
+          loadUsers();
+          break;
+        case '#sessions':
+          loadSessionStats();
+          break;
+        case '#tutors':
+          loadTopTutors();
+          break;
+        case '#revenue':
+          loadRevenue();
+          break;
+        case '#reports':
+          loadReports();
+          break;
+      }
+    }
+
+    // Load Dashboard
+    async function loadDashboard() {
+      try {
+        const response = await apiService.get('/admin/reports/system');
+        if (response.success) {
+          displayDashboardStats(response.data);
+          displayQuickStats(response.data);
+        }
+      } catch (error) {
+        console.error('Error loading dashboard:', error);
+        document.getElementById('dashboardStats').innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon">❌</div>
+            <p>Error al cargar estadísticas</p>
+          </div>
+        `;
+      }
+    }
+
+    // Display Dashboard Stats
+    function displayDashboardStats(data) {
+      const statsHtml = `
+        <div class="stat-card">
+          <div class="icon">👥</div>
+          <div class="label">Total Usuarios</div>
+          <div class="value">${data.users.total}</div>
+          <div class="change">${data.users.activeLastWeek} activos esta semana</div>
+        </div>
+        <div class="stat-card success">
+          <div class="icon">👨‍🏫</div>
+          <div class="label">Tutores</div>
+          <div class="value">${data.users.tutors}</div>
+        </div>
+        <div class="stat-card info">
+          <div class="icon">👨‍🎓</div>
+          <div class="label">Estudiantes</div>
+          <div class="value">${data.users.students}</div>
+        </div>
+        <div class="stat-card warning">
+          <div class="icon">📚</div>
+          <div class="label">Sesiones Totales</div>
+          <div class="value">${data.sessions.total}</div>
+          <div class="change">${data.sessions.completionRate}% completadas</div>
+        </div>
+        <div class="stat-card success">
+          <div class="icon">💰</div>
+          <div class="label">Ingresos Totales</div>
+          <div class="value">$${parseFloat(data.payments.revenue).toFixed(2)}</div>
+          <div class="change">${data.payments.total} pagos</div>
+        </div>
+        <div class="stat-card">
+          <div class="icon">⭐</div>
+          <div class="label">Calificaciones</div>
+          <div class="value">${data.ratings.total}</div>
+        </div>
+      `;
+      document.getElementById('dashboardStats').innerHTML = statsHtml;
+    }
+
+    // Display Quick Stats
+    function displayQuickStats(data) {
+      const statsHtml = `
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item d-flex justify-content-between align-items-center" style="background-color: var(--card-bg); color: var(--text-primary); border-color: var(--border-color);">
+            Tasa de Completitud
+            <span class="badge bg-success">${data.sessions.completionRate}%</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between align-items-center" style="background-color: var(--card-bg); color: var(--text-primary); border-color: var(--border-color);">
+            Usuarios Activos (7 días)
+            <span class="badge bg-primary">${data.users.activeLastWeek}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between align-items-center" style="background-color: var(--card-bg); color: var(--text-primary); border-color: var(--border-color);">
+            Ingreso Promedio por Pago
+            <span class="badge bg-info">$${data.payments.total > 0 ? (parseFloat(data.payments.revenue) / data.payments.total).toFixed(2) : '0.00'}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between align-items-center" style="background-color: var(--card-bg); color: var(--text-primary); border-color: var(--border-color);">
+            Sesiones por Usuario
+            <span class="badge bg-warning">${data.users.total > 0 ? (data.sessions.total / data.users.total).toFixed(1) : '0'}</span>
+          </li>
+        </ul>
+      `;
+      document.getElementById('quickStats').innerHTML = statsHtml;
+      
+      // Activity info
+      const activityHtml = `
+        <div class="alert alert-info" style="background-color: var(--primary-light); color: var(--text-primary); border-color: var(--border-color);">
+          <h6 class="alert-heading">📊 Resumen General</h6>
+          <p class="mb-0">
+            La plataforma cuenta con <strong>${data.users.total}</strong> usuarios registrados,
+            de los cuales <strong>${data.users.tutors}</strong> son tutores activos.
+            Se han completado <strong>${data.sessions.completed}</strong> sesiones exitosamente.
+          </p>
+        </div>
+      `;
+      document.getElementById('recentActivity').innerHTML = activityHtml;
+    }
+
+    // Load Users
+    async function loadUsers() {
+      try {
+        const role = document.getElementById('roleFilter')?.value || '';
+        const startDate = document.getElementById('startDateFilter')?.value || '';
+        const endDate = document.getElementById('endDateFilter')?.value || '';
+
+        let url = '/admin/reports/users?';
+        if (startDate && endDate) {
+          url += `startDate=${startDate}&endDate=${endDate}`;
+        }
+
+        const response = await apiService.get(url);
+        if (response.success) {
+          displayUsers(response.data.users, role);
+        }
+      } catch (error) {
+        console.error('Error loading users:', error);
+        document.getElementById('usersTableBody').innerHTML = `
+          <tr><td colspan="5" class="text-center text-danger">Error al cargar usuarios</td></tr>
+        `;
+      }
+    }
+
+    // Display Users
+    function displayUsers(users, roleFilter) {
+      const filteredUsers = roleFilter ? users.filter(u => u.role === roleFilter) : users;
+      
+      if (filteredUsers.length === 0) {
+        document.getElementById('usersTableBody').innerHTML = `
+          <tr><td colspan="5" class="text-center">No se encontraron usuarios</td></tr>
+        `;
+        return;
+      }
+
+      const html = filteredUsers.map(user => {
+        const createdDate = new Date(user.createdAt).toLocaleDateString('es-ES');
+        const lastLogin = user.lastLoginAt 
+          ? new Date(user.lastLoginAt).toLocaleDateString('es-ES')
+          : 'Nunca';
+        
+        const roleColors = {
+          admin: 'danger',
+          tutor: 'primary',
+          student: 'success'
+        };
+
+        return `
+          <tr>
+            <td>
+              <div class="user-cell">
+                <div class="user-avatar">${user.firstName[0]}${user.lastName[0]}</div>
+                <div class="user-info">
+                  <div class="name">${user.firstName} ${user.lastName}</div>
+                  <div class="email">${user.email}</div>
+                </div>
+              </div>
+            </td>
+            <td><span class="badge badge-${roleColors[user.role]}">${user.role}</span></td>
+            <td>${createdDate}</td>
+            <td>${lastLogin}</td>
+            <td><span class="badge badge-success">Activo</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('usersTableBody').innerHTML = html;
+    }
+
+    // Load Session Stats
+    async function loadSessionStats() {
+      try {
+        const response = await apiService.get('/admin/reports/system');
+        if (response.success) {
+          displaySessionStats(response.data.sessions);
+        }
+      } catch (error) {
+        console.error('Error loading session stats:', error);
+      }
+    }
+
+    // Display Session Stats
+    function displaySessionStats(sessions) {
+      const html = `
+        <div class="stat-card">
+          <div class="icon">📚</div>
+          <div class="label">Total Sesiones</div>
+          <div class="value">${sessions.total}</div>
+        </div>
+        <div class="stat-card success">
+          <div class="icon">✅</div>
+          <div class="label">Completadas</div>
+          <div class="value">${sessions.completed}</div>
+        </div>
+        <div class="stat-card info">
+          <div class="icon">📊</div>
+          <div class="label">Tasa de Éxito</div>
+          <div class="value">${sessions.completionRate}%</div>
+        </div>
+        <div class="stat-card warning">
+          <div class="icon">⏳</div>
+          <div class="label">Promedio</div>
+          <div class="value">${sessions.total > 0 ? (sessions.completed / sessions.total * 100).toFixed(1) : 0}%</div>
+        </div>
+      `;
+      document.getElementById('sessionStats').innerHTML = html;
+    }
+
+    // Load Top Tutors
+    async function loadTopTutors() {
+      try {
+        const response = await apiService.get('/admin/reports/top-tutors?limit=20');
+        if (response.success) {
+          displayTopTutors(response.data);
+        }
+      } catch (error) {
+        console.error('Error loading top tutors:', error);
+        document.getElementById('tutorsTableBody').innerHTML = `
+          <tr><td colspan="5" class="text-center text-danger">Error al cargar tutores</td></tr>
+        `;
+      }
+    }
+
+    // Display Top Tutors
+    function displayTopTutors(tutors) {
+      if (!tutors || tutors.length === 0) {
+        document.getElementById('tutorsTableBody').innerHTML = `
+          <tr><td colspan="5" class="text-center">No hay tutores disponibles</td></tr>
+        `;
+        return;
+      }
+
+      const html = tutors.map((tutor, index) => {
+        const avgRating = tutor.averageRating ? parseFloat(tutor.averageRating).toFixed(1) : 'N/A';
+        const stars = avgRating !== 'N/A' ? '⭐'.repeat(Math.round(avgRating)) : '';
+        
+        return `
+          <tr>
+            <td><strong>#${index + 1}</strong></td>
+            <td>
+              <div class="user-cell">
+                <div class="user-avatar">${tutor.user.firstName[0]}${tutor.user.lastName[0]}</div>
+                <div class="user-info">
+                  <div class="name">${tutor.user.firstName} ${tutor.user.lastName}</div>
+                  <div class="email">${tutor.user.email}</div>
+                </div>
+              </div>
+            </td>
+            <td><span class="badge badge-primary">${tutor.sessionCount || 0} sesiones</span></td>
+            <td>
+              <strong>${avgRating}</strong> ${stars}
+            </td>
+            <td>${tutor.ratingCount || 0} evaluaciones</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('tutorsTableBody').innerHTML = html;
+    }
+
+    // Load Revenue
+    async function loadRevenue() {
+      try {
+        const period = document.getElementById('revenuePeriod')?.value || '30d';
+        const response = await apiService.get(`/admin/reports/revenue?period=${period}`);
+        
+        if (response.success) {
+          displayRevenue(response.data);
+        }
+      } catch (error) {
+        console.error('Error loading revenue:', error);
+        document.getElementById('revenueStats').innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon">❌</div>
+            <p>Error al cargar ingresos</p>
+          </div>
+        `;
+      }
+    }
+
+    // Display Revenue
+    function displayRevenue(data) {
+      const html = `
+        <div class="stat-card success">
+          <div class="icon">💰</div>
+          <div class="label">Ingresos Totales</div>
+          <div class="value">$${parseFloat(data.totalRevenue || 0).toFixed(2)}</div>
+        </div>
+        <div class="stat-card info">
+          <div class="icon">📊</div>
+          <div class="label">Pagos Completados</div>
+          <div class="value">${data.totalPayments || 0}</div>
+        </div>
+        <div class="stat-card warning">
+          <div class="icon">💵</div>
+          <div class="label">Promedio por Pago</div>
+          <div class="value">$${data.totalPayments > 0 ? (data.totalRevenue / data.totalPayments).toFixed(2) : '0.00'}</div>
+        </div>
+        <div class="stat-card">
+          <div class="icon">📈</div>
+          <div class="label">Crecimiento</div>
+          <div class="value">${data.growth || 0}%</div>
+        </div>
+      `;
+      document.getElementById('revenueStats').innerHTML = html;
+
+      // Revenue details
+      const detailsHtml = `
+        <div class="alert alert-success" style="background-color: var(--primary-light); color: var(--text-primary); border-color: var(--border-color);">
+          <h6 class="alert-heading">💡 Análisis de Ingresos</h6>
+          <p class="mb-0">
+            En el período seleccionado se han procesado <strong>${data.totalPayments || 0}</strong> pagos,
+            generando un total de <strong>$${parseFloat(data.totalRevenue || 0).toFixed(2)}</strong> en ingresos.
+          </p>
+        </div>
+      `;
+      document.getElementById('revenueDetails').innerHTML = detailsHtml;
+    }
+
+    // Load Reports
+    async function loadReports() {
+      try {
+        const status = document.getElementById('reportStatusFilter')?.value || 'pending';
+        const result = await reportService.getReports({
+          status: status,
+          limit: 50,
+          offset: 0
+        });
+
+        if (result.data && result.data.length > 0) {
+          displayReportsTable(result.data);
+        } else {
+          document.getElementById('reportsTableBody').innerHTML = `
+            <tr><td colspan="6" class="text-center">No hay reportes para mostrar</td></tr>
+          `;
+        }
+      } catch (error) {
+        console.error('Error loading reports:', error);
+        document.getElementById('reportsTableBody').innerHTML = `
+          <tr><td colspan="6" class="text-center text-danger">Error al cargar reportes</td></tr>
+        `;
+      }
+    }
+
+    // Display Reports Table
+    function displayReportsTable(reports) {
+      const html = reports.map(report => {
+        const date = new Date(report.createdAt).toLocaleDateString('es-ES');
+        const statusBadge = reportService.getStatusBadge(report.status);
+        const reason = reportService.getReasonLabel(report.reason);
+
+        return `
+          <tr>
+            <td>
+              <div class="user-cell">
+                <div class="user-avatar">${report.reportedUser.firstName[0]}${report.reportedUser.lastName[0]}</div>
+                <div class="user-info">
+                  <div class="name">${report.reportedUser.firstName} ${report.reportedUser.lastName}</div>
+                  <div class="email">${report.reportedUser.email}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="user-cell">
+                <div class="user-avatar">${report.reporter.firstName[0]}${report.reporter.lastName[0]}</div>
+                <div class="user-info">
+                  <div class="name">${report.reporter.firstName} ${report.reporter.lastName}</div>
+                  <div class="email">${report.reporter.email}</div>
+                </div>
+              </div>
+            </td>
+            <td><span class="badge badge-secondary">${reason}</span></td>
+            <td>${statusBadge}</td>
+            <td>${date}</td>
+            <td>
+              <button class="btn btn-sm btn-primary" onclick="viewReportDetails(${report.id})">
+                Ver Detalles
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('reportsTableBody').innerHTML = html;
+    }
+
+    // View Report Details
+    async function viewReportDetails(reportId) {
+      await Swal.fire({
+        title: 'Detalles del Reporte',
+        text: 'Funcionalidad de detalle de reportes disponible próximamente',
+        icon: 'info',
+        confirmButtonText: 'Entendido'
+      });
+    }
+  </script>
+</body>
+</html>

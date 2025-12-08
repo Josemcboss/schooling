@@ -472,17 +472,12 @@
         </li>
         <li class="nav-item" role="presentation">
           <button class="nav-link" id="tutors-tab" data-bs-toggle="tab" data-bs-target="#tutors" type="button" role="tab">
-            🏆 Top Tutores
+            ⭐ Top Tutores
           </button>
         </li>
         <li class="nav-item" role="presentation">
           <button class="nav-link" id="revenue-tab" data-bs-toggle="tab" data-bs-target="#revenue" type="button" role="tab">
             💰 Ingresos
-          </button>
-        </li>
-        <li class="nav-item" role="presentation">
-          <button class="nav-link" id="reports-tab" data-bs-toggle="tab" data-bs-target="#reports" type="button" role="tab">
-            🚨 Reportes
           </button>
         </li>
       </ul>
@@ -653,55 +648,11 @@
           </div>
         </div>
       </div>
-
-      <!-- Reports Tab -->
-      <div class="tab-pane fade" id="reports" role="tabpanel">
-        <div class="content-card">
-          <div class="content-card-header">
-            <h3>Reportes de Usuarios</h3>
-            <button class="btn btn-sm btn-primary" onclick="loadReports()">🔄 Actualizar</button>
-          </div>
-          <div class="content-card-body">
-            <div class="filters-bar">
-              <select class="form-select" id="reportStatusFilter" style="width: 200px;">
-                <option value="">Todos</option>
-                <option value="pending" selected>Pendientes</option>
-                <option value="investigating">Investigando</option>
-                <option value="resolved">Resueltos</option>
-                <option value="dismissed">Desestimados</option>
-              </select>
-              <button class="btn btn-sm btn-primary" onclick="loadReports()">Filtrar</button>
-            </div>
-            <div class="table-responsive">
-              <table class="table">
-                <thead>
-                  <tr>
-                    <th>Usuario Reportado</th>
-                    <th>Reportado Por</th>
-                    <th>Razón</th>
-                    <th>Estado</th>
-                    <th>Fecha</th>
-                    <th>Acción</th>
-                  </tr>
-                </thead>
-                <tbody id="reportsTableBody">
-                  <tr>
-                    <td colspan="6" class="text-center">
-                      <div class="spinner-border" role="status"></div>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   </div>
 
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="../JS/reportService.js"></script>
   <script>
     // Check Admin Access
     function checkAdminAccess() {
@@ -754,6 +705,9 @@
     // Handle Tab Changes
     function handleTabChange(tabId) {
       switch(tabId) {
+        case '#dashboard':
+          loadDashboard();
+          break;
         case '#users':
           loadUsers();
           break;
@@ -765,9 +719,6 @@
           break;
         case '#revenue':
           loadRevenue();
-          break;
-        case '#reports':
-          loadReports();
           break;
       }
     }
@@ -947,6 +898,13 @@
         }
       } catch (error) {
         console.error('Error loading session stats:', error);
+        // Mostrar datos de ejemplo
+        displaySessionStats({ total: 0, completed: 0, completionRate: 0 });
+        document.getElementById('sessionStats').innerHTML += `
+          <div class="col-12 mt-3">
+            <div class="alert alert-warning">⚠️ No se pudieron cargar las estadísticas de sesiones</div>
+          </div>
+        `;
       }
     }
 
@@ -1032,18 +990,38 @@
     // Load Revenue
     async function loadRevenue() {
       try {
+        // Calcular fechas basado en período
         const period = document.getElementById('revenuePeriod')?.value || '30d';
-        const response = await apiService.get(`/admin/reports/revenue?period=${period}`);
+        const endDate = new Date();
+        const startDate = new Date();
+        
+        switch(period) {
+          case '7d':
+            startDate.setDate(endDate.getDate() - 7);
+            break;
+          case '30d':
+            startDate.setDate(endDate.getDate() - 30);
+            break;
+          case '90d':
+            startDate.setDate(endDate.getDate() - 90);
+            break;
+          case '365d':
+            startDate.setDate(endDate.getDate() - 365);
+            break;
+        }
+        
+        const response = await apiService.get(`/admin/reports/revenue?startDate=${startDate.toISOString().split('T')[0]}&endDate=${endDate.toISOString().split('T')[0]}`);
         
         if (response.success) {
           displayRevenue(response.data);
         }
       } catch (error) {
         console.error('Error loading revenue:', error);
-        document.getElementById('revenueStats').innerHTML = `
-          <div class="empty-state">
-            <div class="empty-state-icon">❌</div>
-            <p>Error al cargar ingresos</p>
+        // Mostrar datos de ejemplo
+        displayRevenue({ totalRevenue: 0, totalPayments: 0, growth: 0 });
+        document.getElementById('revenueStats').innerHTML += `
+          <div class="col-12 mt-3">
+            <div class="alert alert-warning">⚠️ No se pudieron cargar los datos de ingresos</div>
           </div>
         `;
       }
@@ -1086,83 +1064,6 @@
         </div>
       `;
       document.getElementById('revenueDetails').innerHTML = detailsHtml;
-    }
-
-    // Load Reports
-    async function loadReports() {
-      try {
-        const status = document.getElementById('reportStatusFilter')?.value || 'pending';
-        const result = await reportService.getReports({
-          status: status,
-          limit: 50,
-          offset: 0
-        });
-
-        if (result.data && result.data.length > 0) {
-          displayReportsTable(result.data);
-        } else {
-          document.getElementById('reportsTableBody').innerHTML = `
-            <tr><td colspan="6" class="text-center">No hay reportes para mostrar</td></tr>
-          `;
-        }
-      } catch (error) {
-        console.error('Error loading reports:', error);
-        document.getElementById('reportsTableBody').innerHTML = `
-          <tr><td colspan="6" class="text-center text-danger">Error al cargar reportes</td></tr>
-        `;
-      }
-    }
-
-    // Display Reports Table
-    function displayReportsTable(reports) {
-      const html = reports.map(report => {
-        const date = new Date(report.createdAt).toLocaleDateString('es-ES');
-        const statusBadge = reportService.getStatusBadge(report.status);
-        const reason = reportService.getReasonLabel(report.reason);
-
-        return `
-          <tr>
-            <td>
-              <div class="user-cell">
-                <div class="user-avatar">${report.reportedUser.firstName[0]}${report.reportedUser.lastName[0]}</div>
-                <div class="user-info">
-                  <div class="name">${report.reportedUser.firstName} ${report.reportedUser.lastName}</div>
-                  <div class="email">${report.reportedUser.email}</div>
-                </div>
-              </div>
-            </td>
-            <td>
-              <div class="user-cell">
-                <div class="user-avatar">${report.reporter.firstName[0]}${report.reporter.lastName[0]}</div>
-                <div class="user-info">
-                  <div class="name">${report.reporter.firstName} ${report.reporter.lastName}</div>
-                  <div class="email">${report.reporter.email}</div>
-                </div>
-              </div>
-            </td>
-            <td><span class="badge badge-secondary">${reason}</span></td>
-            <td>${statusBadge}</td>
-            <td>${date}</td>
-            <td>
-              <button class="btn btn-sm btn-primary" onclick="viewReportDetails(${report.id})">
-                Ver Detalles
-              </button>
-            </td>
-          </tr>
-        `;
-      }).join('');
-
-      document.getElementById('reportsTableBody').innerHTML = html;
-    }
-
-    // View Report Details
-    async function viewReportDetails(reportId) {
-      await Swal.fire({
-        title: 'Detalles del Reporte',
-        text: 'Funcionalidad de detalle de reportes disponible próximamente',
-        icon: 'info',
-        confirmButtonText: 'Entendido'
-      });
     }
   </script>
 </body>
