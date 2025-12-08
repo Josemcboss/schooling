@@ -219,6 +219,8 @@ class SessionChat {
     setupUI() {
         const messageInput = document.getElementById('chatMessageInput');
         const sendButton = document.getElementById('chatSendButton');
+        const attachButton = document.getElementById('chatAttachButton');
+        const fileInput = document.getElementById('chatFileInput');
 
         // Enviar mensaje al hacer click en el botón
         sendButton?.addEventListener('click', () => this.sendMessage());
@@ -234,6 +236,16 @@ class SessionChat {
         // Indicador de escritura
         messageInput?.addEventListener('input', () => {
             this.handleTyping();
+        });
+
+        // Botón de adjuntar archivo
+        attachButton?.addEventListener('click', () => {
+            fileInput?.click();
+        });
+
+        // Selección de archivo
+        fileInput?.addEventListener('change', (e) => {
+            this.handleFileSelection(e);
         });
     }
 
@@ -300,6 +312,210 @@ class SessionChat {
     }
 
     /**
+     * Maneja la selección de archivo
+     */
+    async handleFileSelection(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        // Validar tamaño (10MB máximo)
+        const maxSize = 10 * 1024 * 1024; // 10MB
+        if (file.size > maxSize) {
+            this.showError('El archivo es demasiado grande. Tamaño máximo: 10MB');
+            event.target.value = ''; // Limpiar input
+            return;
+        }
+
+        // Validar tipo de archivo (solo imágenes por ahora)
+        const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+        if (!allowedTypes.includes(file.type)) {
+            this.showError('Solo se permiten archivos de imagen (JPG, PNG, GIF, WEBP)');
+            event.target.value = '';
+            return;
+        }
+
+        // Mostrar preview
+        this.showImagePreview(file);
+    }
+
+    /**
+     * Muestra un preview de la imagen antes de enviar
+     */
+    showImagePreview(file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const previewHtml = `
+                <div id="imagePreviewContainer" class="image-preview-container">
+                    <div class="image-preview-header">
+                        <span>Enviar imagen</span>
+                        <button type="button" class="btn-close btn-close-white" onclick="sessionChat.cancelImageUpload()"></button>
+                    </div>
+                    <div class="image-preview-body">
+                        <img src="${e.target.result}" alt="Preview" class="image-preview-img">
+                        <div class="image-preview-info">
+                            <small>${file.name} (${this.formatFileSize(file.size)})</small>
+                        </div>
+                    </div>
+                    <div class="image-preview-footer">
+                        <input type="text" id="imageCaption" class="form-control" placeholder="Agregar un mensaje (opcional)..." maxlength="500">
+                        <button type="button" class="btn btn-primary mt-2" onclick="sessionChat.sendImage()">
+                            <i class="bi bi-send-fill"></i> Enviar
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            // Agregar preview al chat
+            const chatContainer = document.querySelector('.chat-container');
+            if (chatContainer) {
+                const previewDiv = document.createElement('div');
+                previewDiv.innerHTML = previewHtml;
+                chatContainer.appendChild(previewDiv.firstElementChild);
+            }
+        };
+        reader.readAsDataURL(file);
+    }
+
+    /**
+     * Cancela el envío de imagen
+     */
+    cancelImageUpload() {
+        const preview = document.getElementById('imagePreviewContainer');
+        if (preview) {
+            preview.remove();
+        }
+        
+        // Limpiar input de archivo
+        const fileInput = document.getElementById('chatFileInput');
+        if (fileInput) {
+            fileInput.value = '';
+        }
+    }
+
+    /**
+     * Envía la imagen al servidor
+     */
+    async sendImage() {
+        const fileInput = document.getElementById('chatFileInput');
+        const file = fileInput?.files[0];
+        
+        if (!file) {
+            this.showError('No hay archivo seleccionado');
+            return;
+        }
+
+        const captionInput = document.getElementById('imageCaption');
+        const caption = captionInput?.value.trim() || '';
+
+        // Mostrar indicador de carga
+        this.showUploadProgress();
+
+        try {
+            // Obtener token
+            const token = (typeof authService !== 'undefined' && authService.getToken) 
+                ? authService.getToken() 
+                : localStorage.getItem('accessToken');
+
+            if (!token) {
+                throw new Error('No hay token de autenticación');
+            }
+
+            // Crear FormData
+            const formData = new FormData();
+            formData.append('file', file);
+
+            // Subir archivo
+            const uploadResponse = await fetch(`${CONFIG.API_BASE_URL}/messages/upload`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                },
+                body: formData
+            });
+
+            if (!uploadResponse.ok) {
+                const errorData = await uploadResponse.json();
+                throw new Error(errorData.message || 'Error al subir la imagen');
+            }
+
+            const uploadData = await uploadResponse.json();
+            const fileInfo = uploadData.data;
+
+            // Crear mensaje con la imagen
+            const messageData = {
+                conversationId: this.conversation.id,
+                content: caption || 'Imagen',
+                senderId: this.userId,
+                receiverId: this.getReceiverId(),
+                messageType: 'image',
+                attachments: [{
+                    name: fileInfo.originalName,
+                    url: fileInfo.url,
+                    type: fileInfo.mimetype,
+                    size: fileInfo.size
+                }]
+            };
+
+            if (this.isConnected) {
+                // Enviar por Socket.io
+                this.socket.emit('message:send', messageData);
+            } else {
+                this.messageQueue.push(messageData);
+                this.showError('Sin conexión. La imagen se enviará cuando se reconecte.');
+            }
+
+            // Limpiar preview y input
+            this.cancelImageUpload();
+            this.hideUploadProgress();
+
+        } catch (error) {
+            console.error('Error al enviar imagen:', error);
+            this.showError(error.message || 'Error al enviar la imagen');
+            this.hideUploadProgress();
+        }
+    }
+
+    /**
+     * Muestra indicador de progreso de subida
+     */
+    showUploadProgress() {
+        const preview = document.getElementById('imagePreviewContainer');
+        if (preview) {
+            const overlay = document.createElement('div');
+            overlay.id = 'uploadProgressOverlay';
+            overlay.className = 'upload-progress-overlay';
+            overlay.innerHTML = `
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Subiendo...</span>
+                </div>
+                <p class="mt-2">Subiendo imagen...</p>
+            `;
+            preview.appendChild(overlay);
+        }
+    }
+
+    /**
+     * Oculta indicador de progreso
+     */
+    hideUploadProgress() {
+        const overlay = document.getElementById('uploadProgressOverlay');
+        if (overlay) {
+            overlay.remove();
+        }
+    }
+
+    /**
+     * Formatea el tamaño del archivo
+     */
+    formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+    }
+
+    /**
      * Maneja el indicador de escritura
      */
     handleTyping() {
@@ -361,9 +577,26 @@ class SessionChat {
         const senderName = isOwnMessage ? 'Tú' : (message.sender?.firstName || 'Usuario');
         const timestamp = this.formatTimestamp(message.createdAt);
 
+        // Construir contenido del mensaje según el tipo
+        let messageContent = '';
+        
+        if (message.messageType === 'image' && message.attachments && message.attachments.length > 0) {
+            // Mensaje con imagen
+            const attachment = message.attachments[0];
+            messageContent = `
+                <div class="message-image-container">
+                    <img src="${attachment.url}" alt="${attachment.name}" class="message-image" onclick="sessionChat.viewImage('${attachment.url}', '${attachment.name}')">
+                </div>
+                ${message.content && message.content !== 'Imagen' ? `<div class="message-content">${this.escapeHtml(message.content)}</div>` : ''}
+            `;
+        } else {
+            // Mensaje de texto normal
+            messageContent = `<div class="message-content">${this.escapeHtml(message.content)}</div>`;
+        }
+
         messageEl.innerHTML = `
             <div class="message-sender">${this.escapeHtml(senderName)}</div>
-            <div class="message-content">${this.escapeHtml(message.content)}</div>
+            ${messageContent}
             <div class="message-time">${timestamp}</div>
         `;
 
@@ -377,6 +610,28 @@ class SessionChat {
                 messageEl.style.transform = 'translateY(0)';
             }, 10);
         }
+    }
+
+    /**
+     * Abre la imagen en un modal para verla en grande
+     */
+    viewImage(url, name) {
+        const modalHtml = `
+            <div id="imageViewModal" class="image-view-modal" onclick="this.remove()">
+                <div class="image-view-content" onclick="event.stopPropagation()">
+                    <button type="button" class="btn-close btn-close-white image-view-close" onclick="document.getElementById('imageViewModal').remove()"></button>
+                    <img src="${url}" alt="${name}" class="image-view-img">
+                    <div class="image-view-footer">
+                        <span>${this.escapeHtml(name)}</span>
+                        <a href="${url}" download="${name}" class="btn btn-sm btn-light">
+                            <i class="bi bi-download"></i> Descargar
+                        </a>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        document.body.insertAdjacentHTML('beforeend', modalHtml);
     }
 
     /**
