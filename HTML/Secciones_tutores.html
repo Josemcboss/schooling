@@ -453,13 +453,27 @@
         } else if (session.status === 'completed') {
             // Sesión completada - mostrar botón de calificar solo si no ha calificado
             // Verificar si el tutor ya calificó al estudiante
+            console.log('Checking completed session ratings:', {
+                sessionId: session.id,
+                ratings: session.ratings,
+                currentUserId
+            });
+            
             const tutorRating = session.ratings?.find(r => r.raterUserId === currentUserId);
+            console.log('Tutor rating found:', tutorRating);
+            
             if (!tutorRating) {
-                actionButtons = `
-                    <button class="btn btn-sm btn-warning btn-action" onclick="rateStudent('${escapeAttr(session.id)}', '${escapeAttr(session.student?.userId || '')}')">
-                        <span class="material-icons" style="font-size: 0.9rem;">star</span> Calificar Estudiante
-                    </button>
-                `;
+                // Obtener el userId del estudiante
+                const studentUserId = session.student?.userId || session.student?.user?.id;
+                console.log('Student userId:', studentUserId);
+                
+                if (studentUserId) {
+                    actionButtons = `
+                        <button class="btn btn-sm btn-warning btn-action" onclick="rateStudent('${escapeAttr(session.id)}', '${escapeAttr(studentUserId)}')">
+                            <span class="material-icons" style="font-size: 0.9rem;">star</span> Calificar Estudiante
+                        </button>
+                    `;
+                }
             }
         }
 
