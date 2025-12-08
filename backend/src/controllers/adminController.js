@@ -256,9 +256,12 @@ class AdminController {
         return res.status(400).json({ success: false, message: 'startDate y endDate son requeridos (YYYY-MM-DD)' });
       }
 
-      // Crear fechas en UTC para evitar problemas de zona horaria
+      // Crear fechas que cubran todo el día sin importar zona horaria
+      // Usar inicio del día de startDate y fin del día siguiente de endDate
       const start = new Date(startDate + 'T00:00:00.000Z');
-      const end = new Date(endDate + 'T23:59:59.999Z');
+      const end = new Date(endDate);
+      end.setDate(end.getDate() + 1); // Agregar 1 día
+      end.setHours(23, 59, 59, 999); // Fin del día siguiente
 
       // Total de ingresos en el período
       const revenueResult = await Payment.findOne({
