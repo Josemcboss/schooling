@@ -167,8 +167,8 @@ class NotificationService {
     if ('Notification' in window && Notification.permission === 'granted') {
       const browserNotif = new Notification(notification.title, {
         body: notification.message,
-        icon: '/Imagenes/logo.svg',
-        badge: '/Imagenes/logo.svg',
+        icon: '/Imagenes/logo2.png',
+        badge: '/Imagenes/logo2.png',
         tag: notification.id
       });
 
