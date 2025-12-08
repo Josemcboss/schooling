@@ -49,7 +49,7 @@ class TutorController {
       const results = tutors.map(t => {
         const data = t.toJSON();
         const ratings = data.ratingsReceived || [];
-        const avgRating = ratings.length ? (ratings.reduce((s, r) => s + r.score, 0) / ratings.length) : 0;
+        const avgRating = ratings.length ? (ratings.reduce((s, r) => s + (r.rating || 0), 0) / ratings.length) : 0;
         return { ...data, avgRating, ratingsCount: ratings.length };
       }).filter(t => (minRating ? t.avgRating >= parseFloat(minRating) : true));
 
@@ -97,7 +97,7 @@ class TutorController {
 
       const data = tutor.toJSON();
       const ratings = data.ratingsReceived || [];
-      const avgRating = ratings.length ? (ratings.reduce((s, r) => s + r.score, 0) / ratings.length) : 0;
+      const avgRating = ratings.length ? (ratings.reduce((s, r) => s + (r.rating || 0), 0) / ratings.length) : 0;
 
       return res.json({ 
         success: true, 

@@ -420,6 +420,9 @@
                 <button class="btn btn-sm btn-danger btn-action" onclick="rejectSession('${escapeAttr(session.id)}')">
                     Rechazar
                 </button>
+                <button class="btn btn-sm btn-info btn-action" title="Inicia la sesión para control de tiempo" onclick="startSession('${escapeAttr(session.id)}')">
+                    <span class="material-icons" style="font-size: 0.9rem; vertical-align: middle;">play_arrow</span> Iniciar
+                </button>
             `;
         } else if (session.status === 'confirmed') {
             // Sesión aceptada - puede iniciarla o completarla directamente
@@ -485,18 +488,25 @@
         if (session.status === 'completed') {
             // Sesión completada - puede calificar al estudiante o eliminar
             const user = authService.getCurrentUser();
-            const hasRatedStudent = session.ratings && session.ratings.some(r => r.raterUserId === user.userId);
+            
+            // Obtener el userId del estudiante de forma segura
+            const studentUserId = session.student?.userId || session.student?.user?.id || session.studentUserId;
+            
+            // Verificar si YO (tutor) ya califiqué AL ESTUDIANTE
+            const hasRatedStudent = session.ratings && session.ratings.some(r => 
+                r.raterUserId === user.userId && r.ratedUserId === studentUserId
+            );
             
             actionButtons = `
-                ${!hasRatedStudent ? `
-                <button class="btn btn-sm btn-warning btn-action" onclick="rateStudent('${escapeAttr(session.id)}', '${escapeAttr(session.student.userId)}', '${escapeAttr(studentName)}')">
+                ${!hasRatedStudent && studentUserId ? `
+                <button class="btn btn-sm btn-warning btn-action" onclick="rateStudent('${escapeAttr(session.id)}', '${escapeAttr(studentUserId)}', '${escapeAttr(studentName)}')">
                     <span class="material-icons" style="font-size: 1rem;">star</span> Calificar Estudiante
                 </button>
-                ` : `
+                ` : hasRatedStudent ? `
                 <span class="badge bg-success" style="font-size: 0.85rem;">
                     <span class="material-icons" style="font-size: 0.85rem; vertical-align: middle;">check</span> Estudiante calificado
                 </span>
-                `}
+                ` : ''}
                 <button class="btn btn-sm btn-outline-danger btn-action" onclick="deleteSession('${escapeAttr(session.id)}')">
                     <span class="material-icons" style="font-size: 1rem;">delete</span> Eliminar
                 </button>
@@ -964,28 +974,39 @@
      */
     async function rateStudent(sessionId, studentUserId, studentName) {
         const { value: formValues } = await Swal.fire({
-            title: `Calificar a ${studentName}`,
+            title: `<span style="color: #2c3e50 !important; font-weight: 600 !important;">Calificar a ${studentName}</span>`,
             html: `
                 <div style="text-align: left;">
-                    <label class="form-label fw-bold">Calificación (1-5 estrellas)</label>
+                    <label class="form-label" style="color: #2c3e50 !important; font-weight: 600;">Calificación (1-5 estrellas)</label>
                     <div class="mb-3">
-                        <select id="ratingScore" class="form-select">
-                            <option value="">Selecciona una calificación</option>
-                            <option value="5">⭐⭐⭐⭐⭐ Excelente</option>
-                            <option value="4">⭐⭐⭐⭐ Muy Bueno</option>
-                            <option value="3">⭐⭐⭐ Bueno</option>
-                            <option value="2">⭐⭐ Regular</option>
-                            <option value="1">⭐ Necesita Mejorar</option>
+                        <select id="ratingScore" class="form-select" style="font-size: 1.1rem; padding: 0.75rem; color: #1a1a1a !important;">
+                            <option value="" style="color: #1a1a1a !important;">Selecciona una calificación</option>
+                            <option value="5" style="color: #1a1a1a !important;">⭐⭐⭐⭐⭐ Excelente</option>
+                            <option value="4" style="color: #1a1a1a !important;">⭐⭐⭐⭐ Muy Bueno</option>
+                            <option value="3" style="color: #1a1a1a !important;">⭐⭐⭐ Bueno</option>
+                            <option value="2" style="color: #1a1a1a !important;">⭐⭐ Regular</option>
+                            <option value="1" style="color: #1a1a1a !important;">⭐ Necesita Mejorar</option>
                         </select>
                     </div>
-                    <label class="form-label fw-bold">Comentario (opcional)</label>
-                    <textarea id="ratingComment" class="form-control" rows="3" placeholder="Comparte tu experiencia con el estudiante..."></textarea>
+                    <label class="form-label" style="color: #2c3e50 !important; font-weight: 600;">Comentario (opcional)</label>
+                    <textarea id="ratingComment" class="form-control" rows="3" placeholder="Comparte tu experiencia con el estudiante..." style="color: #1a1a1a !important;"></textarea>
                 </div>
             `,
             showCancelButton: true,
             confirmButtonText: 'Enviar Calificación',
             cancelButtonText: 'Cancelar',
-            confirmButtonColor: '#007bff',
+            confirmButtonColor: '#ffc107',
+            customClass: {
+                title: 'swal-title-dark'
+            },
+            didOpen: () => {
+                // Forzar estilos oscuros en el título
+                const title = document.querySelector('.swal2-title');
+                if (title) {
+                    title.style.color = '#2c3e50';
+                    title.style.fontWeight = '600';
+                }
+            },
             preConfirm: () => {
                 const score = document.getElementById('ratingScore').value;
                 const comment = document.getElementById('ratingComment').value;
@@ -1012,6 +1033,24 @@
             });
 
             showMessage('Calificación enviada exitosamente', 'success');
+            
+            // Verificar si ambos ya calificaron antes de eliminar
+            try {
+                const session = allSessions.find(s => s.id === sessionId);
+                const user = authService.getCurrentUser();
+                
+                // Contar cuántas calificaciones tiene esta sesión (incluida la recién creada)
+                const ratingCount = (session?.ratings?.length || 0) + 1;
+                
+                // Si ya hay 2 calificaciones (tutor→estudiante y estudiante→tutor), eliminar
+                if (ratingCount >= 2) {
+                    await apiService.delete(`/sessions/${sessionId}`);
+                    console.log('Sesión eliminada: ambos usuarios calificaron');
+                }
+            } catch (deleteError) {
+                console.warn('No se pudo eliminar la sesión automáticamente:', deleteError);
+            }
+            
             await loadSessions();
         } catch (error) {
             console.error('Error rating student:', error);
@@ -1025,18 +1064,6 @@
      */
     function openSessionChat(sessionId) {
         window.location.href = `/HTML/Session_Detail.html?id=${sessionId}`;
-    }
-
-    /**
-     * Calificar estudiante
-     */
-    function rateStudent(sessionId, studentUserId) {
-        if (!studentUserId) {
-            showMessage('Error: No se pudo obtener la información del estudiante', 'error');
-            return;
-        }
-        // Redirigir a la página de calificar con los parámetros
-        window.location.href = `/HTML/Calificar_Sesion.html?sessionId=${sessionId}&toUserId=${studentUserId}`;
     }
 
     // Inicializar cuando DOM esté listo

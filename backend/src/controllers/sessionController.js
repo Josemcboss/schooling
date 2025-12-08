@@ -423,8 +423,9 @@ class SessionController {
         return res.status(403).json({ success: false, message: 'No autorizado para iniciar esta sesión' });
       }
 
-      if (session.status !== 'confirmed') {
-        return res.status(400).json({ success: false, message: 'La sesión debe estar confirmada antes de iniciarse' });
+      // Permitir iniciar sesiones en estado 'scheduled' o 'confirmed'
+      if (session.status !== 'confirmed' && session.status !== 'scheduled') {
+        return res.status(400).json({ success: false, message: 'La sesión debe estar programada o confirmada para iniciarse' });
       }
 
       await session.update({ 
@@ -877,6 +878,7 @@ class SessionController {
       // Obtener sesiones del tutor con includes necesarios
       const sessions = await Session.findAll({
         where: { tutorId: tutor.id },
+        logging: console.log, // Enable SQL logging
         include: [
           { 
             model: Student, 
@@ -908,6 +910,12 @@ class SessionController {
       });
 
       logger.info(`Retrieved ${sessions.length} sessions for tutor ${tutor.id}`);
+      
+      // Debug: Log each session status
+      sessions.forEach(session => {
+        console.log(`Session ${session.id}: status=${session.status}, tutorId=${session.tutorId}, studentId=${session.studentId}`);
+      });
+      
       return res.status(200).json({ success: true, data: sessions });
     } catch (err) {
       console.error('DETAILED ERROR in getTutorSessions:', err);

@@ -287,6 +287,8 @@
 
                 const data = await apiService.get('/tutors/search', filters);
                 hideLoading();
+                
+                console.log('Tutores recibidos:', data.tutors); // Debug: Ver datos de tutores
 
                 if (!data.tutors || data.tutors.length === 0) {
                     profesorList.innerHTML = `
@@ -329,7 +331,7 @@
                                         ${specialties}
                                     </p>
                                     <div class="d-flex align-items-center gap-2">
-                                        <small class="text-warning">${ratingStars} (${tutor.ratingsCount || 0})</small>
+                                        <small class="text-warning fw-bold" style="font-size: 1rem; letter-spacing: 1px;">${ratingStars} <span style="color: #6c757d;">(${tutor.ratingsCount || 0})</span></small>
                                         <small class="text-success fw-bold">$${tutor.hourlyRate || 25}/hora</small>
                                     </div>
                                 </div>

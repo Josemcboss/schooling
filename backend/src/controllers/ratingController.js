@@ -59,16 +59,18 @@ class RatingController {
         return res.status(400).json({ success: false, message: 'No puedes calificar a este usuario en esta sesión' });
       }
 
-      // Validar que no haya calificación previa para esta sesión
-      // El constraint de BD permite solo una calificación por sesión
+      // Validar que este usuario no haya calificado previamente en esta sesión
       const existingRating = await Rating.findOne({
-        where: { sessionId }
+        where: { 
+          sessionId,
+          raterUserId 
+        }
       });
 
       if (existingRating) {
         return res.status(400).json({ 
           success: false, 
-          message: 'Ya existe una calificación para esta sesión' 
+          message: 'Ya has calificado esta sesión' 
         });
       }
 

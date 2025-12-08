@@ -35,9 +35,8 @@ const apiLimiter = rateLimit({
   },
   // Skip rate limiting en desarrollo si se desea
   skip: (req) => {
-    // Opcional: no aplicar rate limiting en desarrollo
-    // return config.isDevelopment;
-    return false;
+    // No aplicar rate limiting en desarrollo
+    return config.env === 'development';
   }
 });
 
