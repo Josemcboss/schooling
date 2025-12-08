@@ -851,12 +851,9 @@
      * Rechazar solicitud de sesión
      */
     async function rejectSession(sessionId) {
-        const reason = prompt('¿Razón de rechazo?');
-        if (reason === null) return;
-
         try {
             showLoading('Rechazando sesión...');
-            await sessionService.rejectSession(sessionId, reason);
+            await sessionService.rejectSession(sessionId, '');
             showMessage('Solicitud rechazada', 'success');
             await loadSessions();
         } catch (error) {
@@ -925,12 +922,9 @@
      * Cancelar sesión
      */
     async function cancelSession(sessionId) {
-        const reason = prompt('¿Razón de la cancelación?');
-        if (reason === null) return;
-
         try {
             showLoading('Cancelando sesión...');
-            await sessionService.cancelSession(sessionId, reason);
+            await sessionService.cancelSession(sessionId, '');
             showMessage('Sesión cancelada correctamente', 'success');
             await loadSessions();
         } catch (error) {
@@ -944,19 +938,6 @@
      * Eliminar sesión completada
      */
     async function deleteSession(sessionId) {
-        const result = await Swal.fire({
-            title: '¿Eliminar sesión?',
-            text: 'Esta acción no se puede deshacer',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#d33',
-            cancelButtonColor: '#6c757d',
-            confirmButtonText: 'Sí, eliminar',
-            cancelButtonText: 'Cancelar'
-        });
-
-        if (!result.isConfirmed) return;
-
         try {
             showLoading('Eliminando sesión...');
             await sessionService.deleteSession(sessionId);

@@ -889,27 +889,14 @@
      * Eliminar sesión
      */
     async function deleteSession(sessionId) {
-        const result = await Swal.fire({
-            title: '¿Eliminar sesión?',
-            text: 'Esta acción no se puede deshacer',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#dc3545',
-            cancelButtonColor: '#6c757d',
-            confirmButtonText: 'Sí, eliminar',
-            cancelButtonText: 'Cancelar'
-        });
-
-        if (!result.isConfirmed) return;
-
         try {
             showLoading('Eliminando sesión...');
             await sessionService.deleteSession(sessionId);
-            Swal.fire('¡Eliminada!', 'Sesión eliminada correctamente', 'success');
+            showMessage('Sesión eliminada correctamente', 'success');
             await loadSessions();
         } catch (error) {
             console.error('Error deleting session:', error);
-            Swal.fire('Error', error.message || 'Error al eliminar sesión', 'error');
+            showMessage('Error al eliminar sesión', 'error');
         }
         hideLoading();
     }
@@ -990,12 +977,9 @@
      * Cancelar sesión
      */
     async function cancelSession(sessionId) {
-        const reason = prompt('¿Razón de la cancelación?');
-        if (reason === null) return;
-
         try {
             showLoading('Cancelando sesión...');
-            await sessionService.cancelSession(sessionId, reason);
+            await sessionService.cancelSession(sessionId, '');
             showMessage('Sesión cancelada correctamente', 'success');
             await loadSessions();
         } catch (error) {

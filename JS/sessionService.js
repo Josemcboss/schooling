@@ -218,7 +218,48 @@ class SessionService {
         return {
             pending: sessions.filter(s => s.status === 'scheduled'), // 'scheduled' = pending/solicitud
             accepted: sessions.filter(s => s.status === 'confirmed' || s.status === 'in-progress'), // 'confirmed' = accepted/programada
-            completed: sessions.filter(s => s.status === 'completed'),
+            completed: sessions.filter(s => {
+                if (s.status !== 'completed') return false;
+                
+                // Si no hay ratings, mostrar la sesión
+                if (!s.ratings || s.ratings.length === 0) {
+                    console.log(`Session ${s.id}: No ratings, showing`);
+                    return true;
+                }
+                
+                // Obtener los user IDs del tutor y estudiante
+                const tutorUserId = s.tutor?.userId || s.tutor?.user?.id;
+                const studentUserId = s.student?.userId || s.student?.user?.id;
+                
+                console.log(`Session ${s.id}: tutorUserId=${tutorUserId}, studentUserId=${studentUserId}`);
+                console.log(`Session ${s.id}: ratings FULL=`, s.ratings);
+                
+                // Log detallado de cada rating
+                s.ratings.forEach((r, idx) => {
+                    console.log(`  Rating ${idx}:`, {
+                        id: r.id,
+                        raterUserId: r.raterUserId,
+                        ratedUserId: r.ratedUserId,
+                        rating: r.rating,
+                        comment: r.comment,
+                        allKeys: Object.keys(r)
+                    });
+                });
+                
+                console.log(`Session ${s.id}: ratings=`, s.ratings.map(r => ({ raterUserId: r.raterUserId, ratedUserId: r.ratedUserId })));
+                
+                // Verificar si ambos han calificado
+                const tutorRated = s.ratings.some(r => r.raterUserId === tutorUserId);
+                const studentRated = s.ratings.some(r => r.raterUserId === studentUserId);
+                
+                console.log(`Session ${s.id}: tutorRated=${tutorRated}, studentRated=${studentRated}`);
+                
+                // Solo mostrar si al menos uno NO ha calificado
+                const shouldShow = !(tutorRated && studentRated);
+                console.log(`Session ${s.id}: shouldShow=${shouldShow}`);
+                
+                return shouldShow;
+            }),
             cancelled: sessions.filter(s => s.status === 'cancelled')
         };
     }

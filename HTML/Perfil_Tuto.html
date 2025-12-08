@@ -405,6 +405,17 @@
                     ratingHTML += '</div>';
                 }
                 
+                // Agregar botón "Ver todas las calificaciones" si hay calificaciones
+                if (count > 0) {
+                    ratingHTML += `
+                        <div class="text-center mt-3">
+                            <a href="/HTML/Ver_Calificaciones.html?userId=${userId}" class="btn btn-sm btn-outline-primary">
+                                Ver todas las calificaciones
+                            </a>
+                        </div>
+                    `;
+                }
+                
                 ratingsSection.innerHTML = ratingHTML;
                 
                 // Actualizar el badge en el header también
