@@ -260,11 +260,11 @@
             
             // Calcular ganancias solo de sesiones completadas
             const completedSessions = sessions.filter(session => session.status === 'completed');
-            const totalEarnings = completedSessions.reduce((sum, session) => sum + (session.price || 0), 0);
+            const totalEarnings = completedSessions.reduce((sum, session) => sum + (parseFloat(session.price) || 0), 0);
             
             // Actualizar interfaz
             document.getElementById('totalSessions').textContent = activeSessions.length;
-            document.getElementById('totalEarnings').textContent = `$${totalEarnings.toFixed(2)}`;
+            document.getElementById('totalEarnings').textContent = `$${Number(totalEarnings).toFixed(2)}`;
         } catch (error) {
             console.error('Error cargando estadísticas:', error);
             // Intentar cargar stats como fallback
