@@ -343,12 +343,13 @@ class SessionChat {
      */
     showImagePreview(file) {
         const reader = new FileReader();
+        const self = this; // Guardar referencia
         reader.onload = (e) => {
             const previewHtml = `
                 <div id="imagePreviewContainer" class="image-preview-container">
                     <div class="image-preview-header">
                         <span>Enviar imagen</span>
-                        <button type="button" class="btn-close btn-close-white" onclick="sessionChat.cancelImageUpload()"></button>
+                        <button type="button" class="btn-close btn-close-white" id="cancelImageBtn"></button>
                     </div>
                     <div class="image-preview-body">
                         <img src="${e.target.result}" alt="Preview" class="image-preview-img">
@@ -358,20 +359,21 @@ class SessionChat {
                     </div>
                     <div class="image-preview-footer">
                         <input type="text" id="imageCaption" class="form-control" placeholder="Agregar un mensaje (opcional)..." maxlength="500">
-                        <button type="button" class="btn btn-primary mt-2" onclick="sessionChat.sendImage()">
+                        <button type="button" class="btn btn-primary mt-2" id="sendImageBtn">
                             <i class="bi bi-send-fill"></i> Enviar
                         </button>
                     </div>
                 </div>
             `;
             
-            // Agregar preview al chat
-            const chatContainer = document.querySelector('.chat-container');
-            if (chatContainer) {
-                const previewDiv = document.createElement('div');
-                previewDiv.innerHTML = previewHtml;
-                chatContainer.appendChild(previewDiv.firstElementChild);
-            }
+            // Agregar preview al body
+            const previewDiv = document.createElement('div');
+            previewDiv.innerHTML = previewHtml;
+            document.body.appendChild(previewDiv.firstElementChild);
+            
+            // Agregar event listeners
+            document.getElementById('cancelImageBtn').addEventListener('click', () => self.cancelImageUpload());
+            document.getElementById('sendImageBtn').addEventListener('click', () => self.sendImage());
         };
         reader.readAsDataURL(file);
     }
@@ -585,7 +587,7 @@ class SessionChat {
             const attachment = message.attachments[0];
             messageContent = `
                 <div class="message-image-container">
-                    <img src="${attachment.url}" alt="${attachment.name}" class="message-image" onclick="sessionChat.viewImage('${attachment.url}', '${attachment.name}')">
+                    <img src="${attachment.url}" alt="${attachment.name}" class="message-image" data-image-url="${attachment.url}" data-image-name="${attachment.name}">
                 </div>
                 ${message.content && message.content !== 'Imagen' ? `<div class="message-content">${this.escapeHtml(message.content)}</div>` : ''}
             `;
@@ -601,6 +603,16 @@ class SessionChat {
         `;
 
         messagesContainer.appendChild(messageEl);
+        
+        // Agregar event listener a la imagen si existe
+        if (message.messageType === 'image') {
+            const imgEl = messageEl.querySelector('.message-image');
+            if (imgEl) {
+                imgEl.addEventListener('click', () => {
+                    this.viewImage(imgEl.dataset.imageUrl, imgEl.dataset.imageName);
+                });
+            }
+        }
 
         if (animate) {
             // Animación de entrada
@@ -617,9 +629,9 @@ class SessionChat {
      */
     viewImage(url, name) {
         const modalHtml = `
-            <div id="imageViewModal" class="image-view-modal" onclick="this.remove()">
-                <div class="image-view-content" onclick="event.stopPropagation()">
-                    <button type="button" class="btn-close btn-close-white image-view-close" onclick="document.getElementById('imageViewModal').remove()"></button>
+            <div id="imageViewModal" class="image-view-modal">
+                <div class="image-view-content">
+                    <button type="button" class="btn-close btn-close-white image-view-close" id="closeImageModal"></button>
                     <img src="${url}" alt="${name}" class="image-view-img">
                     <div class="image-view-footer">
                         <span>${this.escapeHtml(name)}</span>
@@ -632,6 +644,17 @@ class SessionChat {
         `;
         
         document.body.insertAdjacentHTML('beforeend', modalHtml);
+        
+        // Agregar event listeners
+        const modal = document.getElementById('imageViewModal');
+        const closeBtn = document.getElementById('closeImageModal');
+        
+        closeBtn.addEventListener('click', () => modal.remove());
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.remove();
+            }
+        });
     }
 
     /**
