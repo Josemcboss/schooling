@@ -288,7 +288,7 @@
             
             if (averageRating && averageRating.average) {
                 const average = parseFloat(averageRating.average).toFixed(1);
-                const count = averageRating.count || 0;
+                const count = averageRating.total || 0;
                 
                 let ratingHTML = `
                     <div class="d-flex justify-content-center align-items-center mb-3">

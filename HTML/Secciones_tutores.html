@@ -1034,22 +1034,8 @@
 
             showMessage('Calificación enviada exitosamente', 'success');
             
-            // Verificar si ambos ya calificaron antes de eliminar
-            try {
-                const session = allSessions.find(s => s.id === sessionId);
-                const user = authService.getCurrentUser();
-                
-                // Contar cuántas calificaciones tiene esta sesión (incluida la recién creada)
-                const ratingCount = (session?.ratings?.length || 0) + 1;
-                
-                // Si ya hay 2 calificaciones (tutor→estudiante y estudiante→tutor), eliminar
-                if (ratingCount >= 2) {
-                    await apiService.delete(`/sessions/${sessionId}`);
-                    console.log('Sesión eliminada: ambos usuarios calificaron');
-                }
-            } catch (deleteError) {
-                console.warn('No se pudo eliminar la sesión automáticamente:', deleteError);
-            }
+            // Ya no eliminamos la sesión automáticamente para preservar las calificaciones
+            // Las sesiones completadas se mantienen para histórico
             
             await loadSessions();
         } catch (error) {

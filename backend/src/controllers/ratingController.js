@@ -336,7 +336,7 @@ class RatingController {
    */
   async updateUserAverageRating(userId) {
     try {
-      const sequelize = require('../config/database');
+      const { sequelize } = require('../models');
       const result = await Rating.findOne({
         attributes: [
           [sequelize.fn('AVG', sequelize.col('rating')), 'average'],
@@ -354,7 +354,7 @@ class RatingController {
         logger.info(`Updated rating for user ${userId}: ${user.averageRating} (${user.totalRatings} ratings)`);
       }
     } catch (error) {
-      logger.error('Error updating user average rating', { error: error.message, userId });
+      logger.error('Error updating user average rating', { error: error.message, stack: error.stack, userId });
     }
   }
 }

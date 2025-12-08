@@ -14,6 +14,8 @@
 
   <script src="../JS/config.js"></script>
   <script src="../JS/themeService.js"></script>
+  <script src="../JS/apiService.js"></script>
+  <script src="../JS/authService.js"></script>
   
   <style>
     :root {
@@ -22,20 +24,32 @@
       --text-color: #1f2937;
       --border-color: #e5e7eb;
       --light-bg: #f9fafb;
+      --card-bg: #ffffff;
+      --hover-bg: #f3f4f6;
+    }
+
+    [data-theme="dark"] {
+      --text-color: #f3f4f6;
+      --border-color: #374151;
+      --light-bg: #111827;
+      --card-bg: #1f2937;
+      --hover-bg: #374151;
     }
 
     body {
       background-color: var(--light-bg);
       color: var(--text-color);
+      transition: background-color 0.3s ease, color 0.3s ease;
     }
 
     .ratings-container {
-      background: white;
+      background: var(--card-bg);
       border-radius: 12px;
       padding: 2rem;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
       max-width: 900px;
       margin: 2rem auto;
+      transition: background-color 0.3s ease;
     }
 
     .rating-summary {
@@ -356,8 +370,7 @@
     // Get user ID from URL parameter
     const userId = new URLSearchParams(window.location.search).get('userId');
 
-    // Variables
-    const ratingService = new RatingService();
+    // Variables (ratingService ya está definido globalmente en RatingService.js)
     let currentPage = 1;
     const pageSize = 5;
 
@@ -381,7 +394,8 @@
       try {
         // Load average rating
         const avgResult = await ratingService.getUserAverageRating(userId);
-        displayAverageRating(avgResult.data);
+        console.log('Average rating result:', avgResult);
+        displayAverageRating(avgResult);
 
         // Load individual ratings
         const offset = (currentPage - 1) * pageSize;
@@ -392,13 +406,19 @@
           order: 'DESC'
         });
 
-        if (result.data.length === 0 && currentPage === 1) {
+        console.log('Ratings result:', result);
+
+        // Extraer data y pagination
+        const ratings = result.data || result || [];
+        const pagination = result.pagination || { total: 0, limit: pageSize, offset: offset };
+
+        if (ratings.length === 0 && currentPage === 1) {
           noRatings.style.display = 'block';
           ratingsList.innerHTML = '';
         } else {
           noRatings.style.display = 'none';
-          displayRatings(result.data);
-          displayPagination(result.pagination);
+          displayRatings(ratings);
+          displayPagination(pagination);
         }
       } catch (error) {
         console.error('Error loading ratings:', error);
@@ -408,12 +428,16 @@
 
     // Display average rating
     function displayAverageRating(data) {
-      if (data.total === 0) {
+      console.log('Displaying average rating:', data);
+      
+      if (!data || data.total === 0) {
         ratingSummary.style.display = 'none';
+        noRatings.style.display = 'block';
         return;
       }
 
       ratingSummary.style.display = 'block';
+      noRatings.style.display = 'none';
       const average = parseFloat(data.average);
 
       // Display average score
@@ -462,24 +486,41 @@
     function displayRatings(ratings) {
       ratingsList.innerHTML = '';
 
+      if (!ratings || ratings.length === 0) {
+        ratingsList.innerHTML = '<p class="text-muted text-center">No hay calificaciones para mostrar</p>';
+        return;
+      }
+
       ratings.forEach(rating => {
-        const stars = '★'.repeat(rating.score) + '☆'.repeat(5 - rating.score);
+        // El backend devuelve raterUser en lugar de fromUser
+        const rater = rating.raterUser || rating.fromUser;
+        
+        if (!rater) {
+          console.warn('Rating sin información del usuario:', rating);
+          return;
+        }
+
+        const stars = '★'.repeat(rating.rating || rating.score || 0) + '☆'.repeat(5 - (rating.rating || rating.score || 0));
         const date = new Date(rating.createdAt).toLocaleDateString('es-ES', {
           year: 'numeric',
           month: 'short',
           day: 'numeric'
         });
 
+        const firstName = rater.firstName || 'Usuario';
+        const lastName = rater.lastName || '';
+        const email = rater.email || '';
+
         const ratingHTML = `
           <div class="rating-item">
             <div class="rating-header">
               <div class="user-info">
                 <div class="user-avatar">
-                  ${rating.fromUser.firstName.charAt(0)}${rating.fromUser.lastName.charAt(0)}
+                  ${firstName.charAt(0)}${lastName.charAt(0)}
                 </div>
                 <div class="user-details">
-                  <h6>${rating.fromUser.firstName} ${rating.fromUser.lastName}</h6>
-                  <div class="email">${rating.fromUser.email}</div>
+                  <h6>${firstName} ${lastName}</h6>
+                  ${email ? `<div class="email">${email}</div>` : ''}
                   <div class="rating-date">${date}</div>
                 </div>
               </div>

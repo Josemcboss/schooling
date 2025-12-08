@@ -267,6 +267,20 @@ module.exports = (sequelize) => {
       as: 'tutor',
       onDelete: 'CASCADE'
     });
+
+    // Relación N:1 con User (quien califica)
+    Rating.belongsTo(models.User, {
+      foreignKey: 'raterUserId',
+      as: 'rater',
+      onDelete: 'CASCADE'
+    });
+
+    // Relación N:1 con User (quien es calificado)
+    Rating.belongsTo(models.User, {
+      foreignKey: 'ratedUserId',
+      as: 'rated',
+      onDelete: 'CASCADE'
+    });
   };
 
   return Rating;
