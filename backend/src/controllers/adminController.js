@@ -265,7 +265,7 @@ class AdminController {
         attributes: [[Sequelize.fn('SUM', Sequelize.col('amount')), 'total']],
         where: {
           status: 'succeeded',
-          createdAt: { [Op.between]: [start, end] }
+          created_at: { [Op.between]: [start, end] }
         },
         raw: true
       });
@@ -275,16 +275,16 @@ class AdminController {
       // Ingresos por día
       const revenueByDay = await Payment.findAll({
         attributes: [
-          [Sequelize.fn('DATE', Sequelize.col('createdAt')), 'date'],
+          [Sequelize.fn('DATE', Sequelize.col('created_at')), 'date'],
           [Sequelize.fn('SUM', Sequelize.col('amount')), 'amount'],
           [Sequelize.fn('COUNT', Sequelize.col('id')), 'count']
         ],
         where: {
           status: 'succeeded',
-          createdAt: { [Op.between]: [start, end] }
+          created_at: { [Op.between]: [start, end] }
         },
-        group: [Sequelize.fn('DATE', Sequelize.col('createdAt'))],
-        order: [[Sequelize.fn('DATE', Sequelize.col('createdAt')), 'ASC']],
+        group: [Sequelize.fn('DATE', Sequelize.col('created_at'))],
+        order: [[Sequelize.fn('DATE', Sequelize.col('created_at')), 'ASC']],
         raw: true
       });
 
@@ -292,7 +292,7 @@ class AdminController {
       const totalTransactions = await Payment.count({
         where: {
           status: 'succeeded',
-          createdAt: { [Op.between]: [start, end] }
+          created_at: { [Op.between]: [start, end] }
         }
       });
 
