@@ -895,6 +895,12 @@ class SessionController {
               as: 'user',
               attributes: ['id', 'firstName', 'lastName', 'email', 'avatar']
             }] 
+          },
+          {
+            model: Rating,
+            as: 'ratings',
+            required: false,
+            attributes: ['id', 'rating', 'comment', 'createdAt', 'raterUserId', 'ratedUserId']
           }
         ],
         order: [['scheduledStartTime', 'DESC']],
