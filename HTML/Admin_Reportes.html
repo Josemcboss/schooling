@@ -631,11 +631,11 @@
           </div>
           <div class="content-card-body">
             <div class="filters-bar">
-              <select class="form-select" id="revenuePeriod" style="width: 200px;">
+              <select class="form-select" id="revenuePeriod" style="width: 200px;" onchange="loadRevenue()">
                 <option value="7d">Últimos 7 días</option>
                 <option value="30d" selected>Últimos 30 días</option>
                 <option value="90d">Últimos 90 días</option>
-                <option value="1y">Último año</option>
+                <option value="365d">Último año</option>
               </select>
               <button class="btn btn-sm btn-primary" onclick="loadRevenue()">Filtrar</button>
             </div>
