@@ -632,10 +632,8 @@
           <div class="content-card-body">
             <div class="filters-bar">
               <select class="form-select" id="revenuePeriod" style="width: 200px;" onchange="loadRevenue()">
-                <option value="7d">Últimos 7 días</option>
-                <option value="30d" selected>Últimos 30 días</option>
-                <option value="90d">Últimos 90 días</option>
-                <option value="365d">Último año</option>
+                <option value="3d">Últimos 3 días</option>
+                <option value="7d" selected>Últimos 7 días</option>
               </select>
               <button class="btn btn-sm btn-primary" onclick="loadRevenue()">Filtrar</button>
             </div>
@@ -996,17 +994,11 @@
         const startDate = new Date();
         
         switch(period) {
+          case '3d':
+            startDate.setDate(endDate.getDate() - 3);
+            break;
           case '7d':
             startDate.setDate(endDate.getDate() - 7);
-            break;
-          case '30d':
-            startDate.setDate(endDate.getDate() - 30);
-            break;
-          case '90d':
-            startDate.setDate(endDate.getDate() - 90);
-            break;
-          case '365d':
-            startDate.setDate(endDate.getDate() - 365);
             break;
         }
         
