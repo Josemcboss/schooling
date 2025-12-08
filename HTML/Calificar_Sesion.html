@@ -547,8 +547,8 @@
       // Prepare data
       const data = {
         sessionId,
-        toUserId,
-        rating: parseInt(selectedScore)
+        ratedUserId: toUserId,
+        score: parseInt(selectedScore)
       };
 
       // Only add comment if it has a value
@@ -574,7 +574,7 @@
         loadingSpinner.classList.remove('active');
         
         // Mostrar mensaje de éxito con SweetAlert2
-        const stars = '⭐'.repeat(data.rating);
+        const stars = '⭐'.repeat(data.score);
         await Swal.fire({
           icon: 'success',
           title: '¡Calificación Enviada!',
@@ -586,7 +586,7 @@
               ${stars}
             </div>
             <div style="font-size: 0.9rem; color: #666;">
-              ${data.rating} ${data.rating === 1 ? 'estrella' : 'estrellas'}
+              ${data.score} ${data.score === 1 ? 'estrella' : 'estrellas'}
             </div>
           `,
           confirmButtonText: 'Continuar',

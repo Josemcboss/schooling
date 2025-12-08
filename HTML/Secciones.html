@@ -887,16 +887,16 @@
             return;
         }
 
-        // Obtener el ID del tutor
-        let tutorId = session.tutorId || session.tutor?.id;
+        // Obtener el userId del tutor (no el tutorId)
+        let tutorUserId = session.tutor?.userId || session.tutor?.user?.id;
         
-        if (!tutorId) {
+        if (!tutorUserId) {
             showMessage('Error: No se pudo obtener la información del tutor', 'error');
             return;
         }
 
         // Redirigir a la página de calificar con los parámetros
-        window.location.href = `/HTML/Calificar_Sesion.html?sessionId=${sessionId}&toUserId=${tutorId}`;
+        window.location.href = `/HTML/Calificar_Sesion.html?sessionId=${sessionId}&toUserId=${tutorUserId}`;
     }
 
     // Inicializar cuando DOM esté listo

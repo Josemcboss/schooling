@@ -279,6 +279,21 @@
 <script>
     // Variable global para almacenar todas las sesiones
     let allSessions = [];
+    let currentUserId = null;
+
+    // Obtener userId del usuario actual
+    async function getCurrentUserId() {
+        try {
+            const token = localStorage.getItem('schooling_token');
+            if (!token) return null;
+            
+            const payload = JSON.parse(atob(token.split('.')[1]));
+            return payload.userId;
+        } catch (error) {
+            console.error('Error getting current user ID:', error);
+            return null;
+        }
+    }
 
     /**
      * Funciones de utilidad para UI
@@ -435,6 +450,17 @@
                     Cancelar
                 </button>
             `;
+        } else if (session.status === 'completed') {
+            // Sesión completada - mostrar botón de calificar solo si no ha calificado
+            // Verificar si el tutor ya calificó al estudiante
+            const tutorRating = session.ratings?.find(r => r.raterUserId === currentUserId);
+            if (!tutorRating) {
+                actionButtons = `
+                    <button class="btn btn-sm btn-warning btn-action" onclick="rateStudent('${escapeAttr(session.id)}', '${escapeAttr(session.student?.userId || '')}')">
+                        <span class="material-icons" style="font-size: 0.9rem;">star</span> Calificar Estudiante
+                    </button>
+                `;
+            }
         }
 
         // ⭐ SEGURO: Escapar nombres de usuario
@@ -876,6 +902,18 @@
         window.location.href = `/HTML/Session_Detail.html?id=${sessionId}`;
     }
 
+    /**
+     * Calificar estudiante
+     */
+    function rateStudent(sessionId, studentUserId) {
+        if (!studentUserId) {
+            showMessage('Error: No se pudo obtener la información del estudiante', 'error');
+            return;
+        }
+        // Redirigir a la página de calificar con los parámetros
+        window.location.href = `/HTML/Calificar_Sesion.html?sessionId=${sessionId}&toUserId=${studentUserId}`;
+    }
+
     // Inicializar cuando DOM esté listo
     document.addEventListener('DOMContentLoaded', async () => {
         // Verificar autenticación
@@ -887,6 +925,9 @@
             }, 2000);
             return;
         }
+
+        // Obtener userId actual
+        currentUserId = await getCurrentUserId();
         
         // Obtener usuario desde localStorage (ya guardado al login)
         const user = authService.getCurrentUser();
