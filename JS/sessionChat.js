@@ -424,7 +424,7 @@ class SessionChat {
 
             // Crear FormData
             const formData = new FormData();
-            formData.append('file', file);
+            formData.append('attachment', file); // Backend expects 'attachment' field name
 
             // Subir archivo
             const uploadResponse = await fetch(`${CONFIG.API_BASE_URL}/messages/upload`, {
