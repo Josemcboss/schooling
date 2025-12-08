@@ -59,7 +59,15 @@ module.exports = {
         });
       }
 
-      // Add unique constraint
+      // Remove old unique constraint on session_id
+      try {
+        await queryInterface.removeConstraint('ratings', 'ratings_session_id');
+        console.log('✅ Removed old session_id unique constraint');
+      } catch (err) {
+        console.log('⚠️  Old constraint may not exist');
+      }
+
+      // Add new unique constraint
       try {
         await queryInterface.addConstraint('ratings', {
           fields: ['session_id', 'rater_user_id', 'rated_user_id'],
