@@ -821,15 +821,46 @@ async function showWithdrawalModal() {
                 
                 <label class="form-label mt-3">Método de Retiro *</label>
                 <select id="withdrawMethod" class="form-select">
-                    <option value="bank_transfer">🏦 Transferencia Bancaria (1-3 días)</option>
-                    <option value="paypal">💳 PayPal (Instantáneo)</option>
-                    <option value="stripe">💰 Stripe (1-2 días)</option>
+                    <option value="bank_transfer">🏦 Transferencia Bancaria</option>
+                    <option value="paypal">💳 PayPal</option>
+                    <option value="stripe">💰 Stripe</option>
                 </select>
                 
-                <label class="form-label mt-3">Detalles de la Cuenta *</label>
-                <input type="text" id="accountDetails" class="form-control" 
-                       placeholder="ej: IBAN, Email PayPal, o Cuenta Stripe">
-                <small class="text-muted">Esta información es confidencial y segura</small>
+                <div id="accountDetailsSection" class="mt-3">
+                    <!-- Campos dinámicos para Transferencia Bancaria -->
+                    <div id="bankTransferFields">
+                        <label class="form-label">Banco *</label>
+                        <input type="text" id="bankName" class="form-control mb-2" 
+                               placeholder="Nombre del banco">
+                        
+                        <label class="form-label">Tipo de Cuenta *</label>
+                        <select id="accountType" class="form-select mb-2">
+                            <option value="">Seleccionar...</option>
+                            <option value="corriente">Corriente</option>
+                            <option value="ahorro">Ahorro</option>
+                        </select>
+                        
+                        <label class="form-label">Número de Cuenta *</label>
+                        <input type="text" id="accountNumber" class="form-control" 
+                               placeholder="Número de cuenta bancaria">
+                    </div>
+                    
+                    <!-- Campos dinámicos para PayPal -->
+                    <div id="paypalFields" style="display: none;">
+                        <label class="form-label">Cuenta de PayPal *</label>
+                        <input type="email" id="paypalEmail" class="form-control" 
+                               placeholder="tu-email@example.com">
+                    </div>
+                    
+                    <!-- Campos dinámicos para Stripe -->
+                    <div id="stripeFields" style="display: none;">
+                        <label class="form-label">Correo de Stripe *</label>
+                        <input type="email" id="stripeEmail" class="form-control" 
+                               placeholder="tu-email@example.com">
+                    </div>
+                </div>
+                
+                <small class="text-muted mt-2 d-block">Esta información es confidencial y segura</small>
             </div>
         `,
         showCancelButton: true,
@@ -839,10 +870,40 @@ async function showWithdrawalModal() {
         customClass: {
             popup: 'swal-dark-text'
         },
+        didOpen: () => {
+            const methodSelect = document.getElementById('withdrawMethod');
+            const bankFields = document.getElementById('bankTransferFields');
+            const paypalFields = document.getElementById('paypalFields');
+            const stripeFields = document.getElementById('stripeFields');
+            
+            // Función para mostrar/ocultar campos según el método
+            const updateFields = () => {
+                const method = methodSelect.value;
+                
+                // Ocultar todos
+                bankFields.style.display = 'none';
+                paypalFields.style.display = 'none';
+                stripeFields.style.display = 'none';
+                
+                // Mostrar el correspondiente
+                if (method === 'bank_transfer') {
+                    bankFields.style.display = 'block';
+                } else if (method === 'paypal') {
+                    paypalFields.style.display = 'block';
+                } else if (method === 'stripe') {
+                    stripeFields.style.display = 'block';
+                }
+            };
+            
+            // Evento para cambiar campos al seleccionar método
+            methodSelect.addEventListener('change', updateFields);
+            
+            // Inicializar con el método por defecto
+            updateFields();
+        },
         preConfirm: () => {
             const amount = parseFloat(document.getElementById('withdrawAmount').value);
             const method = document.getElementById('withdrawMethod').value;
-            const accountDetails = document.getElementById('accountDetails').value;
             
             if (isNaN(amount) || amount < 10) {
                 Swal.showValidationMessage('El monto mínimo es $10.00');
@@ -854,12 +915,60 @@ async function showWithdrawalModal() {
                 return false;
             }
             
-            if (!accountDetails || accountDetails.trim().length < 5) {
-                Swal.showValidationMessage('Ingresa detalles válidos de la cuenta');
-                return false;
+            // Validar según el método seleccionado
+            let accountDetails = {};
+            
+            if (method === 'bank_transfer') {
+                const bankName = document.getElementById('bankName').value.trim();
+                const accountType = document.getElementById('accountType').value;
+                const accountNumber = document.getElementById('accountNumber').value.trim();
+                
+                if (!bankName) {
+                    Swal.showValidationMessage('Ingresa el nombre del banco');
+                    return false;
+                }
+                if (!accountType) {
+                    Swal.showValidationMessage('Selecciona el tipo de cuenta');
+                    return false;
+                }
+                if (!accountNumber || accountNumber.length < 5) {
+                    Swal.showValidationMessage('Ingresa un número de cuenta válido');
+                    return false;
+                }
+                
+                accountDetails = {
+                    banco: bankName,
+                    tipoCuenta: accountType,
+                    numeroCuenta: accountNumber
+                };
+            } else if (method === 'paypal') {
+                const paypalEmail = document.getElementById('paypalEmail').value.trim();
+                
+                if (!paypalEmail || !paypalEmail.includes('@')) {
+                    Swal.showValidationMessage('Ingresa un correo de PayPal válido');
+                    return false;
+                }
+                
+                accountDetails = {
+                    email: paypalEmail
+                };
+            } else if (method === 'stripe') {
+                const stripeEmail = document.getElementById('stripeEmail').value.trim();
+                
+                if (!stripeEmail || !stripeEmail.includes('@')) {
+                    Swal.showValidationMessage('Ingresa un correo de Stripe válido');
+                    return false;
+                }
+                
+                accountDetails = {
+                    email: stripeEmail
+                };
             }
             
-            return { amount, method, accountDetails };
+            // Convertir a string JSON para guardar
+            const accountDetailsString = JSON.stringify(accountDetails);
+            
+            return { amount, method, accountDetails: accountDetailsString };
         }
     });
     
