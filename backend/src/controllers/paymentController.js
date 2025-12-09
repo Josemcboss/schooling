@@ -1,4 +1,4 @@
-const { Payment, Session, User, Student, Tutor, Notification } = require('../models');
+const { Payment, Session, User, Student, Tutor, Notification, Withdrawal } = require('../models');
 const stripeService = require('../utils/stripeService');
 const emailService = require('../utils/emailService');
 const logger = require('../utils/logger');
@@ -763,12 +763,12 @@ class PaymentController {
 
       // Calculate totals
       const totalEarnings = completedPayments.reduce((sum, p) => {
-        const tutorPayout = parseFloat(p.tutorEarnings) || 0;
+        const tutorPayout = parseFloat(p.tutorEarnings || p.amount) || 0;
         return sum + tutorPayout;
       }, 0);
 
       const pending = pendingPayments.reduce((sum, p) => {
-        const tutorPayout = parseFloat(p.tutorEarnings) || 0;
+        const tutorPayout = parseFloat(p.tutorEarnings || p.amount) || 0;
         return sum + tutorPayout;
       }, 0);
 
@@ -781,17 +781,31 @@ class PaymentController {
       });
 
       const thisMonth = thisMonthPayments.reduce((sum, p) => {
-        const tutorPayout = parseFloat(p.tutorEarnings) || 0;
+        const tutorPayout = parseFloat(p.tutorEarnings || p.amount) || 0;
         return sum + tutorPayout;
       }, 0);
 
-      // Convert to cents for frontend
+      // Get completed withdrawals to calculate available balance
+      const completedWithdrawals = await Withdrawal.findAll({
+        where: { 
+          tutorId: tutor.id,
+          status: 'completed'
+        }
+      });
+
+      const totalWithdrawn = completedWithdrawals.reduce((sum, w) => {
+        return sum + parseFloat(w.amount);
+      }, 0);
+
+      const availableBalance = totalEarnings - totalWithdrawn;
+
+      // Return in dollars (not cents) for consistency with new implementation
       const earnings = {
-        totalEarnings: Math.round(totalEarnings * 100),
-        thisMonth: Math.round(thisMonth * 100),
-        pending: Math.round(pending * 100),
-        // TODO: When withdrawal system is implemented, calculate as: totalEarnings - totalWithdrawn
-        available: Math.round(totalEarnings * 100),
+        totalEarnings: totalEarnings.toFixed(2),
+        thisMonth: thisMonth.toFixed(2),
+        pending: pending.toFixed(2),
+        availableBalance: availableBalance.toFixed(2),
+        totalWithdrawn: totalWithdrawn.toFixed(2),
         completed: completedPayments.length,
         sessions: sessions
       };
@@ -805,17 +819,197 @@ class PaymentController {
 
   /**
    * GET /api/payments/withdrawals - Get withdrawal history for tutor
-   * TODO: Implement proper withdrawal system with Stripe Connect
    */
   async getWithdrawalHistory(req, res) {
     try {
-      // For now, return empty array as withdrawal system is not implemented
-      // In production, this would query a Withdrawal model/table
-      return res.json({ success: true, data: [] });
+      const user = req.user;
+      const { limit = 20, offset = 0 } = req.query;
+
+      // Get tutor
+      const tutor = await Tutor.findOne({ where: { userId: user.userId } });
+      if (!tutor) {
+        return res.status(404).json({ success: false, message: 'Perfil de tutor no encontrado' });
+      }
+
+      // Get withdrawals
+      const withdrawals = await Withdrawal.findAll({
+        where: { tutorId: tutor.id },
+        order: [['createdAt', 'DESC']],
+        limit: parseInt(limit),
+        offset: parseInt(offset)
+      });
+
+      const total = await Withdrawal.count({ where: { tutorId: tutor.id } });
+
+      return res.json({ 
+        success: true, 
+        data: withdrawals,
+        pagination: {
+          total,
+          limit: parseInt(limit),
+          offset: parseInt(offset)
+        }
+      });
     } catch (err) {
       logger.error('Error in PaymentController.getWithdrawalHistory', err);
-      return res.status(500).json({ success: false, message: 'Error obteniendo historial de retiros' });
+      return res.status(500).json({ 
+        success: false, 
+        message: 'Error obteniendo historial de retiros' 
+      });
     }
+  }
+
+  /**
+   * POST /api/payments/withdrawals - Create withdrawal request
+   */
+  async createWithdrawal(req, res) {
+    try {
+      const user = req.user;
+      const { amount, method, accountDetails } = req.body;
+
+      // Get tutor
+      const tutor = await Tutor.findOne({ where: { userId: user.userId } });
+      if (!tutor) {
+        return res.status(404).json({ success: false, message: 'Perfil de tutor no encontrado' });
+      }
+
+      // Validate amount
+      const amountNum = parseFloat(amount);
+      if (isNaN(amountNum) || amountNum < 10) {
+        return res.status(400).json({ 
+          success: false, 
+          message: 'El monto mínimo de retiro es $10.00' 
+        });
+      }
+
+      // Get tutor earnings - calculate available balance
+      const completedPayments = await Payment.findAll({
+        where: { 
+          tutorId: tutor.id,
+          status: 'succeeded'
+        }
+      });
+
+      const totalEarnings = completedPayments.reduce((sum, payment) => {
+        return sum + parseFloat(payment.tutorEarnings || payment.amount);
+      }, 0);
+
+      const completedWithdrawals = await Withdrawal.findAll({
+        where: { 
+          tutorId: tutor.id,
+          status: 'completed'
+        }
+      });
+
+      const totalWithdrawn = completedWithdrawals.reduce((sum, w) => {
+        return sum + parseFloat(w.amount);
+      }, 0);
+
+      const available = totalEarnings - totalWithdrawn;
+
+      if (amountNum > available) {
+        return res.status(400).json({ 
+          success: false, 
+          message: `Fondos insuficientes. Disponible: $${available.toFixed(2)}` 
+        });
+      }
+
+      // Check for pending withdrawals
+      const pendingWithdrawal = await Withdrawal.findOne({
+        where: { 
+          tutorId: tutor.id, 
+          status: { [Op.in]: ['pending', 'processing'] }
+        }
+      });
+
+      if (pendingWithdrawal) {
+        return res.status(400).json({ 
+          success: false, 
+          message: 'Ya tienes un retiro pendiente. Espera a que se complete.' 
+        });
+      }
+
+      // Create withdrawal
+      const withdrawal = await Withdrawal.create({
+        tutorId: tutor.id,
+        amount: amountNum,
+        currency: 'USD',
+        method: method || 'bank_transfer',
+        accountDetails: accountDetails || {},
+        status: 'pending'
+      });
+
+      logger.info('Withdrawal created', { withdrawalId: withdrawal.id, tutorId: tutor.id, amount: amountNum });
+
+      // Simulate processing with 5 second delay
+      setTimeout(async () => {
+        try {
+          await withdrawal.update({
+            status: 'completed',
+            processedAt: new Date()
+          });
+
+          // Create notification
+          await Notification.create({
+            userId: user.userId,
+            type: 'withdrawal_completed',
+            title: '¡Retiro Completado!',
+            message: `Tu retiro de $${amountNum.toFixed(2)} ha sido procesado exitosamente.`,
+            data: { withdrawalId: withdrawal.id }
+          });
+
+          logger.info('Withdrawal processed', { withdrawalId: withdrawal.id });
+        } catch (err) {
+          logger.error('Error processing withdrawal', err);
+        }
+      }, 5000); // 5 segundos
+
+      return res.status(201).json({
+        success: true,
+        message: 'Solicitud de retiro creada. Procesando...',
+        data: withdrawal
+      });
+
+    } catch (err) {
+      logger.error('Error in PaymentController.createWithdrawal', err);
+      return res.status(500).json({ 
+        success: false, 
+        message: 'Error creando solicitud de retiro' 
+      });
+    }
+  }
+
+  /**
+   * Helper method to get tutor earnings amount
+   */
+  async getTutorEarningsAmount(tutorId) {
+    const completedPayments = await Payment.findAll({
+      where: { 
+        tutorId,
+        status: 'succeeded'
+      }
+    });
+
+    const totalEarnings = completedPayments.reduce((sum, payment) => {
+      return sum + parseFloat(payment.tutorEarnings || payment.amount);
+    }, 0);
+
+    const completedWithdrawals = await Withdrawal.findAll({
+      where: { 
+        tutorId,
+        status: 'completed'
+      }
+    });
+
+    const totalWithdrawn = completedWithdrawals.reduce((sum, w) => {
+      return sum + parseFloat(w.amount);
+    }, 0);
+
+    return {
+      totalEarnings: totalEarnings.toFixed(2),
+      totalWithdrawn: totalWithdrawn.toFixed(2),
+      availableBalance: (totalEarnings - totalWithdrawn).toFixed(2)
+    };
   }
 
   /**

@@ -15,6 +15,7 @@ router.post('/webhook', express.raw({ type: 'application/json' }), paymentContro
 // Protected routes
 router.post('/create-intent', authenticate, paymentController.createPaymentIntent);
 router.post('/setup-intent', authenticate, paymentController.createSetupIntent);
+router.post('/withdrawals', authenticate, paymentController.createWithdrawal);
 
 router.get('/pending-sessions', authenticate, paymentController.getPendingPaymentSessions);
 router.get('/tutor-earnings', authenticate, paymentController.getTutorEarnings);
