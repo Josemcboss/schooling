@@ -104,7 +104,8 @@
             transform: scale(1.1);
         }
         .payments-container {
-            max-height: 600px;
+            max-height: none;
+            min-height: 400px;
             overflow-y: auto;
             overflow-x: hidden;
             padding-bottom: 1rem;
@@ -123,6 +124,12 @@
         }
         .payments-container::-webkit-scrollbar-thumb:hover {
             background: #555;
+        }
+        .card {
+            overflow: visible;
+        }
+        .card-body {
+            overflow: visible;
         }
         .student-name {
             font-weight: 600;
