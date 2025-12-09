@@ -790,6 +790,7 @@ class PaymentController {
         totalEarnings: Math.round(totalEarnings * 100),
         thisMonth: Math.round(thisMonth * 100),
         pending: Math.round(pending * 100),
+        // TODO: When withdrawal system is implemented, calculate as: totalEarnings - totalWithdrawn
         available: Math.round(totalEarnings * 100),
         completed: completedPayments.length,
         sessions: sessions
