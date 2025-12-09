@@ -199,6 +199,11 @@
                 Completadas <span class="badge bg-secondary ms-2" id="count-completed">0</span>
             </button>
         </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-history" data-bs-toggle="tab" data-bs-target="#content-history" role="tab">
+                Historial <span class="badge bg-dark ms-2" id="count-history">0</span>
+            </button>
+        </li>
     </ul>
 
     <!-- Loading State -->
@@ -234,6 +239,15 @@
             <div id="completedSessions">
                 <div class="text-center text-muted py-5">
                     <p>No hay sesiones completadas</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- History Sessions (All Completed) -->
+        <div class="tab-pane fade" id="content-history" role="tabpanel">
+            <div id="historySessions">
+                <div class="text-center text-muted py-5">
+                    <p>No hay sesiones en el historial</p>
                 </div>
             </div>
         </div>
@@ -613,6 +627,7 @@
             document.getElementById('count-pending').textContent = grouped.pending.length;
             document.getElementById('count-accepted').textContent = grouped.accepted.length;
             document.getElementById('count-completed').textContent = grouped.completed.length;
+            document.getElementById('count-history').textContent = grouped.history.length;
 
             // Renderizar solicitudes pendientes
             const pendingHtml = grouped.pending.length > 0 
@@ -626,11 +641,17 @@
                 : '<div class="text-center text-muted py-5"><p>No hay sesiones programadas</p></div>';
             document.getElementById('acceptedSessions').innerHTML = acceptedHtml;
 
-            // Renderizar sesiones completadas
+            // Renderizar sesiones completadas (pendientes de calificación)
             const completedHtml = grouped.completed.length > 0 
                 ? grouped.completed.map(s => createSessionCard(s)).join('')
                 : '<div class="text-center text-muted py-5"><p>No hay sesiones completadas</p></div>';
             document.getElementById('completedSessions').innerHTML = completedHtml;
+
+            // Renderizar historial (todas las sesiones completadas)
+            const historyHtml = grouped.history.length > 0 
+                ? grouped.history.map(s => createSessionCard(s)).join('')
+                : '<div class="text-center text-muted py-5"><p>No hay sesiones en el historial</p></div>';
+            document.getElementById('historySessions').innerHTML = historyHtml;
 
             // Cargar calendario si hay sesiones
             if (sessions.length > 0) {
