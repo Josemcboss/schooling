@@ -16,6 +16,10 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
+    <!-- jsPDF for PDF export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
     <!-- Service Scripts -->
     <script src="/JS/config.js"></script>
     <script src="/JS/themeService.js"></script>
@@ -168,6 +172,50 @@
             font-size: 1.1rem;
             padding: 6px 14px;
         }
+
+        /* Export Buttons */
+        .export-buttons {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: flex-end;
+            margin-bottom: 1rem;
+        }
+        .btn-export-pdf {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            color: white;
+            border: none;
+            font-size: 0.875rem;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s;
+        }
+        .btn-export-pdf:hover {
+            background: linear-gradient(135deg, #c82333 0%, #bd2130 100%);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3);
+        }
+        .btn-export-csv {
+            background: linear-gradient(135deg, #28a745 0%, #218838 100%);
+            color: white;
+            border: none;
+            font-size: 0.875rem;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s;
+        }
+        .btn-export-csv:hover {
+            background: linear-gradient(135deg, #218838 0%, #1e7e34 100%);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
+        }
     </style>
 </head>
 <body class="bg-light">
@@ -253,6 +301,17 @@
 
         <!-- Completed Payments -->
         <div class="tab-pane fade" id="content-completed" role="tabpanel">
+            <!-- Export Buttons -->
+            <div class="export-buttons">
+                <button class="btn btn-export-pdf" onclick="exportPaymentsToPDF()">
+                    <span class="material-icons" style="font-size: 1.125rem;">picture_as_pdf</span>
+                    Exportar a PDF
+                </button>
+                <button class="btn btn-export-csv" onclick="exportPaymentsToCSV()">
+                    <span class="material-icons" style="font-size: 1.125rem;">table_chart</span>
+                    Exportar a CSV
+                </button>
+            </div>
             <div id="completedPayments">
                 <div class="text-center text-muted py-5">
                     <p>No hay pagos completados</p>
@@ -510,6 +569,13 @@
                         📄 Descargar Recibo
                     </a>
                 ` : ''}
+
+                <div class="mt-2">
+                    <button class="btn btn-sm btn-outline-primary w-100" onclick="generateInvoicePDF('${payment.id}', ${JSON.stringify(payment).replace(/"/g, '&quot;')})">
+                        <span class="material-icons" style="font-size: 1rem; vertical-align: middle;">picture_as_pdf</span>
+                        Descargar Factura PDF
+                    </button>
+                </div>
             </div>
         `;
     }
@@ -936,6 +1002,400 @@
             resolve('modal');
         });
     }
+
+    // ============================================
+    // EXPORT FUNCTIONS - PDF & CSV
+    // ============================================
+
+    // Variable global para cachear los pagos completados
+    let cachedCompletedPayments = [];
+
+    // Generar Factura Individual en PDF
+    function generateInvoicePDF(paymentId, payment) {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        
+        // Datos del pago
+        const totalAmount = parseFloat(payment.amount || 0);
+        const sessionPrice = parseFloat(payment.session?.price || totalAmount);
+        const stripeFee = totalAmount - sessionPrice;
+        
+        const tutorFirstName = payment.session?.tutor?.user?.firstName || payment.tutorName || '';
+        const tutorLastName = payment.session?.tutor?.user?.lastName || '';
+        const tutorName = tutorFirstName && tutorLastName ? `${tutorFirstName} ${tutorLastName}` : tutorFirstName || 'Tutor';
+        
+        const user = authService.getCurrentUser();
+        const studentName = `${user.firstName} ${user.lastName}`;
+        
+        const subject = payment.session?.subject || payment.subject || 'Sesión de Tutoría';
+        
+        // Generar número de factura único
+        const invoiceNumber = `INV-${new Date(payment.createdAt).getFullYear()}-${String(paymentId).substring(0, 8).toUpperCase()}`;
+        
+        // ===== HEADER CON BRANDING =====
+        doc.setFillColor(102, 126, 234);
+        doc.rect(0, 0, 210, 40, 'F');
+        
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(28);
+        doc.setFont(undefined, 'bold');
+        doc.text('SCHOOLING', 14, 20);
+        
+        doc.setFontSize(12);
+        doc.setFont(undefined, 'normal');
+        doc.text('Plataforma de Tutorías Online', 14, 28);
+        
+        doc.setFontSize(24);
+        doc.setFont(undefined, 'bold');
+        doc.text('FACTURA', 150, 25, { align: 'right' });
+        
+        // ===== INFORMACIÓN DE LA FACTURA =====
+        doc.setTextColor(0, 0, 0);
+        doc.setFontSize(10);
+        doc.setFont(undefined, 'normal');
+        
+        let yPos = 50;
+        doc.setFont(undefined, 'bold');
+        doc.setTextColor(102, 126, 234);
+        doc.text('FACTURADO A:', 14, yPos);
+        
+        doc.setFont(undefined, 'normal');
+        doc.setTextColor(0, 0, 0);
+        doc.text(studentName, 14, yPos + 6);
+        doc.text('Estudiante', 14, yPos + 12);
+        doc.text(`ID Usuario: ${user.id.substring(0, 12)}...`, 14, yPos + 18);
+        
+        doc.setFont(undefined, 'bold');
+        doc.setTextColor(102, 126, 234);
+        doc.text('DETALLES DE FACTURA:', 120, yPos);
+        
+        doc.setFont(undefined, 'normal');
+        doc.setTextColor(0, 0, 0);
+        doc.text(`Número: ${invoiceNumber}`, 120, yPos + 6);
+        doc.text(`Fecha: ${new Date(payment.createdAt).toLocaleDateString('es-ES')}`, 120, yPos + 12);
+        doc.text(`Estado: PAGADO`, 120, yPos + 18);
+        
+        // ===== INFORMACIÓN DEL SERVICIO =====
+        yPos = 85;
+        doc.setFillColor(245, 245, 245);
+        doc.rect(14, yPos, 182, 25, 'F');
+        
+        doc.setFont(undefined, 'bold');
+        doc.setTextColor(102, 126, 234);
+        doc.text('SERVICIO RECIBIDO:', 18, yPos + 8);
+        
+        doc.setFont(undefined, 'normal');
+        doc.setTextColor(0, 0, 0);
+        doc.text(`Tutor: ${tutorName}`, 18, yPos + 14);
+        doc.text(`Materia: ${subject}`, 18, yPos + 20);
+        
+        // ===== TABLA DE CONCEPTOS =====
+        yPos = 120;
+        
+        doc.setFillColor(102, 126, 234);
+        doc.rect(14, yPos, 182, 10, 'F');
+        
+        doc.setTextColor(255, 255, 255);
+        doc.setFont(undefined, 'bold');
+        doc.setFontSize(9);
+        doc.text('CONCEPTO', 18, yPos + 7);
+        doc.text('CANTIDAD', 115, yPos + 7, { align: 'center' });
+        doc.text('PRECIO', 150, yPos + 7, { align: 'center' });
+        doc.text('TOTAL', 180, yPos + 7, { align: 'center' });
+        
+        yPos += 10;
+        doc.setFillColor(255, 255, 255);
+        doc.rect(14, yPos, 182, 15, 'F');
+        doc.setDrawColor(220, 220, 220);
+        doc.rect(14, yPos, 182, 15, 'S');
+        
+        doc.setTextColor(0, 0, 0);
+        doc.setFont(undefined, 'normal');
+        doc.setFontSize(10);
+        doc.text(`Sesión de Tutoría - ${subject}`, 18, yPos + 10);
+        doc.text('1', 115, yPos + 10, { align: 'center' });
+        doc.text(`$${sessionPrice.toFixed(2)}`, 150, yPos + 10, { align: 'center' });
+        doc.setFont(undefined, 'bold');
+        doc.text(`$${sessionPrice.toFixed(2)}`, 180, yPos + 10, { align: 'center' });
+        
+        // ===== TOTALES =====
+        yPos = 160;
+        
+        doc.setDrawColor(220, 220, 220);
+        doc.setLineWidth(0.5);
+        doc.rect(120, yPos - 5, 76, 50);
+        
+        doc.setFont(undefined, 'normal');
+        doc.setFontSize(10);
+        doc.setTextColor(0, 0, 0);
+        doc.text('Subtotal Sesión:', 125, yPos + 3);
+        doc.text(`$${sessionPrice.toFixed(2)} USD`, 190, yPos + 3, { align: 'right' });
+        
+        yPos += 8;
+        doc.setTextColor(220, 53, 69);
+        doc.text('Comisión Stripe:', 125, yPos + 3);
+        doc.text(`$${Math.abs(stripeFee).toFixed(2)} USD`, 190, yPos + 3, { align: 'right' });
+        
+        yPos += 8;
+        doc.setDrawColor(102, 126, 234);
+        doc.setLineWidth(1);
+        doc.line(125, yPos, 191, yPos);
+        
+        yPos += 10;
+        doc.setFillColor(40, 167, 69);
+        doc.rect(120, yPos - 7, 76, 15, 'F');
+        
+        doc.setTextColor(255, 255, 255);
+        doc.setFont(undefined, 'bold');
+        doc.setFontSize(12);
+        doc.text('TOTAL PAGADO:', 125, yPos + 3);
+        doc.setFontSize(14);
+        doc.text(`$${totalAmount.toFixed(2)} USD`, 190, yPos + 3, { align: 'right' });
+        
+        // ===== INFORMACIÓN ADICIONAL =====
+        yPos = 220;
+        doc.setFillColor(255, 253, 231);
+        doc.rect(14, yPos, 182, 30, 'F');
+        doc.setDrawColor(255, 193, 7);
+        doc.setLineWidth(1);
+        doc.rect(14, yPos, 182, 30, 'S');
+        
+        doc.setTextColor(0, 0, 0);
+        doc.setFont(undefined, 'bold');
+        doc.setFontSize(9);
+        doc.text('INFORMACIÓN DEL PAGO:', 18, yPos + 6);
+        
+        doc.setFont(undefined, 'normal');
+        doc.setFontSize(8);
+        if (payment.stripePaymentIntentId) {
+            doc.text(`ID de Transacción: ${payment.stripePaymentIntentId}`, 18, yPos + 12);
+        }
+        doc.text(`Método de Pago: ${payment.paymentMethod || 'Tarjeta de Crédito/Débito'}`, 18, yPos + 18);
+        doc.text(`Fecha de Procesamiento: ${new Date(payment.createdAt).toLocaleString('es-ES')}`, 18, yPos + 24);
+        
+        // ===== FOOTER =====
+        doc.setFillColor(245, 245, 245);
+        doc.rect(0, 270, 210, 27, 'F');
+        
+        doc.setTextColor(102, 126, 234);
+        doc.setFont(undefined, 'bold');
+        doc.setFontSize(10);
+        doc.text('SCHOOLING', 105, 280, { align: 'center' });
+        
+        doc.setFont(undefined, 'normal');
+        doc.setFontSize(8);
+        doc.setTextColor(100, 100, 100);
+        doc.text('www.schooling.com | soporte@schooling.com', 105, 285, { align: 'center' });
+        doc.text(`Generado el ${new Date().toLocaleString('es-ES')}`, 105, 290, { align: 'center' });
+        
+        // ===== MARCA DE AGUA =====
+        doc.setTextColor(200, 200, 200);
+        doc.setFontSize(50);
+        doc.setFont(undefined, 'bold');
+        doc.text('PAGADO', 105, 150, { 
+            align: 'center',
+            angle: 45,
+            opacity: 0.1
+        });
+        
+        // ===== DESCARGAR PDF =====
+        const fileName = `factura_${invoiceNumber}_${tutorName.replace(/\s+/g, '_')}.pdf`;
+        doc.save(fileName);
+        
+        Swal.fire({
+            icon: 'success',
+            title: '¡Factura Generada!',
+            html: `
+                <div style="text-align: center;">
+                    <div style="font-size: 3rem; margin: 1rem 0;">📄</div>
+                    <p>La factura <strong>${invoiceNumber}</strong> ha sido descargada exitosamente</p>
+                    <p class="text-muted" style="font-size: 0.875rem;">Archivo: ${fileName}</p>
+                </div>
+            `,
+            confirmButtonText: 'Entendido',
+            confirmButtonColor: '#667eea',
+            timer: 3000,
+            timerProgressBar: true
+        });
+    }
+
+    // Exportar Pagos Completados a PDF
+    function exportPaymentsToPDF() {
+        if (cachedCompletedPayments.length === 0) {
+            Swal.fire({
+                icon: 'info',
+                title: 'Sin pagos para exportar',
+                text: 'No hay pagos completados para exportar a PDF',
+                confirmButtonColor: '#667eea'
+            });
+            return;
+        }
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        const user = authService.getCurrentUser();
+        const studentName = `${user.firstName} ${user.lastName}`;
+
+        // ===== HEADER =====
+        doc.setFillColor(102, 126, 234);
+        doc.rect(0, 0, 210, 35, 'F');
+        
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(24);
+        doc.setFont(undefined, 'bold');
+        doc.text('SCHOOLING', 14, 18);
+        
+        doc.setFontSize(11);
+        doc.setFont(undefined, 'normal');
+        doc.text('Historial de Pagos - Estudiante', 14, 26);
+
+        // ===== INFO ESTUDIANTE =====
+        doc.setTextColor(0, 0, 0);
+        doc.setFontSize(10);
+        doc.text(`Estudiante: ${studentName}`, 14, 45);
+        doc.text(`Fecha de generación: ${new Date().toLocaleDateString('es-ES')}`, 14, 51);
+        doc.text(`Total de pagos: ${cachedCompletedPayments.length}`, 14, 57);
+
+        // ===== TABLA DE PAGOS =====
+        const tableData = cachedCompletedPayments.map(payment => {
+            const tutorFirstName = payment.session?.tutor?.user?.firstName || payment.tutorName || '';
+            const tutorLastName = payment.session?.tutor?.user?.lastName || '';
+            const tutorName = tutorFirstName && tutorLastName ? `${tutorFirstName} ${tutorLastName}` : tutorFirstName || 'N/A';
+            const subject = payment.session?.subject || payment.subject || 'N/A';
+            const date = new Date(payment.createdAt).toLocaleDateString('es-ES');
+            const amount = `$${parseFloat(payment.amount || 0).toFixed(2)}`;
+            
+            return [date, tutorName, subject, amount];
+        });
+
+        doc.autoTable({
+            startY: 65,
+            head: [['Fecha', 'Tutor', 'Materia', 'Monto']],
+            body: tableData,
+            theme: 'striped',
+            headStyles: {
+                fillColor: [102, 126, 234],
+                textColor: 255,
+                fontStyle: 'bold'
+            },
+            styles: {
+                fontSize: 9,
+                cellPadding: 3
+            },
+            alternateRowStyles: {
+                fillColor: [245, 245, 245]
+            }
+        });
+
+        // ===== TOTAL =====
+        const finalY = doc.lastAutoTable.finalY || 65;
+        const total = cachedCompletedPayments.reduce((sum, p) => sum + parseFloat(p.amount || 0), 0);
+        
+        doc.setFillColor(40, 167, 69);
+        doc.rect(130, finalY + 10, 66, 12, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(11);
+        doc.setFont(undefined, 'bold');
+        doc.text('TOTAL PAGADO:', 135, finalY + 18);
+        doc.text(`$${total.toFixed(2)} USD`, 190, finalY + 18, { align: 'right' });
+
+        // ===== FOOTER =====
+        doc.setFillColor(245, 245, 245);
+        doc.rect(0, 270, 210, 27, 'F');
+        
+        doc.setTextColor(102, 126, 234);
+        doc.setFont(undefined, 'bold');
+        doc.setFontSize(10);
+        doc.text('SCHOOLING', 105, 280, { align: 'center' });
+        
+        doc.setFont(undefined, 'normal');
+        doc.setFontSize(8);
+        doc.setTextColor(100, 100, 100);
+        doc.text('www.schooling.com | soporte@schooling.com', 105, 285, { align: 'center' });
+
+        const fileName = `historial_pagos_${studentName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
+        doc.save(fileName);
+
+        Swal.fire({
+            icon: 'success',
+            title: '¡PDF Generado!',
+            text: `Se descargó el archivo: ${fileName}`,
+            timer: 2000,
+            showConfirmButton: false
+        });
+    }
+
+    // Exportar Pagos Completados a CSV
+    function exportPaymentsToCSV() {
+        if (cachedCompletedPayments.length === 0) {
+            Swal.fire({
+                icon: 'info',
+                title: 'Sin pagos para exportar',
+                text: 'No hay pagos completados para exportar a CSV',
+                confirmButtonColor: '#667eea'
+            });
+            return;
+        }
+
+        const user = authService.getCurrentUser();
+        const studentName = `${user.firstName} ${user.lastName}`;
+
+        const headers = ['Fecha', 'Tutor', 'Materia', 'Monto (USD)', 'Estado', 'ID Transacción'];
+        
+        const rows = cachedCompletedPayments.map(payment => {
+            const tutorFirstName = payment.session?.tutor?.user?.firstName || payment.tutorName || '';
+            const tutorLastName = payment.session?.tutor?.user?.lastName || '';
+            const tutorName = tutorFirstName && tutorLastName ? `${tutorFirstName} ${tutorLastName}` : tutorFirstName || 'N/A';
+            const subject = payment.session?.subject || payment.subject || 'N/A';
+            const date = new Date(payment.createdAt).toLocaleDateString('es-ES');
+            const amount = parseFloat(payment.amount || 0).toFixed(2);
+            const status = payment.status === 'succeeded' ? 'Completado' : payment.status;
+            const txId = payment.stripePaymentIntentId || payment.id || 'N/A';
+            
+            return [date, tutorName, subject, amount, status, txId];
+        });
+
+        let csvContent = headers.join(',') + '\n';
+        rows.forEach(row => {
+            csvContent += row.map(cell => `"${cell}"`).join(',') + '\n';
+        });
+
+        const total = cachedCompletedPayments.reduce((sum, p) => sum + parseFloat(p.amount || 0), 0);
+        csvContent += `\nTOTAL,,,${total.toFixed(2)},,\n`;
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        const fileName = `historial_pagos_${studentName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.csv`;
+        
+        link.setAttribute('href', url);
+        link.setAttribute('download', fileName);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        Swal.fire({
+            icon: 'success',
+            title: '¡CSV Generado!',
+            text: `Se descargó el archivo: ${fileName}`,
+            timer: 2000,
+            showConfirmButton: false
+        });
+    }
+
+    // Interceptar loadPaymentInfo para actualizar cache
+    const originalLoadPaymentInfo = loadPaymentInfo;
+    loadPaymentInfo = async function() {
+        await originalLoadPaymentInfo();
+        
+        try {
+            const paymentHistory = await paymentService.getPaymentHistory();
+            cachedCompletedPayments = paymentHistory.filter(p => p.status === 'succeeded' || p.status === 'completed');
+        } catch (error) {
+            console.error('Error caching completed payments:', error);
+        }
+    };
 </script>
 
 <!-- Inicializar tema -->
