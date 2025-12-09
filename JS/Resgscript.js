@@ -123,7 +123,7 @@ async function handleRegister(event) {
                 });
                 
                 // Redirigir al login
-                window.location.href = '/HTML/Log in.html';
+                window.location.href = '/HTML/Login.html';
             }
         } catch (error) {
             throw error;

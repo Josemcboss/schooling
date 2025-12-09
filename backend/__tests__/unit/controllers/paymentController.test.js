@@ -298,14 +298,18 @@ describe('Payment Controller', () => {
         paymentCount: 3
       };
 
-      Payment.findAll.mockResolvedValue([
-        { amount: 5000, status: 'completed' },
-        { amount: 5000, status: 'completed' },
-        { amount: 5000, status: 'completed' }
-      ]);
+      Tutor.findOne.mockResolvedValue({ id: 'tutor-1', userId: 'user-1' });
+      Payment.findAll
+        .mockResolvedValueOnce([
+          { tutorEarnings: 50, status: 'succeeded', paidAt: new Date() },
+          { tutorEarnings: 50, status: 'succeeded', paidAt: new Date() },
+          { tutorEarnings: 50, status: 'succeeded', paidAt: new Date() }
+        ])
+        .mockResolvedValueOnce([]);
+      Session.count.mockResolvedValue(3);
 
       const req = {
-        user: { id: 'tutor-1' },
+        user: { userId: 'user-1' },
         query: {}
       };
       const res = {
@@ -317,7 +321,14 @@ describe('Payment Controller', () => {
 
       expect(res.json).toHaveBeenCalledWith({
         success: true,
-        data: expect.any(Object)
+        data: expect.objectContaining({
+          totalEarnings: expect.any(Number),
+          thisMonth: expect.any(Number),
+          pending: expect.any(Number),
+          available: expect.any(Number),
+          completed: expect.any(Number),
+          sessions: expect.any(Number)
+        })
       });
     });
 
