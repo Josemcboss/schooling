@@ -11,6 +11,9 @@
     <!-- SweetAlert2 -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 
     <!-- Service Scripts -->
     <script src="/JS/config.js"></script>
@@ -21,17 +24,41 @@
     <script src="/JS/utils.js"></script>
     <style>
         .stat-card {
-            background: transparent;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 0.5rem;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
+            border: 1px solid rgba(102, 126, 234, 0.2);
+            border-radius: 1rem;
             padding: 1.5rem;
             text-align: center;
-            transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.5s;
+        }
+        .stat-card:hover::before {
+            left: 100%;
         }
         .stat-card:hover {
-            transform: translateY(-2px);
-            border-color: rgba(255, 255, 255, 0.2);
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            transform: translateY(-5px) scale(1.02);
+            border-color: rgba(102, 126, 234, 0.4);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.2);
+        }
+        .stat-icon {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            opacity: 0.8;
+            transition: transform 0.3s;
+        }
+        .stat-card:hover .stat-icon {
+            transform: scale(1.1) rotate(5deg);
         }
         .stat-value {
             font-size: 1.75rem;
@@ -51,12 +78,33 @@
             padding: 1rem;
             border-bottom: 1px solid #dee2e6;
             transition: background-color 0.2s;
+            cursor: pointer;
         }
         .payment-row:hover {
-            background-color: #f8f9fa;
+            background-color: rgba(102, 126, 234, 0.05);
         }
         .payment-row:last-child {
             border-bottom: none;
+        }
+        .payments-container {
+            max-height: 500px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-bottom: 1rem;
+        }
+        .payments-container::-webkit-scrollbar {
+            width: 8px;
+        }
+        .payments-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        .payments-container::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+        .payments-container::-webkit-scrollbar-thumb:hover {
+            background: #555;
         }
         .student-name {
             font-weight: 600;
@@ -102,11 +150,152 @@
         .swal-dark-text .swal2-content {
             color: #000000 !important;
         }
+        
+        /* Skeleton Loading */
+        .skeleton {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+            border-radius: 0.5rem;
+        }
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        .skeleton-card {
+            height: 120px;
+            margin-bottom: 1rem;
+        }
+        .skeleton-text {
+            height: 20px;
+            margin-bottom: 0.5rem;
+        }
+        
+        /* Empty States */
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+        }
+        .empty-state-icon {
+            font-size: 4rem;
+            opacity: 0.3;
+            margin-bottom: 1rem;
+        }
+        .empty-state-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+        }
+        .empty-state-text {
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+        }
+        
+        /* Chart Container */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 2rem;
+            background: var(--card-bg);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Withdrawal Timeline */
+        .withdrawal-timeline {
+            position: relative;
+            padding-left: 2rem;
+        }
+        .withdrawal-timeline::before {
+            content: '';
+            position: absolute;
+            left: 0.5rem;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(to bottom, #667eea, #764ba2);
+        }
+        .withdrawal-timeline-item {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+        .withdrawal-timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -1.6rem;
+            top: 0.5rem;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #667eea;
+            border: 2px solid white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+        }
+        .withdrawal-timeline-item.completed::before {
+            background: #28a745;
+            box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.2);
+        }
+        .withdrawal-timeline-item.failed::before {
+            background: #dc3545;
+            box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.2);
+        }
+        
+        /* Progress Bar for Processing */
+        .processing-progress {
+            height: 4px;
+            background: #e9ecef;
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+        .processing-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            animation: progress 5s ease-in-out;
+        }
+        @keyframes progress {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+        
+        /* Payment Detail Modal */
+        .payment-detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+        .payment-detail-row:last-child {
+            border-bottom: none;
+        }
+        .payment-detail-label {
+            color: #6c757d;
+            font-weight: 500;
+        }
+        .payment-detail-value {
+            font-weight: 600;
+        }
+        
+        /* Comparison Badge */
+        .comparison-badge {
+            display: inline-flex;
+            align-items: center;
+            font-size: 0.75rem;
+            margin-top: 0.25rem;
+        }
+        .comparison-badge.positive {
+            color: #28a745;
+        }
+        .comparison-badge.negative {
+            color: #dc3545;
+        }
     </style>
 </head>
 <body class="bg-light">
 
-<div class="container py-3" style="padding-bottom: 150px;">
+<div class="container py-3" style="padding-bottom: 100px;">
     <!-- Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
@@ -117,29 +306,46 @@
     </div>
 
     <!-- Summary Cards -->
-    <div class="row mb-4">
+    <div class="row mb-4" id="statsContainer">
         <div class="col-6 col-md-3 mb-3">
             <div class="stat-card">
+                <div class="stat-icon">💰</div>
                 <div class="stat-label">Total Ganado</div>
                 <div class="stat-value" id="totalEarnings">$0.00</div>
+                <div class="comparison-badge" id="totalComparison"></div>
             </div>
         </div>
         <div class="col-6 col-md-3 mb-3">
             <div class="stat-card">
+                <div class="stat-icon">📅</div>
                 <div class="stat-label">Este Mes</div>
                 <div class="stat-value" id="thisMonth">$0.00</div>
+                <div class="comparison-badge" id="monthComparison"></div>
             </div>
         </div>
         <div class="col-6 col-md-3 mb-3">
             <div class="stat-card">
+                <div class="stat-icon">📚</div>
                 <div class="stat-label">Sesiones</div>
                 <div class="stat-value" id="totalSessions">0</div>
+                <div class="comparison-badge" id="sessionsComparison"></div>
             </div>
         </div>
         <div class="col-6 col-md-3 mb-3">
             <div class="stat-card">
+                <div class="stat-icon">💵</div>
                 <div class="stat-label">Disponible</div>
                 <div class="stat-value text-success" id="available">$0.00</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Earnings Chart -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5 class="card-title mb-3">📈 Ganancias del Último Mes</h5>
+            <div class="chart-container">
+                <canvas id="earningsChart"></canvas>
             </div>
         </div>
     </div>
@@ -158,12 +364,22 @@
         </li>
     </ul>
 
-    <!-- Loading State -->
-    <div id="loadingState" class="alert alert-info" role="alert" style="display:none;">
-        <div class="spinner-border spinner-border-sm me-2" role="status">
-            <span class="visually-hidden">Cargando...</span>
+    <!-- Skeleton Loading (initially visible) -->
+    <div id="skeletonLoading" style="display:none;">
+        <div class="row mb-4">
+            <div class="col-6 col-md-3 mb-3">
+                <div class="skeleton skeleton-card"></div>
+            </div>
+            <div class="col-6 col-md-3 mb-3">
+                <div class="skeleton skeleton-card"></div>
+            </div>
+            <div class="col-6 col-md-3 mb-3">
+                <div class="skeleton skeleton-card"></div>
+            </div>
+            <div class="col-6 col-md-3 mb-3">
+                <div class="skeleton skeleton-card"></div>
+            </div>
         </div>
-        Cargando información de ganancias...
     </div>
 
     <!-- Tab Content -->
@@ -171,8 +387,8 @@
         <!-- Payments Tab -->
         <div class="tab-pane fade show active" id="content-payments" role="tabpanel">
             <div class="card">
-                <div class="card-body">
-                    <div id="paymentsList">
+                <div class="card-body p-0">
+                    <div id="paymentsList" class="payments-container">
                         <div class="text-center text-muted py-5">
                             <p>No hay pagos registrados</p>
                         </div>
@@ -240,12 +456,15 @@ if (user && user.role !== 'tutor' && user.role !== 'admin') {
 }
 
 let earningsData = null;
+let earningsChart = null;
 
 // Cargar datos al iniciar
 document.addEventListener('DOMContentLoaded', async () => {
+    showSkeletonLoading();
     await loadEarnings();
     await loadPayments();
     await loadWithdrawals();
+    hideSkeletonLoading();
     
     // Auto-refresh withdrawals cada 10 segundos para ver cambios de estado
     setInterval(loadWithdrawals, 10000);
@@ -260,6 +479,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 });
 
+function showSkeletonLoading() {
+    document.getElementById('skeletonLoading').style.display = 'block';
+    document.getElementById('statsContainer').style.display = 'none';
+}
+
+function hideSkeletonLoading() {
+    document.getElementById('skeletonLoading').style.display = 'none';
+    document.getElementById('statsContainer').style.display = 'flex';
+}
+
 async function loadEarnings() {
     try {
         const response = await apiService.get('/payments/tutor-earnings');
@@ -270,32 +499,141 @@ async function loadEarnings() {
         document.getElementById('available').textContent = `$${parseFloat(earningsData.availableBalance || 0).toFixed(2)}`;
         document.getElementById('thisMonth').textContent = `$${parseFloat(earningsData.thisMonth || 0).toFixed(2)}`;
         document.getElementById('totalSessions').textContent = earningsData.sessions || 0;
+        
+        // Agregar comparaciones (simuladas por ahora)
+        addComparison('totalComparison', 15);
+        addComparison('monthComparison', 8);
+        addComparison('sessionsComparison', -5);
+        
+        // Cargar gráfico
+        await loadEarningsChart();
     } catch (error) {
         console.error('Error loading earnings:', error);
         showMessage('Error al cargar ganancias', 'error');
     }
 }
 
+function addComparison(elementId, percentage) {
+    const element = document.getElementById(elementId);
+    if (!element) return;
+    
+    const isPositive = percentage >= 0;
+    const icon = isPositive ? '↑' : '↓';
+    const className = isPositive ? 'positive' : 'negative';
+    
+    element.className = `comparison-badge ${className}`;
+    element.textContent = `${icon} ${Math.abs(percentage)}% vs mes anterior`;
+}
+
+async function loadEarningsChart() {
+    const ctx = document.getElementById('earningsChart');
+    if (!ctx) return;
+    
+    // Datos simulados de los últimos 30 días
+    const labels = [];
+    const data = [];
+    const today = new Date();
+    
+    for (let i = 29; i >= 0; i--) {
+        const date = new Date(today);
+        date.setDate(date.getDate() - i);
+        labels.push(date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }));
+        // Datos simulados con tendencia creciente
+        data.push(Math.random() * 50 + (29 - i) * 2);
+    }
+    
+    if (earningsChart) {
+        earningsChart.destroy();
+    }
+    
+    earningsChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Ganancias Diarias',
+                data: data,
+                borderColor: 'rgb(102, 126, 234)',
+                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                tension: 0.4,
+                fill: true,
+                pointRadius: 3,
+                pointHoverRadius: 6,
+                pointBackgroundColor: 'rgb(102, 126, 234)',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                    padding: 12,
+                    titleFont: {
+                        size: 14
+                    },
+                    bodyFont: {
+                        size: 13
+                    },
+                    callbacks: {
+                        label: function(context) {
+                            return ' $' + context.parsed.y.toFixed(2);
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '$' + value.toFixed(0);
+                        }
+                    },
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.05)'
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    }
+                }
+            }
+        }
+    });
+}
+
 async function loadPayments() {
     try {
-        const response = await apiService.get('/payments?page=1&limit=1000'); // Traer todos los pagos
+        const response = await apiService.get('/payments?page=1&limit=1000');
         const payments = response.data || [];
         
         document.getElementById('count-payments').textContent = payments.length;
         
         if (payments.length === 0) {
-            document.getElementById('paymentsList').innerHTML = '<div class="text-center text-muted py-5"><p>No hay pagos registrados</p></div>';
+            document.getElementById('paymentsList').innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-state-icon">💸</div>
+                    <div class="empty-state-title">Aún no has recibido pagos</div>
+                    <div class="empty-state-text">Completa tu primera sesión para empezar a ganar</div>
+                </div>
+            `;
             return;
         }
         
         const html = payments.map(p => {
-            // Obtener nombre del estudiante
             const firstName = p.student?.user?.firstName || p.session?.student?.user?.firstName || '';
             const lastName = p.student?.user?.lastName || p.session?.student?.user?.lastName || '';
             const studentName = firstName && lastName ? `${firstName} ${lastName}` : 'Estudiante';
             
             return `
-                <div class="payment-row">
+                <div class="payment-row" onclick="showPaymentDetails('${p.id}', ${JSON.stringify(p).replace(/"/g, '&quot;')})">
                     <div>
                         <div class="student-name">${studentName}</div>
                         <div class="payment-date">${new Date(p.createdAt).toLocaleDateString('es-ES', { 
@@ -306,7 +644,10 @@ async function loadPayments() {
                             minute: '2-digit'
                         })}</div>
                     </div>
-                    <div class="payment-amount">$${parseFloat(p.tutorEarnings || p.amount).toFixed(2)}</div>
+                    <div>
+                        <div class="payment-amount">$${parseFloat(p.tutorEarnings || p.amount).toFixed(2)}</div>
+                        <small class="text-muted" style="font-size: 0.75rem;">Ver detalles →</small>
+                    </div>
                 </div>
             `;
         }).join('');
@@ -317,6 +658,60 @@ async function loadPayments() {
     }
 }
 
+function showPaymentDetails(paymentId, payment) {
+    const tutorEarnings = parseFloat(payment.tutorEarnings || payment.amount);
+    const platformFee = parseFloat(payment.platformFee || 0);
+    const totalAmount = tutorEarnings + platformFee;
+    
+    const firstName = payment.student?.user?.firstName || payment.session?.student?.user?.firstName || '';
+    const lastName = payment.student?.user?.lastName || payment.session?.student?.user?.lastName || '';
+    const studentName = firstName && lastName ? `${firstName} ${lastName}` : 'Estudiante';
+    
+    Swal.fire({
+        title: '💳 Detalles del Pago',
+        html: `
+            <div style="text-align: left;">
+                <div class="payment-detail-row">
+                    <div class="payment-detail-label">Estudiante</div>
+                    <div class="payment-detail-value">${studentName}</div>
+                </div>
+                <div class="payment-detail-row">
+                    <div class="payment-detail-label">Fecha</div>
+                    <div class="payment-detail-value">${new Date(payment.createdAt).toLocaleString('es-ES')}</div>
+                </div>
+                <div class="payment-detail-row">
+                    <div class="payment-detail-label">Monto Total</div>
+                    <div class="payment-detail-value">$${totalAmount.toFixed(2)}</div>
+                </div>
+                <div class="payment-detail-row">
+                    <div class="payment-detail-label">Comisión Plataforma (15%)</div>
+                    <div class="payment-detail-value text-danger">-$${platformFee.toFixed(2)}</div>
+                </div>
+                <div class="payment-detail-row" style="border-top: 2px solid #28a745; padding-top: 1rem; margin-top: 1rem;">
+                    <div class="payment-detail-label" style="font-size: 1.1rem; color: #28a745;">Tu Ganancia</div>
+                    <div class="payment-detail-value" style="font-size: 1.25rem; color: #28a745;">$${tutorEarnings.toFixed(2)}</div>
+                </div>
+                <div class="payment-detail-row">
+                    <div class="payment-detail-label">Estado</div>
+                    <div class="payment-detail-value"><span class="badge bg-success">Pagado</span></div>
+                </div>
+                ${payment.stripePaymentIntentId ? `
+                    <div class="payment-detail-row">
+                        <div class="payment-detail-label">ID Transacción</div>
+                        <div class="payment-detail-value" style="font-size: 0.85rem; font-family: monospace;">${payment.stripePaymentIntentId.substring(0, 20)}...</div>
+                    </div>
+                ` : ''}
+            </div>
+        `,
+        showCloseButton: true,
+        showConfirmButton: false,
+        width: '500px',
+        customClass: {
+            popup: 'swal-dark-text'
+        }
+    });
+}
+
 async function loadWithdrawals() {
     try {
         const response = await apiService.get('/payments/withdrawals?limit=20&offset=0');
@@ -325,18 +720,24 @@ async function loadWithdrawals() {
         document.getElementById('count-withdrawals').textContent = withdrawals.length;
         
         if (withdrawals.length === 0) {
-            document.getElementById('withdrawalsList').innerHTML = '<div class="text-center text-muted py-5"><p>No hay retiros registrados</p></div>';
+            document.getElementById('withdrawalsList').innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-state-icon">🏦</div>
+                    <div class="empty-state-title">No has solicitado retiros</div>
+                    <div class="empty-state-text">Solicita tu primer retiro cuando tengas al menos $10.00 disponible</div>
+                </div>
+            `;
             return;
         }
         
-        const html = withdrawals.map(w => {
+        const html = `<div class="withdrawal-timeline">` + withdrawals.map(w => {
             const statusClass = `status-${w.status}`;
             const statusText = {
-                'pending': 'Pendiente',
-                'processing': 'Procesando',
-                'completed': 'Completado',
-                'rejected': 'Rechazado',
-                'cancelled': 'Cancelado'
+                'pending': '⏳ Pendiente',
+                'processing': '⚙️ Procesando',
+                'completed': '✅ Completado',
+                'rejected': '❌ Rechazado',
+                'cancelled': '🚫 Cancelado'
             }[w.status] || w.status;
             
             const methodText = {
@@ -345,24 +746,29 @@ async function loadWithdrawals() {
                 'stripe': 'Stripe'
             }[w.method] || w.method;
             
+            const timelineClass = w.status === 'completed' ? 'completed' : w.status === 'rejected' || w.status === 'cancelled' ? 'failed' : '';
+            
             return `
-                <div class="card withdrawal-card">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <div>
-                                <h6 class="mb-0">$${parseFloat(w.amount).toFixed(2)} USD</h6>
-                                <small class="text-muted">${methodText}</small>
+                <div class="withdrawal-timeline-item ${timelineClass}">
+                    <div class="card withdrawal-card">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div>
+                                    <h6 class="mb-0">$${parseFloat(w.amount).toFixed(2)} USD</h6>
+                                    <small class="text-muted">${methodText}</small>
+                                </div>
+                                <span class="withdrawal-status ${statusClass}">${statusText}</span>
                             </div>
-                            <span class="withdrawal-status ${statusClass}">${statusText}</span>
+                            ${w.status === 'processing' ? '<div class="processing-progress"><div class="processing-progress-bar"></div></div>' : ''}
+                            <small class="text-muted">
+                                Solicitado: ${new Date(w.createdAt).toLocaleString('es-ES')}
+                                ${w.processedAt ? `<br>Procesado: ${new Date(w.processedAt).toLocaleString('es-ES')}` : ''}
+                            </small>
                         </div>
-                        <small class="text-muted">
-                            Solicitado: ${new Date(w.createdAt).toLocaleString('es-ES')}
-                            ${w.processedAt ? `<br>Procesado: ${new Date(w.processedAt).toLocaleString('es-ES')}` : ''}
-                        </small>
                     </div>
                 </div>
             `;
-        }).join('');
+        }).join('') + `</div>`;
         
         document.getElementById('withdrawalsList').innerHTML = html;
     } catch (error) {
@@ -381,7 +787,13 @@ async function showWithdrawalModal() {
         Swal.fire({
             icon: 'warning',
             title: 'Fondos Insuficientes',
-            text: 'Necesitas al menos $10.00 para solicitar un retiro',
+            html: `
+                <div style="text-align: center;">
+                    <div style="font-size: 3rem; margin: 1rem 0;">💰</div>
+                    <p>Necesitas al menos <strong>$10.00</strong> para solicitar un retiro</p>
+                    <p class="text-muted">Disponible actualmente: <strong>$${available.toFixed(2)}</strong></p>
+                </div>
+            `,
             customClass: {
                 popup: 'swal-dark-text'
             }
@@ -389,31 +801,44 @@ async function showWithdrawalModal() {
         return;
     }
     
-    const result = await Swal.fire({
-        title: 'Solicitar Retiro',
+    // Paso 1: Datos del retiro
+    const step1 = await Swal.fire({
+        title: '💸 Solicitar Retiro',
         html: `
             <div style="text-align: left;">
-                <p><strong>Disponible:</strong> $${available.toFixed(2)}</p>
+                <div style="background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 1rem; border-radius: 0.5rem; margin-bottom: 1rem;">
+                    <div style="font-size: 0.875rem; opacity: 0.9;">Disponible para retirar</div>
+                    <div style="font-size: 1.75rem; font-weight: bold;">$${available.toFixed(2)}</div>
+                </div>
                 
-                <label class="form-label mt-3">Monto a Retirar</label>
-                <input type="number" id="withdrawAmount" class="form-control" 
-                       min="10" max="${available}" step="0.01" value="${available}">
+                <label class="form-label mt-3">Monto a Retirar *</label>
+                <div class="input-group">
+                    <span class="input-group-text">$</span>
+                    <input type="number" id="withdrawAmount" class="form-control" 
+                           min="10" max="${available}" step="0.01" value="${available}">
+                </div>
+                <small class="text-muted">Mínimo: $10.00 | Máximo: $${available.toFixed(2)}</small>
                 
-                <label class="form-label mt-3">Método de Retiro</label>
+                <label class="form-label mt-3">Método de Retiro *</label>
                 <select id="withdrawMethod" class="form-select">
-                    <option value="bank_transfer">Transferencia Bancaria</option>
-                    <option value="paypal">PayPal</option>
-                    <option value="stripe">Stripe</option>
+                    <option value="bank_transfer">🏦 Transferencia Bancaria (1-3 días)</option>
+                    <option value="paypal">💳 PayPal (Instantáneo)</option>
+                    <option value="stripe">💰 Stripe (1-2 días)</option>
                 </select>
                 
-                <label class="form-label mt-3">Detalles de la Cuenta</label>
+                <label class="form-label mt-3">Detalles de la Cuenta *</label>
                 <input type="text" id="accountDetails" class="form-control" 
-                       placeholder="ej: Cuenta ****1234">
+                       placeholder="ej: IBAN, Email PayPal, o Cuenta Stripe">
+                <small class="text-muted">Esta información es confidencial y segura</small>
             </div>
         `,
         showCancelButton: true,
-        confirmButtonText: 'Solicitar',
+        confirmButtonText: 'Continuar →',
         cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#667eea',
+        customClass: {
+            popup: 'swal-dark-text'
+        },
         preConfirm: () => {
             const amount = parseFloat(document.getElementById('withdrawAmount').value);
             const method = document.getElementById('withdrawMethod').value;
@@ -429,42 +854,131 @@ async function showWithdrawalModal() {
                 return false;
             }
             
+            if (!accountDetails || accountDetails.trim().length < 5) {
+                Swal.showValidationMessage('Ingresa detalles válidos de la cuenta');
+                return false;
+            }
+            
             return { amount, method, accountDetails };
         }
     });
     
-    if (!result.isConfirmed) return;
+    if (!step1.isConfirmed) return;
+    
+    // Paso 2: Confirmación con resumen
+    const { amount, method, accountDetails } = step1.value;
+    const fee = 0; // Sin comisión por retiro
+    const willReceive = amount - fee;
+    
+    const methodNames = {
+        'bank_transfer': 'Transferencia Bancaria',
+        'paypal': 'PayPal',
+        'stripe': 'Stripe'
+    };
+    
+    const step2 = await Swal.fire({
+        title: '✅ Confirmar Retiro',
+        html: `
+            <div style="text-align: left;">
+                <div style="background: #f8f9fa; padding: 1rem; border-radius: 0.5rem; margin-bottom: 1rem;">
+                    <div class="payment-detail-row">
+                        <div class="payment-detail-label">Monto solicitado</div>
+                        <div class="payment-detail-value">$${amount.toFixed(2)}</div>
+                    </div>
+                    <div class="payment-detail-row">
+                        <div class="payment-detail-label">Comisión</div>
+                        <div class="payment-detail-value">$${fee.toFixed(2)}</div>
+                    </div>
+                    <div class="payment-detail-row" style="border-top: 2px solid #667eea; padding-top: 0.75rem; margin-top: 0.75rem;">
+                        <div class="payment-detail-label" style="font-size: 1.1rem; color: #667eea; font-weight: 600;">Recibirás</div>
+                        <div class="payment-detail-value" style="font-size: 1.25rem; color: #667eea; font-weight: bold;">$${willReceive.toFixed(2)}</div>
+                    </div>
+                </div>
+                
+                <div style="background: #e7f3ff; border-left: 4px solid #2196F3; padding: 1rem; border-radius: 0.25rem; margin-bottom: 1rem;">
+                    <div style="display: flex; align-items: start;">
+                        <div style="font-size: 1.5rem; margin-right: 0.75rem;">ℹ️</div>
+                        <div>
+                            <strong>Método:</strong> ${methodNames[method]}<br>
+                            <strong>Cuenta:</strong> ${accountDetails}<br>
+                            <strong>Tiempo estimado:</strong> ${method === 'paypal' ? 'Instantáneo' : method === 'bank_transfer' ? '1-3 días hábiles' : '1-2 días hábiles'}
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 0.75rem; border-radius: 0.25rem; font-size: 0.875rem;">
+                    ⚠️ Los retiros son procesados automáticamente y no pueden ser cancelados una vez iniciados
+                </div>
+            </div>
+        `,
+        showCancelButton: true,
+        confirmButtonText: '🚀 Confirmar y Solicitar',
+        cancelButtonText: '← Volver',
+        confirmButtonColor: '#28a745',
+        customClass: {
+            popup: 'swal-dark-text'
+        }
+    });
+    
+    if (!step2.isConfirmed) return;
     
     try {
-        showLoading('Procesando solicitud...');
-        
-        await apiService.post('/payments/withdrawals', {
-            amount: result.value.amount,
-            method: result.value.method,
-            accountDetails: { account: result.value.accountDetails }
+        // Mostrar loading con animación
+        Swal.fire({
+            title: 'Procesando...',
+            html: `
+                <div style="text-align: center;">
+                    <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-3">Validando y procesando tu solicitud...</p>
+                </div>
+            `,
+            showConfirmButton: false,
+            allowOutsideClick: false,
+            customClass: {
+                popup: 'swal-dark-text'
+            }
         });
         
-        hideLoading();
+        await apiService.post('/payments/withdrawals', {
+            amount: amount,
+            method: method,
+            accountDetails: { account: accountDetails }
+        });
         
         Swal.fire({
             icon: 'success',
-            title: '¡Solicitud Enviada!',
-            text: 'Tu retiro se procesará en unos segundos...',
-            timer: 3000
+            title: '¡Retiro Solicitado! 🎉',
+            html: `
+                <div style="text-align: center;">
+                    <div style="font-size: 3rem; margin: 1rem 0;">✅</div>
+                    <p>Tu retiro de <strong>$${amount.toFixed(2)}</strong> ha sido procesado exitosamente</p>
+                    <p class="text-muted">El dinero llegará a tu cuenta en ${method === 'paypal' ? 'unos minutos' : method === 'bank_transfer' ? '1-3 días hábiles' : '1-2 días hábiles'}</p>
+                </div>
+            `,
+            confirmButtonText: 'Entendido',
+            confirmButtonColor: '#667eea',
+            customClass: {
+                popup: 'swal-dark-text'
+            }
         });
         
-        // Recargar datos después de 6 segundos (para ver el cambio de estado)
+        // Recargar datos después de 6 segundos
         setTimeout(async () => {
             await loadEarnings();
             await loadWithdrawals();
         }, 6000);
         
     } catch (error) {
-        hideLoading();
         Swal.fire({
             icon: 'error',
-            title: 'Error',
-            text: error.message || 'Error al procesar el retiro'
+            title: 'Error al Procesar',
+            text: error.message || 'Hubo un problema al procesar tu retiro. Por favor intenta nuevamente.',
+            confirmButtonColor: '#dc3545',
+            customClass: {
+                popup: 'swal-dark-text'
+            }
         });
     }
 }

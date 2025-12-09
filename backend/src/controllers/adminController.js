@@ -173,7 +173,10 @@ class AdminController {
           [Sequelize.fn('COUNT', Sequelize.fn('DISTINCT', Sequelize.col('ratingsReceived.id'))), 'ratingCount']
         ],
         group: ['Tutor.id', 'user.id'],
-        order: [[Sequelize.fn('COUNT', Sequelize.fn('DISTINCT', Sequelize.col('sessions.id'))), 'DESC']],
+        order: [
+          [Sequelize.fn('AVG', Sequelize.col('ratingsReceived.rating')), 'DESC NULLS LAST'],
+          [Sequelize.fn('COUNT', Sequelize.fn('DISTINCT', Sequelize.col('sessions.id'))), 'DESC']
+        ],
         limit: parseInt(limit),
         subQuery: false
       });
