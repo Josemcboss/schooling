@@ -102,6 +102,25 @@
         .swal-dark-text .swal2-content {
             color: #000000 !important;
         }
+        /* Estilos para el modal de retiro */
+        .swal2-popup {
+            background-color: #ffffff !important;
+        }
+        .swal2-title {
+            color: #000000 !important;
+        }
+        .swal2-html-container {
+            color: #000000 !important;
+        }
+        .swal2-html-container .form-label {
+            color: #000000 !important;
+        }
+        .swal2-html-container strong {
+            color: #000000 !important;
+        }
+        .swal2-html-container p {
+            color: #000000 !important;
+        }
     </style>
 </head>
 <body class="bg-light">
@@ -406,18 +425,62 @@ async function showWithdrawalModal() {
                     <option value="stripe">Stripe</option>
                 </select>
                 
-                <label class="form-label mt-3">Detalles de la Cuenta</label>
-                <input type="text" id="accountDetails" class="form-control" 
-                       placeholder="ej: Cuenta ****1234">
+                <div id="bankTransferFields" style="display: block;">
+                    <label class="form-label mt-3">Banco</label>
+                    <input type="text" id="bankName" class="form-control" 
+                           placeholder="Nombre del banco">
+                    
+                    <label class="form-label mt-3">Tipo de Cuenta</label>
+                    <select id="accountType" class="form-select">
+                        <option value="corriente">Corriente</option>
+                        <option value="ahorro">Ahorro</option>
+                    </select>
+                    
+                    <label class="form-label mt-3">Número de Cuenta</label>
+                    <input type="text" id="accountNumber" class="form-control" 
+                           placeholder="ej: ****1234">
+                </div>
+                
+                <div id="paypalFields" style="display: none;">
+                    <label class="form-label mt-3">Cuenta de PayPal</label>
+                    <input type="email" id="paypalEmail" class="form-control" 
+                           placeholder="correo@ejemplo.com">
+                </div>
+                
+                <div id="stripeFields" style="display: none;">
+                    <label class="form-label mt-3">Correo de Stripe</label>
+                    <input type="email" id="stripeEmail" class="form-control" 
+                           placeholder="correo@ejemplo.com">
+                </div>
             </div>
         `,
         showCancelButton: true,
         confirmButtonText: 'Solicitar',
         cancelButtonText: 'Cancelar',
+        didOpen: () => {
+            const methodSelect = document.getElementById('withdrawMethod');
+            const bankFields = document.getElementById('bankTransferFields');
+            const paypalFields = document.getElementById('paypalFields');
+            const stripeFields = document.getElementById('stripeFields');
+            
+            methodSelect.addEventListener('change', (e) => {
+                bankFields.style.display = 'none';
+                paypalFields.style.display = 'none';
+                stripeFields.style.display = 'none';
+                
+                if (e.target.value === 'bank_transfer') {
+                    bankFields.style.display = 'block';
+                } else if (e.target.value === 'paypal') {
+                    paypalFields.style.display = 'block';
+                } else if (e.target.value === 'stripe') {
+                    stripeFields.style.display = 'block';
+                }
+            });
+        },
         preConfirm: () => {
             const amount = parseFloat(document.getElementById('withdrawAmount').value);
             const method = document.getElementById('withdrawMethod').value;
-            const accountDetails = document.getElementById('accountDetails').value;
+            let accountDetails = '';
             
             if (isNaN(amount) || amount < 10) {
                 Swal.showValidationMessage('El monto mínimo es $10.00');
@@ -427,6 +490,42 @@ async function showWithdrawalModal() {
             if (amount > available) {
                 Swal.showValidationMessage('Monto excede el disponible');
                 return false;
+            }
+            
+            // Validar y construir detalles según el método
+            if (method === 'bank_transfer') {
+                const bankName = document.getElementById('bankName').value;
+                const accountType = document.getElementById('accountType').value;
+                const accountNumber = document.getElementById('accountNumber').value;
+                
+                if (!bankName || !accountNumber) {
+                    Swal.showValidationMessage('Complete todos los campos bancarios');
+                    return false;
+                }
+                
+                accountDetails = JSON.stringify({
+                    bank: bankName,
+                    accountType: accountType,
+                    accountNumber: accountNumber
+                });
+            } else if (method === 'paypal') {
+                const paypalEmail = document.getElementById('paypalEmail').value;
+                
+                if (!paypalEmail) {
+                    Swal.showValidationMessage('Ingrese su cuenta de PayPal');
+                    return false;
+                }
+                
+                accountDetails = JSON.stringify({ email: paypalEmail });
+            } else if (method === 'stripe') {
+                const stripeEmail = document.getElementById('stripeEmail').value;
+                
+                if (!stripeEmail) {
+                    Swal.showValidationMessage('Ingrese su correo de Stripe');
+                    return false;
+                }
+                
+                accountDetails = JSON.stringify({ email: stripeEmail });
             }
             
             return { amount, method, accountDetails };
