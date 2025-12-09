@@ -35,7 +35,7 @@ class RoleGuard {
   /**
    * Verificar si el usuario está autenticado
    */
-  async checkAuthentication(redirectTo = '/HTML/Log in.html') {
+  async checkAuthentication(redirectTo = '/HTML/Login.html') {
     if (!this.currentUser) {
       this.currentUser = await this.authService.checkAuth();
     }
