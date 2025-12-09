@@ -9,13 +9,13 @@ module.exports = (sequelize) => {
     },
     sessionId: {
       type: DataTypes.UUID,
-      allowNull: false,
+      allowNull: true, // Cambiado a true para permitir NULL si la sesión se elimina
       field: 'session_id',
       references: {
         model: 'sessions',
         key: 'id'
       },
-      onDelete: 'CASCADE'
+      onDelete: 'SET NULL' // Preservar pagos incluso si la sesión se elimina
     },
     studentId: {
       type: DataTypes.UUID,

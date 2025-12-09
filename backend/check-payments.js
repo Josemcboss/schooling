@@ -3,28 +3,47 @@ const Sequelize = require('sequelize');
 
 (async () => {
   try {
-    const total = await Payment.findOne({
-      attributes: [[Sequelize.fn('SUM', Sequelize.col('amount')), 'total']],
-      where: { status: 'succeeded' },
+    // Get all succeeded payments with details
+    const payments = await Payment.findAll({
+      where: { 
+        tutorId: '40a50adf-a507-4f7f-ad92-6d5a31dd0555',
+        status: 'succeeded' 
+      },
+      attributes: ['id', 'sessionId', 'amount', 'tutorEarnings', 'platformFee', 'status', 'paidAt'],
       raw: true
     });
 
-    console.log('Ingresos totales (succeeded):', total.total || 0);
-
-    const allPayments = await Payment.findAll({
-      attributes: [
-        'status',
-        [Sequelize.fn('COUNT', Sequelize.col('id')), 'count'],
-        [Sequelize.fn('SUM', Sequelize.col('amount')), 'total']
-      ],
-      group: ['status'],
-      raw: true
+    console.log('=== PAGOS EXITOSOS DEL TUTOR ===');
+    console.log(`Total de pagos: ${payments.length}\n`);
+    
+    let totalAmount = 0;
+    let totalTutorEarnings = 0;
+    
+    payments.forEach((p, i) => {
+      console.log(`Pago ${i + 1}:`);
+      console.log(`  ID: ${p.id}`);
+      console.log(`  Session: ${p.sessionId}`);
+      console.log(`  Amount: ${p.amount} (¿centavos o dólares?)`);
+      console.log(`  Tutor Earnings: ${p.tutorEarnings}`);
+      console.log(`  Platform Fee: ${p.platformFee}`);
+      console.log(`  Paid At: ${p.paidAt}`);
+      console.log('');
+      
+      totalAmount += parseFloat(p.amount || 0);
+      totalTutorEarnings += parseFloat(p.tutorEarnings || 0);
     });
-
-    console.log('\nPagos por estado:');
-    allPayments.forEach(p => {
-      console.log(`  ${p.status}: ${p.count} pagos, $${p.total || 0}`);
-    });
+    
+    console.log('=== TOTALES ===');
+    console.log(`Suma total amount: ${totalAmount}`);
+    console.log(`Suma total tutorEarnings: ${totalTutorEarnings}`);
+    console.log('');
+    console.log('Si son CENTAVOS:');
+    console.log(`  Total: $${(totalAmount / 100).toFixed(2)}`);
+    console.log(`  Tutor: $${(totalTutorEarnings / 100).toFixed(2)}`);
+    console.log('');
+    console.log('Si son DÓLARES:');
+    console.log(`  Total: $${totalAmount.toFixed(2)}`);
+    console.log(`  Tutor: $${totalTutorEarnings.toFixed(2)}`);
 
     process.exit(0);
   } catch(e) {

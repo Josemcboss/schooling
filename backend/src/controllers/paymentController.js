@@ -411,10 +411,16 @@ class PaymentController {
       // Role-based filtering
       if (user.role === 'tutor') {
         const tutor = await Tutor.findOne({ where: { userId: user.userId } });
-        if (tutor) where.tutorId = tutor.id;
+        if (tutor) {
+          where.tutorId = tutor.id;
+          logger.info('🔍 Filtering payments for tutor', { tutorId: tutor.id, userId: user.userId });
+        }
       } else if (user.role === 'student') {
         const student = await Student.findOne({ where: { userId: user.userId } });
-        if (student) where.studentId = student.id;
+        if (student) {
+          where.studentId = student.id;
+          logger.info('🔍 Filtering payments for student', { studentId: student.id, userId: user.userId });
+        }
       }
 
       if (status) where.status = status;
@@ -436,6 +442,13 @@ class PaymentController {
         offset,
         limit: parseInt(limit, 10),
         order: [['createdAt', 'DESC']]
+      });
+
+      logger.info('📊 Payment query results', { 
+        role: user.role, 
+        count, 
+        paymentsReturned: payments.length,
+        where: JSON.stringify(where)
       });
 
       return res.json({
