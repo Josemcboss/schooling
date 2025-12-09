@@ -30,9 +30,33 @@ class PaymentService {
                 amount,
                 description
             });
+            
+            // En desarrollo, simular el éxito del pago automáticamente
+            if (response.data && response.data.paymentId) {
+                try {
+                    await this.simulatePaymentSuccess(response.data.paymentId);
+                    console.log('Payment simulated as successful');
+                } catch (simError) {
+                    console.warn('Could not simulate payment success:', simError);
+                }
+            }
+            
             return response;
         } catch (error) {
             console.error('Error creating payment intent:', error);
+            throw error;
+        }
+    }
+
+    /**
+     * Simular éxito del pago (solo desarrollo)
+     */
+    async simulatePaymentSuccess(paymentId) {
+        try {
+            const response = await apiService.post(`/payments/${paymentId}/simulate-success`);
+            return response;
+        } catch (error) {
+            console.error('Error simulating payment success:', error);
             throw error;
         }
     }

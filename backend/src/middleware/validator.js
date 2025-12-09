@@ -107,8 +107,8 @@ const paginationValidation = [
     .withMessage('La página debe ser un número mayor a 0'),
   query('limit')
     .optional()
-    .isInt({ min: 1, max: 100 })
-    .withMessage('El límite debe ser entre 1 y 100'),
+    .isInt({ min: 1, max: 1000 })
+    .withMessage('El límite debe ser entre 1 y 1000'),
   handleValidationErrors
 ];
 

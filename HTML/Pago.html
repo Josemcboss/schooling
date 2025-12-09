@@ -589,7 +589,7 @@
             showLoading('Cargando información de pagos...');
             
             const pendingPayments = await paymentService.getPendingPaymentSessions();
-            const paymentHistory = await paymentService.getPaymentHistory(1, 20);
+            const paymentHistory = await paymentService.getPaymentHistory(1, 1000); // Traer todos los pagos
 
             const completed = paymentHistory.filter(p => p.status === 'succeeded' || p.status === 'completed');
             const failed = paymentHistory.filter(p => p.status === 'failed');

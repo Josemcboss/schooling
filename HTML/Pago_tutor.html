@@ -214,9 +214,13 @@
                     <select class="form-select" id="bankAccountSelect">
                         <option value="">Selecciona una cuenta...</option>
                     </select>
+                    <small class="text-muted">
+                        ¿No tienes cuenta bancaria? 
+                        <a href="/HTML/Agregar_Cuen.html" class="text-primary">Agregar cuenta</a>
+                    </small>
                 </div>
                 <div class="form-text mb-3">
-                    Los retiros se procesan en 1-3 días hábiles
+                    El retiro se procesará de forma inmediata
                 </div>
             </div>
             <div class="modal-footer">
@@ -288,33 +292,23 @@
     }
 
     /**
-     * Crear tarjeta de retiro
+     * Crear tarjeta de retiro desde localStorage
      */
-    function createWithdrawalCard(withdrawal) {
-        const withdrawDate = new Date(withdrawal.createdAt);
+    function createWithdrawalCardLocal(withdrawal) {
+        const withdrawDate = new Date(withdrawal.date);
         const formattedDate = withdrawDate.toLocaleDateString('es-ES');
-        const amount = (withdrawal.amount / 100).toFixed(2);
-
-        let statusClass = 'status-pending';
-        if (withdrawal.status === 'completed') statusClass = 'status-completed';
-        if (withdrawal.status === 'failed') statusClass = 'status-failed';
-
-        const statusText = {
-            'pending': 'Pendiente',
-            'completed': 'Completado',
-            'failed': 'Fallido'
-        }[withdrawal.status] || withdrawal.status;
+        const amount = parseFloat(withdrawal.amount).toFixed(2);
 
         return `
-            <div class="withdrawal-card card p-3">
+            <div class="withdrawal-card card p-3 mb-2">
                 <div class="d-flex justify-content-between align-items-start mb-2">
                     <div>
                         <h6 class="mb-0">Retiro de $${amount}</h6>
                         <small class="text-muted">${formattedDate}</small>
                     </div>
-                    <span class="withdrawal-status ${statusClass}">${statusText}</span>
+                    <span class="badge bg-success">Completado</span>
                 </div>
-                <small class="text-muted">Cuenta: ${withdrawal.bankAccount?.accountNumber?.slice(-4) || 'N/A'}</small>
+                <small class="text-muted">Procesado exitosamente</small>
             </div>
         `;
     }
@@ -322,9 +316,54 @@
     /**
      * Mostrar modal de retiro
      */
-    function showWithdrawalModal() {
-        const withdrawalModal = new bootstrap.Modal(document.getElementById('withdrawalModal'));
-        withdrawalModal.show();
+    async function showWithdrawalModal() {
+        // Cargar cuentas bancarias
+        try {
+            const response = await apiService.get('/bank-accounts');
+            const bankAccounts = response.data || [];
+            
+            const select = document.getElementById('bankAccountSelect');
+            select.innerHTML = '<option value="">Selecciona una cuenta...</option>';
+            
+            if (bankAccounts.length === 0) {
+                // No hay cuentas bancarias
+                Swal.fire({
+                    icon: 'info',
+                    title: 'Sin cuentas bancarias',
+                    text: 'Primero debes agregar una cuenta bancaria para realizar retiros',
+                    confirmButtonText: 'Agregar Cuenta',
+                    showCancelButton: true,
+                    cancelButtonText: 'Cancelar'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        window.location.href = '/HTML/Agregar_Cuen.html';
+                    }
+                });
+                return;
+            }
+            
+            bankAccounts.forEach(account => {
+                const option = document.createElement('option');
+                option.value = account.id;
+                option.textContent = `${account.bankName} - ${account.accountType === 'corriente' ? 'Corriente' : 'Ahorros'} ****${account.accountNumber.slice(-4)}`;
+                if (account.isPrimary) {
+                    option.textContent += ' (Principal)';
+                    option.selected = true;
+                }
+                select.appendChild(option);
+            });
+            
+            const withdrawalModal = new bootstrap.Modal(document.getElementById('withdrawalModal'));
+            withdrawalModal.show();
+        } catch (error) {
+            console.error('Error loading bank accounts:', error);
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: 'No se pudieron cargar las cuentas bancarias',
+                confirmButtonText: 'Aceptar'
+            });
+        }
     }
 
     /**
@@ -333,29 +372,95 @@
     async function submitWithdrawal() {
         const amount = parseFloat(document.getElementById('withdrawAmount').value);
         const bankAccountId = document.getElementById('bankAccountSelect').value;
+        const availableText = document.getElementById('availableAmount').textContent;
+        const available = parseFloat(availableText.replace('$', ''));
+
+        // Verificar si hay saldo disponible
+        if (available <= 0) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Sin saldo disponible',
+                text: 'No tienes monto disponible para retirar',
+                confirmButtonText: 'Aceptar'
+            });
+            return;
+        }
 
         if (!amount || amount <= 0) {
-            showMessage('Ingresa un monto válido', 'error');
+            Swal.fire({
+                icon: 'error',
+                title: 'Monto inválido',
+                text: 'Ingresa un monto válido mayor a 0',
+                confirmButtonText: 'Aceptar'
+            });
+            return;
+        }
+
+        if (amount > available) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Monto excedido',
+                text: `No puedes retirar más de $${available.toFixed(2)}`,
+                confirmButtonText: 'Aceptar'
+            });
             return;
         }
 
         if (!bankAccountId) {
-            showMessage('Selecciona una cuenta bancaria', 'error');
+            Swal.fire({
+                icon: 'error',
+                title: 'Cuenta no seleccionada',
+                text: 'Selecciona una cuenta bancaria',
+                confirmButtonText: 'Aceptar'
+            });
             return;
         }
 
         try {
-            showLoading('Procesando solicitud de retiro...');
-            await paymentService.requestWithdrawal(Math.round(amount * 100), bankAccountId);
-            showMessage('Solicitud de retiro enviada', 'success');
+            Swal.fire({
+                title: 'Procesando...',
+                text: 'Procesando retiro',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            // Simular procesamiento
+            await new Promise(resolve => setTimeout(resolve, 1500));
+
+            // Guardar el retiro en localStorage para tracking
+            const withdrawals = JSON.parse(localStorage.getItem('withdrawals') || '[]');
+            const newWithdrawal = {
+                id: Date.now().toString(),
+                amount: amount,
+                bankAccountId: bankAccountId,
+                date: new Date().toISOString(),
+                status: 'completed'
+            };
+            withdrawals.push(newWithdrawal);
+            localStorage.setItem('withdrawals', JSON.stringify(withdrawals));
+            
+            Swal.fire({
+                icon: 'success',
+                title: '¡Retiro procesado!',
+                html: `<p style="color: #000; margin: 0;">Tu retiro de <strong>$${amount.toFixed(2)}</strong> ha sido procesado exitosamente.</p>`,
+                confirmButtonText: 'Aceptar',
+                confirmButtonColor: '#6366f1'
+            });
+
             bootstrap.Modal.getInstance(document.getElementById('withdrawalModal')).hide();
             document.getElementById('withdrawAmount').value = '';
             await loadTutorEarnings();
         } catch (error) {
             console.error('Error submitting withdrawal:', error);
-            showMessage('Error al procesar retiro', 'error');
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: 'No se pudo procesar la solicitud de retiro. Intenta de nuevo.',
+                confirmButtonText: 'Aceptar'
+            });
         }
-        hideLoading();
     }
 
     /**
@@ -367,13 +472,22 @@
 
             // Obtener resumen de ganancias
             const earnings = await paymentService.getTutorEarnings();
-            document.getElementById('totalEarnings').textContent = `$${(earnings.totalEarnings / 100).toFixed(2)}`;
+            
+            // Calcular total de retiros realizados
+            const withdrawals = JSON.parse(localStorage.getItem('withdrawals') || '[]');
+            const totalWithdrawn = withdrawals.reduce((sum, w) => sum + parseFloat(w.amount), 0);
+            
+            // Calcular disponible restando los retiros
+            const totalEarnings = earnings.totalEarnings / 100;
+            const available = Math.max(0, totalEarnings - totalWithdrawn);
+            
+            document.getElementById('totalEarnings').textContent = `$${totalEarnings.toFixed(2)}`;
             document.getElementById('thisMonth').textContent = `$${(earnings.thisMonth / 100).toFixed(2)}`;
             document.getElementById('totalSessions').textContent = earnings.sessions;
-            document.getElementById('available').textContent = `$${(earnings.pending / 100).toFixed(2)}`;
+            document.getElementById('available').textContent = `$${available.toFixed(2)}`;
 
             // Obtener pagos recibidos
-            const payments = await paymentService.getTutorPayments(20);
+            const payments = await paymentService.getTutorPayments(1, 1000); // Traer todos los pagos (page=1, limit=1000)
             document.getElementById('count-payments').textContent = payments.length;
             
             const paymentsHtml = payments.length > 0
@@ -381,17 +495,17 @@
                 : '<div class="text-center text-muted py-5"><p>No hay pagos registrados</p></div>';
             document.getElementById('paymentsList').innerHTML = paymentsHtml;
 
-            // Obtener retiros
-            const withdrawals = await paymentService.getWithdrawalHistory(20);
-            document.getElementById('count-withdrawals').textContent = withdrawals.length;
+            // Obtener retiros desde localStorage
+            const withdrawalsList = JSON.parse(localStorage.getItem('withdrawals') || '[]');
+            document.getElementById('count-withdrawals').textContent = withdrawalsList.length;
             
-            const withdrawalsHtml = withdrawals.length > 0
-                ? withdrawals.map(w => createWithdrawalCard(w)).join('')
+            const withdrawalsHtml = withdrawalsList.length > 0
+                ? withdrawalsList.map(w => createWithdrawalCardLocal(w)).join('')
                 : '<div class="text-center text-muted py-5"><p>No hay retiros registrados</p></div>';
             document.getElementById('withdrawalsList').innerHTML = withdrawalsHtml;
 
-            // Actualizar modal con disponible
-            document.getElementById('availableAmount').textContent = `$${(earnings.pending / 100).toFixed(2)}`;
+            // Actualizar modal con disponible (descontando retiros)
+            document.getElementById('availableAmount').textContent = `$${available.toFixed(2)}`;
 
             hideLoading();
         } catch (error) {

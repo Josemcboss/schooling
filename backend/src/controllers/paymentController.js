@@ -872,6 +872,71 @@ class PaymentController {
   }
 
   /**
+   * POST /api/payments/:id/simulate-success - Simulate payment success (DEV ONLY)
+   */
+  async simulatePaymentSuccess(req, res) {
+    try {
+      // Allow in development and when NODE_ENV is not explicitly set to production
+      const isProduction = process.env.NODE_ENV === 'production';
+      if (isProduction) {
+        return res.status(403).json({ success: false, message: 'Not available in production' });
+      }
+
+      const { id } = req.params;
+      logger.info('Simulating payment success', { paymentId: id, env: process.env.NODE_ENV || 'not set' });
+
+      const payment = await Payment.findByPk(id, {
+        include: [
+          { model: Session, as: 'session' },
+          { model: Student, as: 'student', include: [{ model: User, as: 'user' }] },
+          { model: Tutor, as: 'tutor', include: [{ model: User, as: 'user' }] }
+        ]
+      });
+
+      if (!payment) {
+        return res.status(404).json({ success: false, message: 'Pago no encontrado' });
+      }
+
+      if (payment.status === 'succeeded') {
+        return res.status(400).json({ success: false, message: 'El pago ya está marcado como exitoso' });
+      }
+
+      // Update payment status
+      await payment.update({
+        status: 'succeeded',
+        paidAt: new Date()
+      });
+
+      // Create notifications
+      await Notification.create({
+        userId: payment.student.userId,
+        type: 'payment',
+        title: 'Pago confirmado',
+        message: `Tu pago de $${payment.amount} ha sido procesado exitosamente`,
+        relatedEntityType: 'Payment',
+        relatedEntityId: payment.id,
+        priority: 'normal'
+      });
+
+      await Notification.create({
+        userId: payment.tutor.userId,
+        type: 'payment',
+        title: 'Pago recibido',
+        message: `Has recibido un pago de $${payment.tutorEarnings} (después de comisión)`,
+        relatedEntityType: 'Payment',
+        relatedEntityId: payment.id,
+        priority: 'normal'
+      });
+
+      logger.info('Payment simulated as successful', { paymentId: id });
+      return res.json({ success: true, message: 'Pago marcado como exitoso', data: payment });
+    } catch (err) {
+      logger.error('Error in PaymentController.simulatePaymentSuccess', err);
+      return res.status(500).json({ success: false, message: 'Error simulando pago exitoso' });
+    }
+  }
+
+  /**
    * DELETE /api/payments/:id - Delete payment record
    */
   async deletePayment(req, res) {

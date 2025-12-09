@@ -258,20 +258,36 @@
                 session.status !== 'rejected' && session.status !== 'cancelled'
             );
             
-            // Calcular ganancias solo de sesiones completadas
-            const completedSessions = sessions.filter(session => session.status === 'completed');
-            const totalEarnings = completedSessions.reduce((sum, session) => sum + (parseFloat(session.price) || 0), 0);
-            
-            // Actualizar interfaz
+            // Actualizar contador de sesiones
             document.getElementById('totalSessions').textContent = activeSessions.length;
-            document.getElementById('totalEarnings').textContent = `$${Number(totalEarnings).toFixed(2)}`;
+            
+            // Obtener ganancias reales desde el sistema de pagos
+            try {
+                const earningsResponse = await apiService.get('/payments/tutor-earnings');
+                const earnings = earningsResponse.data;
+                const totalEarnings = earnings.totalEarnings / 100; // Convertir de centavos a dólares
+                document.getElementById('totalEarnings').textContent = `$${totalEarnings.toFixed(2)}`;
+            } catch (earningsError) {
+                console.error('Error obteniendo ganancias:', earningsError);
+                // Si falla, mostrar 0
+                document.getElementById('totalEarnings').textContent = '$0.00';
+            }
         } catch (error) {
             console.error('Error cargando estadísticas:', error);
             // Intentar cargar stats como fallback
             try {
                 const sessionsData = await apiService.get('/sessions/tutor/stats');
                 document.getElementById('totalSessions').textContent = sessionsData.totalSessions || 0;
-                document.getElementById('totalEarnings').textContent = `$${(sessionsData.totalEarnings || 0).toFixed(2)}`;
+                
+                // Intentar obtener ganancias del sistema de pagos
+                try {
+                    const earningsResponse = await apiService.get('/payments/tutor-earnings');
+                    const earnings = earningsResponse.data;
+                    const totalEarnings = earnings.totalEarnings / 100;
+                    document.getElementById('totalEarnings').textContent = `$${totalEarnings.toFixed(2)}`;
+                } catch (e2) {
+                    document.getElementById('totalEarnings').textContent = '$0.00';
+                }
             } catch (e) {
                 console.error('Error con fallback:', e);
             }
