@@ -73,6 +73,7 @@ class PaymentService {
                 totalEarnings: 0,
                 thisMonth: 0,
                 pending: 0,
+                available: 0,
                 completed: 0,
                 sessions: 0
             };

@@ -370,7 +370,7 @@
             document.getElementById('totalEarnings').textContent = `$${(earnings.totalEarnings / 100).toFixed(2)}`;
             document.getElementById('thisMonth').textContent = `$${(earnings.thisMonth / 100).toFixed(2)}`;
             document.getElementById('totalSessions').textContent = earnings.sessions;
-            document.getElementById('available').textContent = `$${(earnings.pending / 100).toFixed(2)}`;
+            document.getElementById('available').textContent = `$${((earnings.available || earnings.totalEarnings) / 100).toFixed(2)}`;
 
             // Obtener pagos recibidos
             const payments = await paymentService.getTutorPayments(20);
@@ -391,7 +391,7 @@
             document.getElementById('withdrawalsList').innerHTML = withdrawalsHtml;
 
             // Actualizar modal con disponible
-            document.getElementById('availableAmount').textContent = `$${(earnings.pending / 100).toFixed(2)}`;
+            document.getElementById('availableAmount').textContent = `$${((earnings.available || earnings.totalEarnings) / 100).toFixed(2)}`;
 
             hideLoading();
         } catch (error) {
