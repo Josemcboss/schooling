@@ -96,6 +96,12 @@
             color: white;
             transform: scale(1.05);
         }
+        /* Fix para SweetAlert - texto negro en modo claro */
+        .swal-dark-text .swal2-title,
+        .swal-dark-text .swal2-html-container,
+        .swal-dark-text .swal2-content {
+            color: #000000 !important;
+        }
     </style>
 </head>
 <body class="bg-light">
@@ -362,7 +368,10 @@ async function showWithdrawalModal() {
         Swal.fire({
             icon: 'warning',
             title: 'Fondos Insuficientes',
-            text: 'Necesitas al menos $10.00 para solicitar un retiro'
+            text: 'Necesitas al menos $10.00 para solicitar un retiro',
+            customClass: {
+                popup: 'swal-dark-text'
+            }
         });
         return;
     }

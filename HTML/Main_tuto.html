@@ -265,7 +265,7 @@
             try {
                 const earningsResponse = await apiService.get('/payments/tutor-earnings');
                 const earnings = earningsResponse.data;
-                const totalEarnings = earnings.totalEarnings / 100; // Convertir de centavos a dólares
+                const totalEarnings = parseFloat(earnings.totalEarnings); // Ya viene en dólares desde el backend
                 document.getElementById('totalEarnings').textContent = `$${totalEarnings.toFixed(2)}`;
             } catch (earningsError) {
                 console.error('Error obteniendo ganancias:', earningsError);
@@ -283,7 +283,7 @@
                 try {
                     const earningsResponse = await apiService.get('/payments/tutor-earnings');
                     const earnings = earningsResponse.data;
-                    const totalEarnings = earnings.totalEarnings / 100;
+                    const totalEarnings = parseFloat(earnings.totalEarnings); // Ya viene en dólares
                     document.getElementById('totalEarnings').textContent = `$${totalEarnings.toFixed(2)}`;
                 } catch (e2) {
                     document.getElementById('totalEarnings').textContent = '$0.00';
